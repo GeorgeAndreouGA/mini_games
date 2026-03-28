@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Snake</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="game-container">
+    <header class="game-header">
+      <a href="../../" class="back-link">&larr; Back to Hub</a>
+      <div class="score-area">
+        <span class="score-label">Score: <span id="score">0</span></span>
+        <span class="score-label best">Best: <span id="best-score">0</span></span>
+      </div>
+    </header>
+
+    <div class="difficulty-selector">
+      <button class="diff-btn" data-difficulty="easy">Easy</button>
+      <button class="diff-btn active" data-difficulty="medium">Medium</button>
+      <button class="diff-btn" data-difficulty="hard">Hard</button>
+    </div>
+
+    <div class="canvas-wrapper">
+      <canvas id="game-canvas" width="600" height="600"></canvas>
+
+      <div id="overlay-start" class="overlay">
+        <div class="overlay-content">
+          <h1>Snake</h1>
+          <p class="start-prompt desktop-hint">Press SPACE to start</p>
+          <p class="start-prompt mobile-hint">Tap to start</p>
+        </div>
+      </div>
+
+      <div id="overlay-gameover" class="overlay hidden">
+        <div class="overlay-content">
+          <h1>Game Over</h1>
+          <p class="final-score">Score: <span id="final-score">0</span></p>
+          <button id="play-again" class="btn-play-again">Play Again</button>
+        </div>
+      </div>
+
+      <div id="overlay-paused" class="overlay hidden">
+        <div class="overlay-content">
+          <h1>Paused</h1>
+          <p class="start-prompt desktop-hint">Press SPACE to resume</p>
+          <p class="start-prompt mobile-hint">Tap to resume</p>
+        </div>
+      </div>
+    </div>
+
+    <p class="controls-hint desktop-hint">Arrow keys or WASD to move &bull; SPACE to pause</p>
+    <p class="controls-hint mobile-hint">Swipe or use buttons &bull; Tap canvas to pause</p>
+
+    <div class="touch-controls" id="touch-controls">
+      <div class="touch-row">
+        <button class="touch-btn" id="btn-up" aria-label="Up">&#9650;</button>
+      </div>
+      <div class="touch-row">
+        <button class="touch-btn" id="btn-left" aria-label="Left">&#9664;</button>
+        <button class="touch-btn" id="btn-down" aria-label="Down">&#9660;</button>
+        <button class="touch-btn" id="btn-right" aria-label="Right">&#9654;</button>
+      </div>
+    </div>
+
+    <details class="how-to-play">
+      <summary>How to Play</summary>
+      <div class="how-to-play-body">
+        <p><strong>Objective:</strong> Eat the red food to grow your snake. Avoid hitting the walls or your own tail.</p>
+        <p><strong>Controls:</strong></p>
+        <ul>
+          <li><strong>Desktop:</strong> Arrow keys or WASD to change direction. SPACE to pause/resume.</li>
+          <li><strong>Mobile:</strong> Swipe in any direction to turn. Tap to pause/resume.</li>
+        </ul>
+        <p><strong>Scoring:</strong> Each food eaten is worth 10 points.</p>
+        <p><strong>Speed:</strong> The snake gets faster as you eat more food. Choose a difficulty level to change the grid size and speed.</p>
+        <p><strong>Bombs:</strong> On Medium and Hard difficulties, orange diamond bombs appear as you eat food. Hitting a bomb ends the game!</p>
+      </div>
+    </details>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>

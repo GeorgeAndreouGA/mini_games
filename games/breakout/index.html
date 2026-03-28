@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Breakout</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <a href="../../" class="back-link">&larr; Back to Hub</a>
+        <h1 class="title">Breakout</h1>
+        <div class="difficulty-bar">
+            <button class="diff-btn" data-diff="easy">Easy</button>
+            <button class="diff-btn active" data-diff="medium">Medium</button>
+            <button class="diff-btn" data-diff="hard">Hard</button>
+        </div>
+        <div class="hud">
+            <div class="hud-item">
+                <span class="hud-label">Score</span>
+                <span id="score" class="hud-value">0</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">Level</span>
+                <span id="level" class="hud-value">1</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">Lives</span>
+                <span id="lives" class="hud-value hearts">&hearts;&hearts;&hearts;</span>
+            </div>
+        </div>
+        <div class="canvas-wrapper">
+            <canvas id="gameCanvas" width="900" height="600"></canvas>
+            <div id="overlay" class="overlay">
+                <div class="overlay-content">
+                    <p id="overlayMessage" class="overlay-message">Press SPACE or tap to start</p>
+                    <p id="overlaySubtext" class="overlay-subtext"></p>
+                    <button id="overlayBtn" class="overlay-btn" style="display:none;">Play Again</button>
+                </div>
+            </div>
+        </div>
+        <p class="controls-hint">
+            <span class="desktop-hint">Mouse or arrow keys to move &middot; SPACE to launch</span>
+            <span class="mobile-hint">Drag or use buttons &middot; Tap ● to launch</span>
+        </p>
+
+        <div class="touch-controls" id="touch-controls">
+            <div class="touch-row">
+                <button class="touch-btn" id="btn-left" aria-label="Left">&#9664;</button>
+                <button class="touch-btn touch-btn-launch" id="btn-launch" aria-label="Launch">&#9679;</button>
+                <button class="touch-btn" id="btn-right" aria-label="Right">&#9654;</button>
+            </div>
+        </div>
+        <details class="how-to-play">
+            <summary>How to Play</summary>
+            <ul>
+                <li>Move the paddle with your <strong>mouse</strong>, <strong>touch/drag</strong>, or <strong>arrow keys</strong> (A/D also work).</li>
+                <li>Press <strong>SPACE</strong>, <strong>click</strong>, or <strong>tap</strong> to launch the ball.</li>
+                <li>Bounce the ball off the paddle to break the bricks above.</li>
+                <li>Bricks in higher rows are worth more points &mdash; red bricks at the top are worth the most!</li>
+                <li>You have <strong>3 lives</strong>. Lose a life each time the ball falls past the paddle.</li>
+                <li>Clear all bricks to advance to the next level.</li>
+                <li>The ball gets faster with each level &mdash; stay sharp!</li>
+                <li>Choose a difficulty above: <strong>Easy</strong> gives a wider paddle and slower ball, <strong>Hard</strong> shrinks the paddle, adds more rows, and speeds things up.</li>
+            </ul>
+        </details>
+    </div>
+    <script src="game.js"></script>
+</body>
+</html>

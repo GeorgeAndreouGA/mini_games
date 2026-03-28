@@ -1,0 +1,123 @@
+# ── Security: hide nginx version ──
+server_tokens off;
+
+# ── Rate limiting zones ──
+limit_req_zone $binary_remote_addr zone=general:10m rate=10r/s;
+limit_req_zone $binary_remote_addr zone=assets:10m rate=30r/s;
+
+server {
+    listen 80;
+    server_name yourdomain.com;
+
+    # ── Docker internal DNS resolver — re-resolves upstream names per request ──
+    resolver 127.0.0.11 valid=10s ipv6=off;
+
+    # ── Strip upstream server identity headers ──
+    proxy_hide_header X-Powered-By;
+    proxy_hide_header Server;
+
+    # ── Security headers ──
+    add_header X-Frame-Options "DENY" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()" always;
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+
+    # ── Content Security Policy ──
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none';" always;
+
+    # ── Disable unwanted HTTP methods ──
+    if ($request_method !~ ^(GET|HEAD)$) {
+        return 405;
+    }
+
+    client_max_body_size 1k;
+    limit_req zone=general burst=20 nodelay;
+
+    # ── Hub — strip BASE_PATH prefix then proxy ──
+    # BASE_PATH default is "" so location becomes "/" and rewrite is a no-op
+    location ${BASE_PATH}/ {
+        set $upstream http://hub:80;
+        rewrite ^${BASE_PATH}(/.*)$ $1 break;
+        proxy_pass $upstream;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # ── Games — strip BASE_PATH + game prefix, then proxy ──
+    location ${BASE_PATH}/games/snake/ {
+        limit_req zone=assets burst=50 nodelay;
+        set $upstream http://snake:80;
+        rewrite ^${BASE_PATH}/games/snake(/.*)$ $1 break;
+        proxy_pass $upstream;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+
+    location ${BASE_PATH}/games/tic-tac-toe/ {
+        limit_req zone=assets burst=50 nodelay;
+        set $upstream http://tic-tac-toe:80;
+        rewrite ^${BASE_PATH}/games/tic-tac-toe(/.*)$ $1 break;
+        proxy_pass $upstream;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+
+    location ${BASE_PATH}/games/minesweeper/ {
+        limit_req zone=assets burst=50 nodelay;
+        set $upstream http://minesweeper:80;
+        rewrite ^${BASE_PATH}/games/minesweeper(/.*)$ $1 break;
+        proxy_pass $upstream;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+
+    location ${BASE_PATH}/games/memory-cards/ {
+        limit_req zone=assets burst=50 nodelay;
+        set $upstream http://memory-cards:80;
+        rewrite ^${BASE_PATH}/games/memory-cards(/.*)$ $1 break;
+        proxy_pass $upstream;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+
+    location ${BASE_PATH}/games/2048/ {
+        limit_req zone=assets burst=50 nodelay;
+        set $upstream http://game-2048:80;
+        rewrite ^${BASE_PATH}/games/2048(/.*)$ $1 break;
+        proxy_pass $upstream;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+
+    location ${BASE_PATH}/games/breakout/ {
+        limit_req zone=assets burst=50 nodelay;
+        set $upstream http://breakout:80;
+        rewrite ^${BASE_PATH}/games/breakout(/.*)$ $1 break;
+        proxy_pass $upstream;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+
+    location ${BASE_PATH}/games/tetris/ {
+        limit_req zone=assets burst=50 nodelay;
+        set $upstream http://tetris:80;
+        rewrite ^${BASE_PATH}/games/tetris(/.*)$ $1 break;
+        proxy_pass $upstream;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+
+    # ── Block common attack paths ──
+    location ~ /\. {
+        deny all;
+        return 404;
+    }
+
+    location ~* \.(php|asp|aspx|jsp|cgi)$ {
+        deny all;
+        return 404;
+    }
+}

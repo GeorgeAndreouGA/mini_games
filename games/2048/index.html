@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>2048</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a href="../../" class="back-link">&larr; Back to Hub</a>
+
+  <div class="game-wrapper">
+    <h1 class="title">2048</h1>
+    <div class="score-bar">
+      <span class="score-label">Score: <span id="score">0</span></span>
+      <button id="new-game-btn" class="new-game-btn">New Game</button>
+    </div>
+
+    <div class="difficulty-bar">
+      <button class="diff-btn active" data-size="4" id="diff-4">Classic 4&times;4</button>
+      <button class="diff-btn" data-size="3" id="diff-3">Small 3&times;3</button>
+      <button class="diff-btn" data-size="5" id="diff-5">Big 5&times;5</button>
+    </div>
+
+    <div id="game-container" class="game-container">
+      <div id="grid-background" class="grid-background"></div>
+      <div id="tile-layer" class="tile-layer"></div>
+
+      <div id="overlay-gameover" class="overlay overlay-gameover hidden">
+        <div class="overlay-content">
+          <h2>Game Over!</h2>
+          <p>Final Score: <span id="final-score">0</span></p>
+          <button class="overlay-btn" id="try-again-btn">Try Again</button>
+        </div>
+      </div>
+
+      <div id="overlay-win" class="overlay overlay-win hidden">
+        <div class="overlay-content">
+          <h2>You Win! &#127881;</h2>
+          <button class="overlay-btn" id="keep-playing-btn">Keep Playing</button>
+          <button class="overlay-btn" id="win-new-game-btn">New Game</button>
+        </div>
+      </div>
+    </div>
+
+    <p class="hint" id="hint"></p>
+
+    <details class="how-to-play">
+      <summary>How to Play</summary>
+      <div class="how-to-play-content">
+        <ul>
+          <li><strong>Swipe</strong> on mobile or use <strong>Arrow keys</strong> (or WASD) on desktop to slide all tiles in that direction.</li>
+          <li>When two tiles with the <strong>same number</strong> collide, they <strong>merge</strong> into one (e.g. 2 + 2 = 4).</li>
+          <li>The goal is to reach the <strong>2048</strong> tile (or <strong>4096</strong> on the 5&times;5 board).</li>
+          <li>The game is over when <strong>no more moves</strong> are possible &mdash; no empty cells and no adjacent matching tiles.</li>
+          <li>After reaching the target tile, you can <strong>keep playing</strong> to chase an even higher score!</li>
+        </ul>
+      </div>
+    </details>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Minesweeper</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <a href="../../" class="back-link">&larr; Back to Hub</a>
+        <h1 class="title">Minesweeper</h1>
+
+        <div class="difficulty-selector">
+            <button class="diff-btn active" data-difficulty="easy">Easy</button>
+            <button class="diff-btn" data-difficulty="medium">Medium</button>
+            <button class="diff-btn" data-difficulty="hard">Hard</button>
+        </div>
+
+        <div class="status-bar">
+            <div class="mine-counter" id="mine-counter">💣 10</div>
+            <div class="timer" id="timer">⏱ 000</div>
+        </div>
+
+        <div class="grid-wrapper" id="grid-wrapper">
+            <div class="grid" id="grid"></div>
+        </div>
+
+        <div class="mobile-hint">Tap: reveal &bull; Long press: flag</div>
+
+        <details class="how-to-play">
+            <summary>How to Play</summary>
+            <div class="how-to-play-content">
+                <ul>
+                    <li><strong>Objective:</strong> Reveal all safe cells without clicking on a mine.</li>
+                    <li><strong>Reveal:</strong> Left-click (or tap on mobile) a cell to reveal it.</li>
+                    <li><strong>Flag:</strong> Right-click (or long-press on mobile) to flag a cell you think contains a mine.</li>
+                    <li><strong>Numbers:</strong> A revealed number shows how many of the 8 surrounding cells contain mines.</li>
+                    <li><strong>First click:</strong> Your first click is always safe -- mines are placed after.</li>
+                    <li><strong>Win:</strong> You win when every non-mine cell has been revealed.</li>
+                </ul>
+            </div>
+        </details>
+
+        <div class="overlay" id="overlay">
+            <div class="overlay-content">
+                <div class="overlay-message" id="overlay-message"></div>
+                <div class="overlay-time" id="overlay-time"></div>
+                <button class="play-again-btn" id="play-again-btn">Play Again</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="game.js"></script>
+</body>
+</html>

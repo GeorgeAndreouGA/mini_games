@@ -1,0 +1,15 @@
+FROM nginx:alpine
+
+# Remove default nginx config to prevent info disclosure via default page
+RUN rm -f /etc/nginx/conf.d/default.conf && printf 'server {\n    listen 80;\n    server_name localhost;\n    root /usr/share/nginx/html;\n    index index.html;\n    location / { try_files $uri $uri/ =404; }\n    add_header X-Content-Type-Options nosniff;\n    add_header X-Frame-Options SAMEORIGIN;\n}\n' > /etc/nginx/conf.d/default.conf
+
+# Copy static files with restricted permissions
+COPY --chown=nginx:nginx . /usr/share/nginx/html
+
+# Drop root: nginx master process must stay root to bind port 80,
+# but worker processes run as the 'nginx' user (uid 101) by default
+# in the official image. We only need to ensure files are not world-writable.
+RUN find /usr/share/nginx/html -type f -exec chmod 644 {} \; && \
+    find /usr/share/nginx/html -type d -exec chmod 755 {} \;
+
+EXPOSE 80

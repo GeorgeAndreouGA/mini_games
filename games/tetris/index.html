@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Tetris</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <a href="../../" class="back-link">&larr; Back to Hub</a>
+    <h1 class="title">Tetris</h1>
+
+    <div class="difficulty-bar">
+        <button class="diff-btn" id="diff-easy" data-diff="easy">Easy</button>
+        <button class="diff-btn active" id="diff-medium" data-diff="medium">Medium</button>
+        <button class="diff-btn" id="diff-hard" data-diff="hard">Hard</button>
+    </div>
+
+    <div class="game-wrapper">
+        <div class="game-container">
+            <div class="game-area">
+                <canvas id="board"></canvas>
+
+                <div id="start-overlay" class="overlay">
+                    <div class="overlay-content">
+                        <h2>Tetris</h2>
+                        <p>Press <strong>SPACE</strong> or tap to start</p>
+                    </div>
+                </div>
+
+                <div id="gameover-overlay" class="overlay hidden">
+                    <div class="overlay-content">
+                        <h2>Game Over!</h2>
+                        <p>Score: <span id="final-score">0</span></p>
+                        <p>Level: <span id="final-level">1</span></p>
+                        <p>Lines: <span id="final-lines">0</span></p>
+                        <button id="play-again-btn">Play Again</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="info-panel">
+                <div class="info-box">
+                    <h3>Next</h3>
+                    <canvas id="next-piece" width="120" height="120"></canvas>
+                </div>
+                <div class="info-box">
+                    <h3>Score</h3>
+                    <p id="score">0</p>
+                </div>
+                <div class="info-box">
+                    <h3>Level</h3>
+                    <p id="level">1</p>
+                </div>
+                <div class="info-box">
+                    <h3>Lines</h3>
+                    <p id="lines">0</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="touch-controls" class="touch-controls">
+            <div class="touch-row">
+                <button class="touch-btn" id="btn-left">&larr;</button>
+                <button class="touch-btn" id="btn-rotate">&#x21bb;</button>
+                <button class="touch-btn" id="btn-right">&rarr;</button>
+            </div>
+            <div class="touch-row">
+                <button class="touch-btn wide" id="btn-soft-drop">&#x25BC; Drop</button>
+                <button class="touch-btn wide" id="btn-hard-drop">&#x2B07; Hard</button>
+            </div>
+        </div>
+    </div>
+
+    <details class="how-to-play">
+        <summary>How to Play</summary>
+        <div class="how-to-play-body">
+            <ul>
+                <li>Use <strong>arrow keys</strong> or the on-screen buttons to control pieces.</li>
+                <li><strong>Left / Right</strong> &mdash; move the piece sideways.</li>
+                <li><strong>Up</strong> &mdash; rotate the piece.</li>
+                <li><strong>Down</strong> &mdash; soft drop (move piece down faster).</li>
+                <li><strong>Space</strong> &mdash; hard drop (instantly drop the piece).</li>
+                <li>On touchscreens you can also <strong>swipe</strong> on the board: left/right to move, up to rotate, down to soft drop, or tap to hard drop.</li>
+                <li>Clear complete rows to score points. More rows at once = more points!</li>
+                <li>Speed increases with each level.</li>
+                <li>Level up every <strong>10 lines</strong> cleared.</li>
+                <li>Choose a difficulty above the board to change starting speed.</li>
+            </ul>
+        </div>
+    </details>
+
+    <script src="game.js"></script>
+</body>
+</html>

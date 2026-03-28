@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tic-Tac-Toe</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a href="../../" class="back-link">&larr; Back to Hub</a>
+
+  <div class="container">
+    <h1 class="title">Tic-Tac-Toe</h1>
+
+    <!-- Grid size selector -->
+    <div class="grid-selector">
+      <button class="grid-btn active" data-grid="3">3&times;3</button>
+      <button class="grid-btn" data-grid="4">4&times;4</button>
+      <button class="grid-btn" data-grid="5">5&times;5</button>
+    </div>
+
+    <!-- Mode selector -->
+    <div class="mode-selector" id="mode-selector">
+      <button class="mode-btn active" data-mode="2p">2 Players</button>
+      <button class="mode-btn" data-mode="easy">Easy AI</button>
+      <button class="mode-btn" data-mode="medium">Medium AI</button>
+      <button class="mode-btn" data-mode="hard">Hard AI</button>
+    </div>
+
+    <p id="status" class="status">Player X's Turn</p>
+
+    <div class="board" id="board">
+      <!-- Cells generated dynamically by JS -->
+    </div>
+
+    <div class="scoreboard" id="scoreboard">
+      <span class="score-item score-x">X Wins: <strong id="score-x">0</strong></span>
+      <span class="score-divider">|</span>
+      <span class="score-item score-o">O Wins: <strong id="score-o">0</strong></span>
+      <span class="score-divider">|</span>
+      <span class="score-item score-d">Draws: <strong id="score-d">0</strong></span>
+    </div>
+
+    <button class="new-game-btn" id="new-game">New Game</button>
+
+    <!-- How to Play -->
+    <details class="how-to-play">
+      <summary>How to Play</summary>
+      <div class="how-to-play-content">
+        <ul>
+          <li>This is a 2-player local game, or you can play against the AI by selecting a difficulty above.</li>
+          <li><strong>X</strong> always goes first.</li>
+          <li>Click or tap an empty cell to place your mark.</li>
+          <li>On a <strong>3&times;3</strong> board, get <strong>3 in a row</strong> to win.</li>
+          <li>On <strong>4&times;4</strong> and <strong>5&times;5</strong> boards, get <strong>4 in a row</strong> (horizontally, vertically, or diagonally) to win!</li>
+          <li>The score tracks your wins, losses, and draws across rounds.</li>
+        </ul>
+      </div>
+    </details>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>

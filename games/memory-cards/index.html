@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Memory Cards</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <a href="../../" class="back-link">&larr; Back to Hub</a>
+
+    <div class="container">
+        <h1 class="title">Memory Cards</h1>
+
+        <div class="stats-bar">
+            <span class="stat">Moves: <span id="moves">0</span></span>
+            <span class="stat">Pairs: <span id="pairs">0</span>/<span id="total-pairs">8</span></span>
+        </div>
+
+        <div class="difficulty-bar">
+            <button class="diff-btn" data-difficulty="easy">Easy</button>
+            <button class="diff-btn active" data-difficulty="medium">Medium</button>
+            <button class="diff-btn" data-difficulty="hard">Hard</button>
+        </div>
+
+        <div class="grid" id="grid"></div>
+
+        <button class="btn" id="new-game-btn">New Game</button>
+
+        <details class="how-to-play">
+            <summary>How to Play</summary>
+            <ul>
+                <li>Click or tap cards to flip them over.</li>
+                <li>Try to find matching pairs of cards.</li>
+                <li>Two cards are flipped per turn.</li>
+                <li>If the cards match, they stay face up.</li>
+                <li>If they don't match, they flip back after a short delay.</li>
+                <li>Find all pairs to win the game.</li>
+                <li>Fewer moves = better score!</li>
+            </ul>
+        </details>
+    </div>
+
+    <div class="overlay" id="win-overlay">
+        <div class="overlay-content">
+            <h2 class="win-title">You Win! &#127881;</h2>
+            <p class="win-text">You found all pairs in <span id="win-moves">0</span> moves!</p>
+            <button class="btn" id="play-again-btn">Play Again</button>
+        </div>
+    </div>
+
+    <script src="game.js"></script>
+</body>
+</html>

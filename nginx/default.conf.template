@@ -1,27 +1,91 @@
 # ── Security: hide nginx version ──
 server_tokens off;
 
+# ── Compression for mobile payload reduction ──
+gzip on;
+gzip_vary on;
+gzip_proxied any;
+gzip_min_length 1024;
+gzip_comp_level 5;
+gzip_types
+    text/plain
+    text/css
+    text/xml
+    text/javascript
+    application/javascript
+    application/json
+    application/xml
+    image/svg+xml;
+
 # ── Rate limiting zones ──
 limit_req_zone $binary_remote_addr zone=general:10m rate=10r/s;
 limit_req_zone $binary_remote_addr zone=assets:10m rate=30r/s;
+
+# ── Docker DNS resolver + dynamic upstreams ──
+resolver 127.0.0.11 valid=10s ipv6=off;
+
+upstream hub_upstream {
+    zone hub_upstream 64k;
+    server hub:80 resolve;
+}
+
+upstream snake_upstream {
+    zone snake_upstream 64k;
+    server snake:80 resolve;
+}
+
+upstream tic_tac_toe_upstream {
+    zone tic_tac_toe_upstream 64k;
+    server tic-tac-toe:80 resolve;
+}
+
+upstream minesweeper_upstream {
+    zone minesweeper_upstream 64k;
+    server minesweeper:80 resolve;
+}
+
+upstream memory_cards_upstream {
+    zone memory_cards_upstream 64k;
+    server memory-cards:80 resolve;
+}
+
+upstream game2048_upstream {
+    zone game2048_upstream 64k;
+    server game-2048:80 resolve;
+}
+
+upstream breakout_upstream {
+    zone breakout_upstream 64k;
+    server breakout:80 resolve;
+}
+
+upstream tetris_upstream {
+    zone tetris_upstream 64k;
+    server tetris:80 resolve;
+}
 
 server {
     listen 80;
     server_name yourdomain.com;
 
-    # ── Docker internal DNS resolver — re-resolves upstream names per request ──
-    resolver 127.0.0.11 valid=10s ipv6=off;
+    # ── Conservative client-side caching for static app shell responses ──
+    expires 15m;
 
     # ── Strip upstream server identity headers ──
     proxy_hide_header X-Powered-By;
     proxy_hide_header Server;
+    proxy_hide_header X-Frame-Options;
+    proxy_hide_header X-Content-Type-Options;
+    proxy_hide_header Referrer-Policy;
+    proxy_hide_header Permissions-Policy;
+    proxy_hide_header Content-Security-Policy;
+    proxy_hide_header Strict-Transport-Security;
 
     # ── Security headers ──
     add_header X-Frame-Options "DENY" always;
     add_header X-Content-Type-Options "nosniff" always;
     add_header Referrer-Policy "strict-origin-when-cross-origin" always;
     add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()" always;
-    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
 
     # ── Content Security Policy ──
     add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none';" always;
@@ -35,11 +99,13 @@ server {
     limit_req zone=general burst=20 nodelay;
 
     # ── Hub — strip BASE_PATH prefix then proxy ──
-    # BASE_PATH default is "" so location becomes "/" and rewrite is a no-op
+    # BASE_PATH default is "" so location becomes "/".
+    # Using proxy_pass with a URI avoids regex rewrites and keeps path mapping deterministic.
     location ${BASE_PATH}/ {
-        set $upstream http://hub:80;
-        rewrite ^${BASE_PATH}(/.*)$ $1 break;
-        proxy_pass $upstream;
+        expires -1;
+        add_header Cache-Control "no-store, no-cache, must-revalidate, max-age=0" always;
+        add_header Pragma "no-cache" always;
+        proxy_pass http://hub_upstream/;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
@@ -49,65 +115,65 @@ server {
     # ── Games — strip BASE_PATH + game prefix, then proxy ──
     location ${BASE_PATH}/games/snake/ {
         limit_req zone=assets burst=50 nodelay;
-        set $upstream http://snake:80;
-        rewrite ^${BASE_PATH}/games/snake(/.*)$ $1 break;
-        proxy_pass $upstream;
+        proxy_pass http://snake_upstream/;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
     }
 
     location ${BASE_PATH}/games/tic-tac-toe/ {
         limit_req zone=assets burst=50 nodelay;
-        set $upstream http://tic-tac-toe:80;
-        rewrite ^${BASE_PATH}/games/tic-tac-toe(/.*)$ $1 break;
-        proxy_pass $upstream;
+        proxy_pass http://tic_tac_toe_upstream/;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
     }
 
     location ${BASE_PATH}/games/minesweeper/ {
         limit_req zone=assets burst=50 nodelay;
-        set $upstream http://minesweeper:80;
-        rewrite ^${BASE_PATH}/games/minesweeper(/.*)$ $1 break;
-        proxy_pass $upstream;
+        proxy_pass http://minesweeper_upstream/;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
     }
 
     location ${BASE_PATH}/games/memory-cards/ {
         limit_req zone=assets burst=50 nodelay;
-        set $upstream http://memory-cards:80;
-        rewrite ^${BASE_PATH}/games/memory-cards(/.*)$ $1 break;
-        proxy_pass $upstream;
+        proxy_pass http://memory_cards_upstream/;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
     }
 
     location ${BASE_PATH}/games/2048/ {
         limit_req zone=assets burst=50 nodelay;
-        set $upstream http://game-2048:80;
-        rewrite ^${BASE_PATH}/games/2048(/.*)$ $1 break;
-        proxy_pass $upstream;
+        proxy_pass http://game2048_upstream/;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
     }
 
     location ${BASE_PATH}/games/breakout/ {
         limit_req zone=assets burst=50 nodelay;
-        set $upstream http://breakout:80;
-        rewrite ^${BASE_PATH}/games/breakout(/.*)$ $1 break;
-        proxy_pass $upstream;
+        proxy_pass http://breakout_upstream/;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
     }
 
     location ${BASE_PATH}/games/tetris/ {
         limit_req zone=assets burst=50 nodelay;
-        set $upstream http://tetris:80;
-        rewrite ^${BASE_PATH}/games/tetris(/.*)$ $1 break;
-        proxy_pass $upstream;
+        proxy_pass http://tetris_upstream/;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
     }
 
     # ── Block common attack paths ──

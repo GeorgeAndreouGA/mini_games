@@ -3,23 +3,23 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="color-scheme" content="light">
     <title>Tetris</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='10' height='10' rx='2' fill='%2360a5fa' stroke='%23111' stroke-width='2'/%3E%3Crect x='13' y='3' width='10' height='10' rx='2' fill='%233b82f6' stroke='%23111' stroke-width='2'/%3E%3Crect x='23' y='3' width='7' height='10' rx='2' fill='%2360a5fa' stroke='%23111' stroke-width='2'/%3E%3Crect x='13' y='13' width='10' height='10' rx='2' fill='%232563eb' stroke='%23111' stroke-width='2'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css?v=10">
 </head>
-<body>
+<body class="comic-game tetris-game">
     <a href="../../" class="back-link">&larr; Back to Hub</a>
     <h1 class="title">Tetris</h1>
 
-    <div class="difficulty-bar">
-        <button class="diff-btn" id="diff-easy" data-diff="easy">Easy</button>
-        <button class="diff-btn active" id="diff-medium" data-diff="medium">Medium</button>
-        <button class="diff-btn" id="diff-hard" data-diff="hard">Hard</button>
-    </div>
 
     <div class="game-wrapper">
         <div class="game-container">
             <div class="game-area">
-                <canvas id="board"></canvas>
+                <div id="game-stage" class="game-stage" aria-label="Tetris board"></div>
 
                 <div id="start-overlay" class="overlay">
                     <div class="overlay-content">
@@ -40,7 +40,7 @@
             </div>
 
             <div class="info-panel">
-                <div class="info-box">
+                <div class="info-box next-box">
                     <h3>Next</h3>
                     <canvas id="next-piece" width="120" height="120"></canvas>
                 </div>
@@ -85,11 +85,14 @@
                 <li>Clear complete rows to score points. More rows at once = more points!</li>
                 <li>Speed increases with each level.</li>
                 <li>Level up every <strong>10 lines</strong> cleared.</li>
-                <li>Choose a difficulty above the board to change starting speed.</li>
             </ul>
         </div>
     </details>
 
-    <script src="game.js"></script>
+    <script src="js/tetris-cursor.js?v=1"></script>
+    <script src="js/tetris-ambient.js?v=1"></script>
+    <script src="js/tetris-sound.js?v=1"></script>
+    <script src="js/game.js?v=5"></script>
+    <script src="js/tetris-settings.js?v=3"></script>
 </body>
 </html>

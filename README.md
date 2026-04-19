@@ -1,218 +1,302 @@
 # Mini Games Hub
 
-A collection of browser-based mini games served via Docker. Each game runs in its own container behind an nginx reverse proxy.
+A self-hosted collection of seven browser-based mini games, containerised with Docker and served through a hardened Nginx reverse proxy. Each game runs in an isolated container; the hub landing page lets players pick a game without any page reload or external dependency at runtime.
+
+---
+
+## Table of Contents
+
+- [Games](#games)
+- [Tech Stack](#tech-stack)
+- [Architecture](#architecture)
+- [Security](#security)
+- [Project Structure](#project-structure)
+- [Prerequisites](#prerequisites)
+- [Getting Started](#getting-started)
+- [Configuration](#configuration)
+- [Production Deployment](#production-deployment)
+- [Development](#development)
+
+---
 
 ## Games
 
-| Game             | URL                      |
-| ---------------- | ------------------------ |
-| 🐍 Snake         | `/games/snake/`        |
-| ❌⭕ Tic-Tac-Toe | `/games/tic-tac-toe/`  |
-| 💣 Minesweeper   | `/games/minesweeper/`  |
-| 🃏 Memory Cards  | `/games/memory-cards/` |
-| 🔢 2048          | `/games/2048/`         |
-| 🧱 Breakout      | `/games/breakout/`     |
-| 🟦 Tetris        | `/games/tetris/`       |
-
-## Requirements
-
-- [Docker](https://docs.docker.com/get-docker/) with the Compose plugin
-
-## Running locally
-
-```bash
-docker compose up -d
-```
-
-The hub is available at **http://localhost:8080**.
+| Game | Description |
+|---|---|
+| **Snake** | Classic snake — eat food to grow, avoid hitting walls or yourself |
+| **Tic-Tac-Toe** | Two-player X vs O on a 3×3 grid |
+| **Minesweeper** | Uncover tiles without triggering a mine |
+| **Memory Cards** | Flip cards and find matching pairs |
+| **2048** | Slide and merge numbered tiles to reach 2048 |
+| **Breakout** | Control a paddle to smash bricks with a bouncing ball |
+| **Tetris** | Arrange falling tetrominoes to clear lines |
 
 ---
 
-## Deploying with a domain and HTTPS
+## Tech Stack
 
-### 1. Start the Docker stack
+| Layer | Technology |
+|---|---|
+| Game engine | [Phaser 3.90](https://phaser.io/) |
+| Bundler | [esbuild 0.25](https://esbuild.github.io/) — targets ES2019, IIFE output, minified |
+| Runtime language | Vanilla JavaScript (ES modules at build time) |
+| Container runtime | Docker (multi-stage builds) |
+| Orchestration | Docker Compose |
+| Web server | Nginx Alpine (per-container + reverse proxy) |
+| Fonts | Google Fonts (Bangers, Inter) — loaded at hub level only |
+
+Games that use Phaser (Snake, 2048, Breakout, Tetris, Minesweeper, Memory Cards) go through a Node 20 build stage: `npm ci` → `esbuild` bundle → static `dist/` artefact copied into a clean Nginx image. Tic-Tac-Toe ships as plain static files with no build step.
+
+---
+
+## Architecture
+
+```
+Browser
+   │
+   ▼
+Host Nginx  (TLS termination, HSTS, port 443)
+   │  proxy_pass → 127.0.0.1:3007
+   ▼
+┌─────────────────────────────────────────────────┐
+│  Docker network: frontend (bridge)              │
+│                                                 │
+│  ┌──────────────┐   /mini-games/         ──►   │
+│  │   nginx      │   /mini-games/games/*  ──►   │
+│  │ (rev. proxy) │                              │
+│  └──────┬───────┘                              │
+│         │                                       │
+│    ┌────┴──────────────────────────────────┐    │
+│    │                                       │    │
+│  hub   snake  tic-tac-toe  minesweeper     │    │
+│        memory-cards  game-2048  breakout   │    │
+│        tetris                             │    │
+│    └───────────────────────────────────────┘    │
+└─────────────────────────────────────────────────┘
+```
+
+- The **reverse proxy** container handles all inbound traffic. It strips prefix paths and forwards requests to the correct upstream using Docker's internal DNS (`127.0.0.11`).
+- The **hub** container serves only the landing page and its static assets (HTML, CSS, JS).
+- Each **game container** is a self-contained Nginx instance serving only that game's built static files — no cross-container file sharing.
+- All containers are on an internal Docker bridge network; only the reverse proxy exposes a port to the host (`127.0.0.1:3007`).
+
+---
+
+## Security
+
+The stack is built with a defence-in-depth approach:
+
+**Container hardening**
+- `read_only: true` filesystem on all containers
+- `no-new-privileges: true` security option on all containers
+- `tmpfs` mounts for the writable paths Nginx requires (`/var/cache/nginx`, `/var/run`, `/tmp`)
+- All static files are owned by `nginx:nginx` and set to `644`/`755` — not world-writable
+- Default Nginx config removed to prevent information disclosure via the default page
+
+**Resource limits**
+- Reverse proxy: 0.25 CPU / 64 MB RAM
+- Each game: 0.50 CPU / 128 MB RAM
+
+**HTTP security headers** (set at the edge, stripped from upstreams)
+- `X-Frame-Options: DENY`
+- `X-Content-Type-Options: nosniff`
+- `Referrer-Policy: strict-origin-when-cross-origin`
+- `Permissions-Policy` — camera, microphone, geolocation, payment all disabled
+- `Content-Security-Policy` — strict `default-src 'self'`; external resources limited to Google Fonts
+- `Strict-Transport-Security` — HSTS with `includeSubDomains` (set at host Nginx level)
+
+**Rate limiting** (reverse proxy)
+- General endpoints: 10 req/s per IP, burst 20
+- Asset endpoints: 30 req/s per IP, burst 50
+
+**HTTP method restrictions**
+- Only `GET` and `HEAD` are permitted; all others return `405`
+- `client_max_body_size: 1k`
+
+**Attack surface reduction**
+- Dot-files (`/.*`) blocked with `deny all`
+- Server-side script extensions (`.php`, `.asp`, `.jsp`, `.cgi`) return `404`
+- Nginx version hidden via `server_tokens off`
+- All image digests are pinned (`@sha256:…`) to prevent supply-chain drift
+
+---
+
+## Project Structure
+
+```
+mini_games-main/
+├── docker-compose.yml          # Orchestrates all services
+├── host-nginx.conf             # Host-level Nginx config (TLS, HSTS, proxy to Docker)
+├── nginx/
+│   └── default.conf.template   # Reverse proxy config (envsubst on BASE_PATH)
+├── hub/                        # Landing page (no build step)
+│   ├── Dockerfile
+│   ├── index.html
+│   ├── css/
+│   └── js/
+│       ├── main.js             # Card interactions
+│       ├── hub-audio.js        # UI sound effects
+│       ├── cursor.js           # Custom cursor
+│       ├── scenes.js           # Background scene animations
+│       ├── ambient.js          # Ambient audio
+│       ├── splash.js           # Splash / intro screen
+│       └── settings.js         # User preferences (volume, etc.)
+└── games/
+    ├── snake/
+    │   ├── Dockerfile           # Node 20 build → Nginx Alpine
+    │   ├── package.json         # phaser@3.90, esbuild@0.25
+    │   ├── scripts/build.mjs    # esbuild bundle script
+    │   ├── index.html
+    │   ├── css/
+    │   └── js/
+    │       ├── game.js          # Phaser game entry point (bundled)
+    │       ├── snake-ambient.js
+    │       ├── snake-cursor.js
+    │       └── snake-settings.js
+    ├── 2048/                    # Same pattern: Phaser + esbuild
+    ├── breakout/                # Same pattern: Phaser + esbuild
+    ├── tetris/                  # Same pattern: Phaser + esbuild
+    ├── minesweeper/             # Same pattern: Phaser + esbuild
+    ├── memory-cards/            # Same pattern: Phaser + esbuild
+    └── tic-tac-toe/             # Plain static files, no build step
+```
+
+---
+
+## Prerequisites
+
+- **Docker** ≥ 24
+- **Docker Compose** ≥ 2.20 (the `docker compose` plugin, not `docker-compose`)
+
+No Node.js is required on the host — the build runs inside Docker.
+
+---
+
+## Getting Started
 
 ```bash
+# 1. Clone the repository
+git clone <repo-url> mini_games
+cd mini_games
+
+# 2. Start all services (builds images on first run)
 docker compose up -d
+
+# 3. Open the hub
+open http://localhost:3007/mini-games
 ```
 
-The containers listen internally on port **8080**.
+To rebuild after code changes:
 
-### 2. Set the server_name in the Docker nginx config
-
-In `nginx/default.conf.template`, change:
-
-```nginx
-server_name localhost;
+```bash
+docker compose up -d --build
 ```
 
-to:
+To stop and remove containers:
+
+```bash
+docker compose down
+```
+
+---
+
+## Configuration
+
+### Domain name (internal reverse proxy)
+
+The internal Nginx reverse proxy config ([`nginx/default.conf.template`](nginx/default.conf.template)) contains a `server_name` directive that should match your actual domain:
 
 ```nginx
+# nginx/default.conf.template — line 69
 server_name yourdomain.com;
 ```
 
-Then restart the nginx container:
+Replace `yourdomain.com` with your domain before deploying:
 
 ```bash
-docker compose up -d nginx
+# Example: change to mygames.example.com
+sed -i 's/yourdomain.com/mygames.example.com/' nginx/default.conf.template
 ```
 
-### 3. Install the host nginx and Certbot
+Or edit the file directly. Then rebuild the reverse proxy container to pick up the change:
 
 ```bash
-sudo apt install nginx certbot python3-certbot-nginx
+docker compose up -d --build nginx
 ```
 
-### 4. Create the host nginx site config
-
-Create `/etc/nginx/sites-available/minigames`:
-
-```nginx
-server {
-    listen 80;
-    server_name yourdomain.com;
-
-    return 301 https://$host$request_uri;
-}
-
-server {
-    listen 443 ssl;
-    http2 on;
-    server_name yourdomain.com;
-
-    ssl_certificate     /etc/letsencrypt/live/yourdomain.com/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/yourdomain.com/privkey.pem;
-    include             /etc/letsencrypt/options-ssl-nginx.conf;
-    ssl_dhparam         /etc/letsencrypt/ssl-dhparams.pem;
-
-    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
-
-    location / {
-        proxy_pass         http://127.0.0.1:8080;
-        proxy_http_version 1.1;
-        proxy_set_header   Host              $host;
-        proxy_set_header   X-Real-IP         $remote_addr;
-        proxy_set_header   X-Forwarded-For   $proxy_add_x_forwarded_for;
-        proxy_set_header   X-Forwarded-Proto $scheme;
-    }
-}
-```
-
-Enable it:
-
-```bash
-sudo ln -s /etc/nginx/sites-available/minigames /etc/nginx/sites-enabled/
-sudo nginx -t && sudo systemctl reload nginx
-```
-
-### 5. Get the TLS certificate
-
-```bash
-sudo certbot --nginx -d yourdomain.com
-```
-
-Certbot will automatically edit the host nginx config and set up auto-renewal.
-
-The hub is now live at **https://yourdomain.com**.
+> **Note:** For local development this value has no functional effect — Nginx only uses `server_name` for virtual-host matching, and on a single-domain setup any value works. It matters in production when multiple server blocks are present.
 
 ---
 
-## Deploying at a subpath
+### Base path
 
-To serve the app at `yourdomain.com/myapp` instead of `yourdomain.com/`:
-
-### 1. Set BASE_PATH in docker-compose.yml
+The only runtime variable is `BASE_PATH`, set in `docker-compose.yml` under the `nginx` service:
 
 ```yaml
-services:
-  nginx:
-    environment:
-      BASE_PATH: "/myapp"
+environment:
+  BASE_PATH: "/mini-games"   # change to e.g. "/games" if needed
 ```
 
-Restart nginx:
+This value is substituted into `nginx/default.conf.template` at container start. The hub's internal links are relative, so they follow the prefix automatically.
 
-```bash
-docker compose up -d nginx
-```
-
-### 2. Update the host nginx location block
-
-In `/etc/nginx/sites-available/minigames`, change the `location` block:
-
-```nginx
-location /myapp/ {
-    proxy_pass         http://127.0.0.1:8080/myapp/;
-    proxy_http_version 1.1;
-    proxy_set_header   Host              $host;
-    proxy_set_header   X-Real-IP         $remote_addr;
-    proxy_set_header   X-Forwarded-For   $proxy_add_x_forwarded_for;
-    proxy_set_header   X-Forwarded-Proto $scheme;
-}
-```
-
-Reload host nginx:
-
-```bash
-sudo nginx -t && sudo systemctl reload nginx
-```
-
-The hub is now at **https://yourdomain.com/myapp/**.
-
-> **Note:** `BASE_PATH` must start with `/` and have no trailing slash, e.g. `/myapp` not `myapp/`.
-> Leave it as `""` (empty string, the default) for root deployment.
+| Value | Resulting URL |
+|---|---|
+| `/mini-games` (default) | `http://localhost:3007/mini-games/` |
+| `/games` | `http://localhost:3007/games/` |
+| `` (empty string) | `http://localhost:3007/` |
 
 ---
 
-## Auto-start on boot
+## Production Deployment
 
-Containers are configured with `restart: unless-stopped` and will restart automatically after a reboot as long as the Docker daemon starts on boot.
+A reference host-level Nginx configuration is provided at [`host-nginx.conf`](host-nginx.conf). It handles:
 
-Enable Docker on boot (one-time):
+- HTTP → HTTPS redirect
+- TLS termination with Let's Encrypt certificates
+- HTTP/2
+- HSTS (`max-age=31536000; includeSubDomains`)
+- Proxying to the Docker stack on `127.0.0.1:3007`
 
-```bash
-sudo systemctl enable docker
-```
+**Steps:**
 
----
+1. Obtain a TLS certificate (e.g. via Certbot):
+   ```bash
+   certbot --nginx -d domain.com
+   ```
 
-## Project structure
+2. Copy the reference config into your Nginx sites directory and update `domain.com` to your actual domain:
+   ```bash
+   cp host-nginx.conf /etc/nginx/sites-available/mini-games
+   # edit domain.com references
+   ln -s /etc/nginx/sites-available/mini-games /etc/nginx/sites-enabled/
+   nginx -t && systemctl reload nginx
+   ```
 
-```
-.
-├── docker-compose.yml
-├── nginx/
-│   └── default.conf.template   # Docker nginx reverse proxy config (BASE_PATH template)
-├── host-nginx.conf              # Example host nginx config for TLS termination
-├── hub/                         # Landing page
-│   ├── Dockerfile
-│   ├── index.html
-│   ├── css/style.css
-│   └── js/main.js
-└── games/
-    ├── snake/
-    ├── tic-tac-toe/
-    ├── minesweeper/
-    ├── memory-cards/
-    ├── 2048/
-    ├── breakout/
-    └── tetris/
-```
+3. Start the Docker stack:
+   ```bash
+   docker compose up -d
+   ```
 
-Each game directory contains a `Dockerfile`, `index.html`, `style.css`, and `game.js`.
+4. Access the hub at `https://domain.com/mini-games/`.
 
 ---
 
-## Rebuilding after changes
+## Development
+
+Each game can be built independently outside Docker for faster iteration:
 
 ```bash
-# Rebuild all containers (no cache)
-docker compose down
-docker compose build --no-cache
-docker compose up -d
+cd games/snake         # or any game with a build step
+npm ci
+npm run build          # outputs to dist/
+```
 
-# Rebuild a single game
-docker compose build snake
-docker compose up -d snake
+The build script (`scripts/build.mjs`) uses esbuild to:
+- Bundle `js/game.js` (and Phaser) into a single IIFE, minified, targeting ES2019
+- Copy static assets (`index.html`, `css/`, non-bundled JS) into `dist/`
+
+For games without a build step (Tic-Tac-Toe, hub), serve the directory directly with any static file server:
+
+```bash
+npx serve games/tic-tac-toe
 ```

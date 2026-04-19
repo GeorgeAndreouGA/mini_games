@@ -4,7 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>Snake</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cellipse cx='16' cy='14' rx='12' ry='10' fill='%234ade80' stroke='%23111' stroke-width='2'/%3E%3Ccircle cx='11' cy='11' r='3.5' fill='white' stroke='%23111' stroke-width='1.2'/%3E%3Ccircle cx='21' cy='11' r='3.5' fill='white' stroke='%23111' stroke-width='1.2'/%3E%3Cellipse cx='11.7' cy='11' rx='1.8' ry='2.5' fill='%23111'/%3E%3Cellipse cx='21.7' cy='11' rx='1.8' ry='2.5' fill='%23111'/%3E%3Cpath d='M10,19 Q16,24 22,19' fill='none' stroke='%23111' stroke-width='1.5'/%3E%3Cline x1='16' y1='23' x2='16' y2='28' stroke='%23dc2626' stroke-width='2' stroke-linecap='round'/%3E%3Cline x1='16' y1='28' x2='13' y2='31' stroke='%23dc2626' stroke-width='2' stroke-linecap='round'/%3E%3Cline x1='16' y1='28' x2='19' y2='31' stroke='%23dc2626' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=21">
 </head>
 <body>
   <div class="game-container">
@@ -13,17 +17,22 @@
       <div class="score-area">
         <span class="score-label">Score: <span id="score">0</span></span>
         <span class="score-label best">Best: <span id="best-score">0</span></span>
+        <button id="btn-music" class="icon-btn" aria-label="Toggle music" title="Toggle music">🎵</button>
+        <button id="btn-mute"  class="icon-btn" aria-label="Toggle mute"  title="Mute (M)">🔊</button>
       </div>
     </header>
 
-    <div class="difficulty-selector">
-      <button class="diff-btn" data-difficulty="easy">Easy</button>
-      <button class="diff-btn active" data-difficulty="medium">Medium</button>
-      <button class="diff-btn" data-difficulty="hard">Hard</button>
+    <!-- Combo meter bar (3b / 4) -->
+    <div id="combo-bar-wrap" class="combo-bar-wrap hidden">
+      <div class="combo-bar-track">
+        <div id="combo-bar-fill" class="combo-bar-fill"></div>
+      </div>
+      <span id="combo-label" class="combo-label">x1 COMBO</span>
     </div>
 
+
     <div class="canvas-wrapper">
-      <canvas id="game-canvas" width="600" height="600"></canvas>
+      <div id="game-stage" class="game-stage" aria-label="Snake board"></div>
 
       <div id="overlay-start" class="overlay">
         <div class="overlay-content">
@@ -36,6 +45,7 @@
       <div id="overlay-gameover" class="overlay hidden">
         <div class="overlay-content">
           <h1>Game Over</h1>
+          <p id="new-best-label" class="new-best hidden">NEW BEST!</p>
           <p class="final-score">Score: <span id="final-score">0</span></p>
           <button id="play-again" class="btn-play-again">Play Again</button>
         </div>
@@ -50,7 +60,7 @@
       </div>
     </div>
 
-    <p class="controls-hint desktop-hint">Arrow keys or WASD to move &bull; SPACE to pause</p>
+    <p class="controls-hint desktop-hint">Arrow keys or WASD to move &bull; SPACE to pause &bull; M to mute</p>
     <p class="controls-hint mobile-hint">Swipe or use buttons &bull; Tap canvas to pause</p>
 
     <div class="touch-controls" id="touch-controls">
@@ -73,13 +83,22 @@
           <li><strong>Desktop:</strong> Arrow keys or WASD to change direction. SPACE to pause/resume.</li>
           <li><strong>Mobile:</strong> Swipe in any direction to turn. Tap to pause/resume.</li>
         </ul>
-        <p><strong>Scoring:</strong> Each food eaten is worth 10 points.</p>
-        <p><strong>Speed:</strong> The snake gets faster as you eat more food. Choose a difficulty level to change the grid size and speed.</p>
-        <p><strong>Bombs:</strong> On Medium and Hard difficulties, orange diamond bombs appear as you eat food. Hitting a bomb ends the game!</p>
+        <p><strong>Scoring:</strong> Each food eaten is worth 10 points. Eat quickly in a row for combo multipliers (up to x5)!</p>
+        <p><strong>Speed:</strong> The snake gets faster as you eat more food.</p>
+        <p><strong>Bombs:</strong> Bombs appear as you eat food. Hitting a bomb ends the game!</p>
+        <p><strong>Power-ups:</strong> Every 15 food eaten, a special tile spawns for 8 seconds:
+          <strong style="color:#ffd740">&#9733; Golden</strong> (+50 pts),
+          <strong style="color:#29b6f6">Slow-Mo</strong> (half speed for 5s),
+          <strong style="color:#ce93d8">Shrink</strong> (removes 3 tail segments),
+          <strong style="color:#80deea">Ghost</strong> (pass through walls &amp; self for 5s).
+        </p>
       </div>
     </details>
   </div>
 
-  <script src="game.js"></script>
+  <script src="js/snake-cursor.js?v=15"></script>
+  <script src="js/snake-ambient.js?v=15"></script>
+  <script src="js/game.js?v=20"></script>
+  <script src="js/snake-settings.js?v=19"></script>
 </body>
 </html>

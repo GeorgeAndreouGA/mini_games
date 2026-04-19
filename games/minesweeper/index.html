@@ -3,19 +3,19 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="color-scheme" content="light">
     <title>Minesweeper</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='18' r='10' fill='%23222' stroke='%23111' stroke-width='2'/%3E%3Cellipse cx='12' cy='14' rx='3.5' ry='2' fill='white' opacity='0.3' transform='rotate(-30 12 14)'/%3E%3Crect x='14.5' y='7' width='3' height='3' rx='1' fill='%23666'/%3E%3Cpath d='M16,7 Q21,3 24,5' fill='none' stroke='%23999' stroke-width='2' stroke-linecap='round'/%3E%3Cellipse cx='25' cy='4' rx='3' ry='3.5' fill='%23ffe600'/%3E%3Cellipse cx='25' cy='5' rx='1.8' ry='2' fill='%23f97316'/%3E%3Cline x1='16' y1='8' x2='16' y2='4' stroke='%23444' stroke-width='2' stroke-linecap='round'/%3E%3Cline x1='8' y1='18' x2='4' y2='18' stroke='%23444' stroke-width='2' stroke-linecap='round'/%3E%3Cline x1='24' y1='18' x2='28' y2='18' stroke='%23444' stroke-width='2' stroke-linecap='round'/%3E%3Cline x1='16' y1='28' x2='16' y2='31' stroke='%23444' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css?v=7">
 </head>
-<body>
+<body class="comic-game mines-game">
     <div class="container">
         <a href="../../" class="back-link">&larr; Back to Hub</a>
         <h1 class="title">Minesweeper</h1>
 
-        <div class="difficulty-selector">
-            <button class="diff-btn active" data-difficulty="easy">Easy</button>
-            <button class="diff-btn" data-difficulty="medium">Medium</button>
-            <button class="diff-btn" data-difficulty="hard">Hard</button>
-        </div>
 
         <div class="status-bar">
             <div class="mine-counter" id="mine-counter">💣 10</div>
@@ -23,7 +23,7 @@
         </div>
 
         <div class="grid-wrapper" id="grid-wrapper">
-            <div class="grid" id="grid"></div>
+            <div class="game-stage" id="game-stage" aria-label="Minesweeper board"></div>
         </div>
 
         <div class="mobile-hint">Tap: reveal &bull; Long press: flag</div>
@@ -51,6 +51,10 @@
         </div>
     </div>
 
-    <script src="game.js"></script>
+    <script src="js/mines-cursor.js?v=1"></script>
+    <script src="js/mines-ambient.js?v=1"></script>
+    <script src="js/mines-sound.js?v=1"></script>
+    <script src="js/game.js?v=6"></script>
+    <script src="js/mines-settings.js?v=2"></script>
 </body>
 </html>

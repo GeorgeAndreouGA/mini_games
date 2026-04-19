@@ -1,4 +1,4 @@
-FROM nginx:alpine
+FROM nginx:alpine@sha256:582c496ccf79d8aa6f8203a79d32aaf7ffd8b13362c60a701a2f9ac64886c93d
 
 # Remove default nginx config to prevent info disclosure via default page
 RUN rm -f /etc/nginx/conf.d/default.conf && printf 'server {\n    listen 80;\n    server_name localhost;\n    root /usr/share/nginx/html;\n    index index.html;\n    location / { try_files $uri $uri/ =404; }\n    add_header X-Content-Type-Options nosniff;\n    add_header X-Frame-Options SAMEORIGIN;\n}\n' > /etc/nginx/conf.d/default.conf

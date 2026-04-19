@@ -1,0 +1,267 @@
+(function () {
+  'use strict';
+
+  var LS = {
+    MUTED: 'tetris:muted',
+    MUSIC: 'tetris:music',
+    MOTION: 'tetris-no-motion',
+    CURSOR: 'tetris-cursor',
+    THEME: 'tetris-theme'
+  };
+
+  function lsGet(key, def) {
+    try { var v = localStorage.getItem(key); return v !== null ? v : def; } catch (_) { return def; }
+  }
+
+  function lsSet(key, val) {
+    try { localStorage.setItem(key, val); } catch (_) {}
+  }
+
+  var osReduced = window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+  var isTouchOnly = window.matchMedia('(hover:none)').matches;
+
+  var storedMotion = lsGet(LS.MOTION, null);
+  var state = {
+    sound: lsGet(LS.MUTED, '0') !== '1',
+    music: lsGet(LS.MUSIC, '1') !== '0',
+    motion: storedMotion === '1' ? false : storedMotion === '0' ? true : !osReduced,
+    cursor: lsGet(LS.CURSOR, 'cartoon') !== 'native',
+    theme: lsGet(LS.THEME, 'auto')
+  };
+
+  function applyMotion(on) {
+    if (on) {
+      document.body.classList.remove('force-reduced-motion');
+      window._tetrisNoMotion = false;
+    } else {
+      document.body.classList.add('force-reduced-motion');
+      window._tetrisNoMotion = true;
+    }
+    if (window.tetrisAmbient && window.tetrisAmbient.setMotion) {
+      window.tetrisAmbient.setMotion(on);
+    }
+  }
+
+  function applyCursor(cartoon) {
+    if (!window.cursorSystem) return;
+    cartoon ? window.cursorSystem.enable() : window.cursorSystem.disable();
+  }
+
+  function applyTheme(theme) {
+    var lock = theme === 'auto' ? null : theme;
+    var fallbackTheme = lock || 'day';
+    document.documentElement.style.setProperty('--sky-now', fallbackTheme === 'night' ? '#111827' : '#dbeafe');
+    window._tetrisThemeLock = lock;
+    var starLayer = document.getElementById('tetris-star-layer');
+    if (starLayer) starLayer.style.opacity = fallbackTheme === 'night' ? '1' : '0';
+    if (window.tetrisAmbient && window.tetrisAmbient.setTheme) {
+      window.tetrisAmbient.setTheme(lock);
+    }
+  }
+
+  applyMotion(state.motion);
+  applyCursor(state.cursor);
+  applyTheme(state.theme);
+
+  var styleEl = document.createElement('style');
+  styleEl.textContent = [
+    'body.force-reduced-motion * { animation: none !important; transition: none !important; }',
+    '#tetris-settings-btn {',
+    '  position:fixed; top:1rem; right:1rem; z-index:8000;',
+    '  width:52px; height:52px; border-radius:50%;',
+    '  background:var(--accent); border:3px solid #111; box-shadow:4px 4px 0 #111;',
+    '  cursor:pointer; display:flex; align-items:center; justify-content:center;',
+    '  transition:transform 0.2s cubic-bezier(.5,1.8,.5,1), box-shadow 0.2s ease;',
+    '  user-select:none; padding:0;',
+    '}',
+    '#tetris-settings-btn:hover { transform:rotate(35deg) scale(1.1); box-shadow:5px 5px 0 #111; }',
+    '#tetris-settings-btn:active { transform:rotate(35deg) scale(0.94) translate(2px,2px); box-shadow:2px 2px 0 #111; }',
+    '#tetris-settings-btn[aria-expanded="true"] { transform:rotate(90deg); background:#111; }',
+    '#tetris-settings-btn[aria-expanded="true"] svg path,',
+    '#tetris-settings-btn[aria-expanded="true"] svg circle { stroke:var(--accent); }',
+    '#tetris-settings-panel {',
+    '  position:fixed; top:4.8rem; right:1rem; z-index:8000;',
+    '  width:280px; background:var(--accent);',
+    '  border:4px solid #111; box-shadow:6px 6px 0 #111;',
+    '  border-radius:0.5rem; overflow:hidden;',
+    '  transform-origin:top right;',
+    '  transform:scale(0); opacity:0;',
+    '  transition:transform 0.25s cubic-bezier(.5,1.6,.5,1), opacity 0.2s ease;',
+    '  pointer-events:none;',
+    '}',
+    '#tetris-settings-panel.open { transform:scale(1); opacity:1; pointer-events:all; }',
+    'body.has-touch #tetris-settings-btn { top:calc(env(safe-area-inset-top, 0px) + 0.5rem); right:0.8rem; }',
+    'body.has-touch #tetris-settings-panel { top:calc(env(safe-area-inset-top, 0px) + 4.3rem); right:0.8rem; }',
+    '#tetris-settings-header {',
+    '  background:#111; color:var(--accent);',
+    '  font-family:"Bangers","Inter",cursive;',
+    '  font-size:1.3rem; letter-spacing:0.10em;',
+    '  padding:0.5rem 1rem;',
+    '}',
+    '.ts-row {',
+    '  display:flex; align-items:center; justify-content:space-between;',
+    '  padding:0.55rem 1rem; border-bottom:2.5px solid rgba(0,0,0,0.14); gap:0.5rem;',
+    '}',
+    '.ts-row:last-child { border-bottom:none; }',
+    '.ts-label {',
+    '  font-family:"Bangers","Inter",cursive;',
+    '  font-size:1.05rem; letter-spacing:0.05em; color:#111; white-space:nowrap;',
+    '}',
+    '.ts-toggle {',
+    '  display:flex; background:#fff;',
+    '  border:2.5px solid #111; border-radius:2rem;',
+    '  overflow:hidden; box-shadow:2px 2px 0 #111; flex-shrink:0;',
+    '}',
+    '.ts-toggle button {',
+    '  border:none; background:transparent;',
+    '  font-family:"Bangers","Inter",cursive;',
+    '  font-size:0.82rem; letter-spacing:0.04em;',
+    '  color:rgba(0,0,0,0.4); padding:0.2rem 0.6rem;',
+    '  cursor:pointer; transition:background 0.15s, color 0.15s; line-height:1.6;',
+    '}',
+    '.ts-toggle button + button { border-left:2px solid rgba(0,0,0,0.14); }',
+    '.ts-toggle button.active { background:#111; color:var(--accent); }',
+    '@media (max-width:560px) {',
+    '  #tetris-settings-panel { width:calc(100vw - 1.6rem); right:0.8rem; top:calc(env(safe-area-inset-top, 0px) + 3.8rem); }',
+    '  #tetris-settings-btn { top:calc(env(safe-area-inset-top, 0px) + 0.4rem); right:0.8rem; width:44px; height:44px; }',
+    '  #tetris-settings-btn svg { width:20px; height:20px; }',
+    '}',
+    '@media (prefers-reduced-motion:reduce) {',
+    '  #tetris-settings-panel, #tetris-settings-btn { transition:none !important; }',
+    '}',
+  ].join('\n');
+  document.head.appendChild(styleEl);
+
+  var btn = document.createElement('button');
+  btn.id = 'tetris-settings-btn';
+  btn.setAttribute('aria-label', 'Settings');
+  btn.setAttribute('aria-expanded', 'false');
+  btn.setAttribute('aria-controls', 'tetris-settings-panel');
+  btn.innerHTML = [
+    '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">',
+    '  <circle cx="12" cy="12" r="3" stroke="#111" stroke-width="2.2"/>',
+    '  <path stroke="#111" stroke-width="2.2" stroke-linecap="round"',
+    '    d="M12 2v2m0 16v2M2 12h2m16 0h2m-3.07-7.07-1.42 1.42M6.49 17.51l-1.42 1.42M20.07 17.07l-1.42-1.42M6.49 6.49 5.07 5.07"/>',
+    '</svg>'
+  ].join('');
+  document.body.appendChild(btn);
+
+  var panel = document.createElement('div');
+  panel.id = 'tetris-settings-panel';
+  panel.setAttribute('role', 'dialog');
+  panel.setAttribute('aria-label', 'Settings');
+
+  var header = document.createElement('div');
+  header.id = 'tetris-settings-header';
+  header.textContent = 'SETTINGS';
+  panel.appendChild(header);
+
+  function makeRow(label, opts, activeVal, onChange) {
+    var row = document.createElement('div');
+    row.className = 'ts-row';
+
+    var lbl = document.createElement('span');
+    lbl.className = 'ts-label';
+    lbl.textContent = label;
+    row.appendChild(lbl);
+
+    var toggle = document.createElement('div');
+    toggle.className = 'ts-toggle';
+
+    var buttons = opts.map(function (opt) {
+      var b = document.createElement('button');
+      b.textContent = opt.label;
+      b.dataset.val = opt.val;
+      if (opt.val === activeVal) b.classList.add('active');
+      b.addEventListener('click', function () {
+        buttons.forEach(function (bb) { bb.classList.remove('active'); });
+        b.classList.add('active');
+        onChange(opt.val);
+      });
+      toggle.appendChild(b);
+      return b;
+    });
+
+    row.appendChild(toggle);
+    panel.appendChild(row);
+  }
+
+  makeRow('SOUND',
+    [{ label: 'ON', val: 'on' }, { label: 'OFF', val: 'off' }],
+    state.sound ? 'on' : 'off',
+    function (val) {
+      state.sound = val === 'on';
+      lsSet(LS.MUTED, state.sound ? '0' : '1');
+      if (window.tetrisSound) window.tetrisSound.setMute(!state.sound);
+    }
+  );
+
+  makeRow('MUSIC',
+    [{ label: 'ON', val: 'on' }, { label: 'OFF', val: 'off' }],
+    state.music ? 'on' : 'off',
+    function (val) {
+      state.music = val === 'on';
+      lsSet(LS.MUSIC, state.music ? '1' : '0');
+      if (window.tetrisSound) {
+        window.tetrisSound.setMusicEnabled(state.music);
+        if (state.music) window.tetrisSound.startMusic();
+        else window.tetrisSound.stopMusic();
+      }
+    }
+  );
+
+  makeRow('MOTION',
+    [{ label: 'ON', val: 'on' }, { label: 'OFF', val: 'off' }],
+    state.motion ? 'on' : 'off',
+    function (val) {
+      state.motion = val === 'on';
+      lsSet(LS.MOTION, state.motion ? '0' : '1');
+      applyMotion(state.motion);
+    }
+  );
+
+  makeRow('CURSOR',
+    [{ label: 'CARTOON', val: 'cartoon' }, { label: 'NATIVE', val: 'native' }],
+    isTouchOnly ? 'native' : (state.cursor ? 'cartoon' : 'native'),
+    function (val) {
+      if (isTouchOnly) return;
+      state.cursor = val === 'cartoon';
+      lsSet(LS.CURSOR, val);
+      applyCursor(state.cursor);
+    }
+  );
+
+  makeRow('THEME',
+    [{ label: 'AUTO', val: 'auto' }, { label: 'DAY', val: 'day' }, { label: 'NIGHT', val: 'night' }],
+    state.theme,
+    function (val) {
+      state.theme = val;
+      lsSet(LS.THEME, val);
+      applyTheme(state.theme);
+    }
+  );
+
+  document.body.appendChild(panel);
+
+  var backLink = document.querySelector('.back-link');
+  if (backLink) {
+    backLink.addEventListener('pointerdown', function () {
+      if (window.tetrisSound) window.tetrisSound.play('click');
+    }, { passive: true });
+  }
+
+  btn.addEventListener('click', function () {
+    var open = panel.classList.toggle('open');
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (window.tetrisSound) window.tetrisSound.play('click');
+  });
+
+  document.addEventListener('click', function (e) {
+    if (e.target === btn || panel.contains(e.target)) return;
+    if (panel.classList.contains('open')) {
+      panel.classList.remove('open');
+      btn.setAttribute('aria-expanded', 'false');
+    }
+  });
+
+}());

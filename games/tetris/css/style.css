@@ -1,0 +1,562 @@
+/* ===== Reset & Base ===== */
+*, *::before, *::after {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+:root {
+    --ink: #111111;
+    --newsprint: #f5f0e8;
+    --canary: #ffe600;
+    --cherry: #e8103a;
+    --panel-border: 4px solid var(--ink);
+    --panel-shadow: 6px 6px 0 var(--ink);
+    --card-radius: 0.5rem;
+    --accent: #60a5fa;
+    --accent-strong: #1d4ed8;
+    --accent-soft: #dbeafe;
+    --tetris-board-aspect: 20 / 16;
+    --tetris-board-aspect-num: 1.25;
+}
+
+body {
+    background-color: var(--sky-now, var(--newsprint));
+    background-image: radial-gradient(circle, rgba(0, 0, 0, 0.12) 28%, transparent 28%);
+    background-size: 14px 14px;
+    color: var(--ink);
+    font-family: 'Inter', system-ui, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow-x: hidden;
+    touch-action: manipulation;
+    -webkit-touch-callout: none;
+    position: relative;
+}
+
+body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background:
+        radial-gradient(circle at 12% 18%, rgba(96, 165, 250, 0.2), transparent 50%),
+        radial-gradient(circle at 82% 16%, rgba(255, 230, 0, 0.12), transparent 55%),
+        radial-gradient(circle at 18% 82%, rgba(34, 211, 238, 0.12), transparent 55%);
+}
+
+.back-link {
+    position: absolute;
+    top: 16px;
+    left: 20px;
+    color: var(--ink);
+    text-decoration: none;
+    font-family: 'Bangers', 'Inter', cursive;
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    z-index: 10;
+    padding: 0.3rem 0.8rem;
+    border-radius: var(--card-radius);
+    background: var(--canary);
+    border: var(--panel-border);
+    box-shadow: var(--panel-shadow);
+    display: inline-block;
+    transition: transform 0.12s cubic-bezier(.5, 1.8, .5, 1), box-shadow 0.12s ease;
+}
+
+.back-link:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 8px 8px 0 var(--ink);
+}
+
+.back-link:active {
+    transform: translate(2px, 2px);
+    box-shadow: 2px 2px 0 var(--ink);
+}
+
+.title {
+    margin-top: 18px;
+    margin-bottom: 10px;
+    font-family: 'Bangers', 'Inter', cursive;
+    font-size: 2.2rem;
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink);
+    text-shadow: 3px 4px 0 rgba(0, 0, 0, 0.18);
+    text-align: center;
+}
+
+.game-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    max-width: 960px;
+    width: 100%;
+    padding: 0 16px;
+    position: relative;
+    z-index: 1;
+}
+
+.game-container {
+    display: flex;
+    gap: 24px;
+    align-items: flex-start;
+    justify-content: center;
+}
+
+.game-area {
+    position: relative;
+    flex-shrink: 0;
+    touch-action: none;
+}
+
+.game-stage {
+    display: block;
+    border: var(--panel-border);
+    box-shadow: var(--panel-shadow);
+    border-radius: var(--card-radius);
+    background: #ffffff;
+    width: min(90vmin, 625px);
+    height: min(72vmin, 500px);
+    aspect-ratio: var(--tetris-board-aspect);
+    touch-action: none;
+    overflow: hidden;
+}
+
+.game-stage canvas {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+}
+
+.overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.85);
+    border-radius: var(--card-radius);
+    z-index: 5;
+}
+
+.overlay.hidden {
+    display: none;
+}
+
+.overlay-content {
+    text-align: center;
+    background: #ffffff;
+    border: var(--panel-border);
+    box-shadow: var(--panel-shadow);
+    border-radius: 0.75rem;
+    padding: 1.2rem 1.6rem;
+}
+
+.overlay-content h2 {
+    font-family: 'Bangers', 'Inter', cursive;
+    font-size: 1.9rem;
+    margin-bottom: 12px;
+    color: var(--ink);
+}
+
+.overlay-content p {
+    font-size: 0.95rem;
+    margin-bottom: 8px;
+    color: #333333;
+}
+
+.overlay-content strong {
+    color: var(--accent-strong);
+}
+
+#play-again-btn {
+    margin-top: 14px;
+    padding: 0.55rem 1.4rem;
+    font-size: 0.95rem;
+    border: 3px solid var(--ink);
+    border-radius: 0.5rem;
+    background: var(--accent);
+    color: var(--ink);
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 3px 3px 0 var(--ink);
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+#play-again-btn:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 5px 5px 0 var(--ink);
+}
+
+.info-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 150px;
+}
+
+.info-box {
+    background: #ffffff;
+    border: var(--panel-border);
+    border-radius: var(--card-radius);
+    box-shadow: var(--panel-shadow);
+    padding: 12px 14px;
+    text-align: center;
+}
+
+.info-box h3 {
+    font-family: 'Bangers', 'Inter', cursive;
+    font-size: 0.9rem;
+    letter-spacing: 0.1em;
+    color: var(--ink);
+    margin-bottom: 6px;
+}
+
+.info-box p {
+    font-size: 1.4rem;
+    font-weight: 800;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+}
+
+#next-piece {
+    display: block;
+    margin: 0 auto;
+    background: transparent;
+}
+
+.touch-controls {
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+    align-items: center;
+    margin-top: 16px;
+    padding: 0 10px 20px;
+    width: 100%;
+    max-width: 400px;
+}
+
+.touch-row {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+}
+
+.touch-btn {
+    width: 72px;
+    height: 60px;
+    font-size: 24px;
+    border: 3px solid var(--ink);
+    border-radius: 12px;
+    background: #ffffff;
+    color: var(--ink);
+    cursor: pointer;
+    user-select: none;
+    touch-action: manipulation;
+    transition: transform 0.1s ease, box-shadow 0.1s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 3px 3px 0 var(--ink);
+}
+
+.touch-btn.wide {
+    width: 120px;
+    font-size: 18px;
+}
+
+.touch-btn:active,
+.touch-btn.pressed {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0 var(--ink);
+}
+
+@keyframes tetris-touch-bob {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-2px); }
+}
+
+@keyframes tetris-touch-glow {
+    0%, 100% { box-shadow: 3px 3px 0 var(--ink); }
+    50%      { box-shadow: 3px 3px 0 var(--ink), 0 0 0 3px rgba(96, 165, 250, 0.24); }
+}
+
+body.has-touch .touch-controls {
+    display: flex;
+}
+
+body.has-touch .touch-btn {
+    animation: tetris-touch-bob 2.2s ease-in-out infinite, tetris-touch-glow 2.9s ease-in-out infinite;
+}
+
+body.has-touch .touch-btn:active,
+body.has-touch .touch-btn.pressed {
+    animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.has-touch .touch-btn {
+        animation: none !important;
+    }
+}
+
+.how-to-play {
+    max-width: 520px;
+    width: 90%;
+    margin: 24px auto 40px;
+    background: #ffffff;
+    border: var(--panel-border);
+    box-shadow: var(--panel-shadow);
+    border-radius: var(--card-radius);
+    overflow: hidden;
+}
+
+.how-to-play summary {
+    padding: 14px 18px;
+    font-size: 15px;
+    font-weight: 700;
+    font-family: 'Bangers', 'Inter', cursive;
+    letter-spacing: 0.08em;
+    color: var(--ink);
+    cursor: pointer;
+    user-select: none;
+    transition: color 0.2s, background 0.2s;
+    list-style: none;
+}
+
+.how-to-play summary::-webkit-details-marker {
+    display: none;
+}
+
+.how-to-play summary::before {
+    content: '>';
+    font-size: 11px;
+    display: inline-block;
+    transition: transform 0.2s;
+    margin-right: 6px;
+}
+
+.how-to-play[open] summary::before {
+    transform: rotate(90deg);
+}
+
+.how-to-play summary:hover {
+    background: rgba(0, 0, 0, 0.05);
+}
+
+.how-to-play-body {
+    padding: 4px 18px 18px;
+}
+
+.how-to-play-body ul {
+    list-style: disc;
+    padding-left: 20px;
+}
+
+.how-to-play-body li {
+    font-size: 14px;
+    line-height: 1.7;
+    color: #333333;
+}
+
+.how-to-play-body strong {
+    color: var(--accent-strong);
+}
+
+@media (max-width: 600px) {
+
+    .game-wrapper {
+        padding: 0 6px;
+    }
+
+    .back-link {
+        font-size: 0.88rem;
+        padding: 0.22rem 0.62rem;
+        box-shadow: 3px 3px 0 var(--ink);
+    }
+
+    body.has-touch .back-link {
+        position: fixed;
+        top: calc(env(safe-area-inset-top, 0px) + 0.5rem);
+        left: 0.8rem;
+        margin: 0;
+        align-self: auto;
+        z-index: 7900;
+    }
+
+    body.has-touch {
+        overflow-x: hidden;
+        padding-bottom: 135px;
+    }
+
+    .title {
+        font-size: 1.6rem;
+        margin-top: 0;
+        margin-bottom: 4px;
+    }
+
+    body.has-touch .title {
+        margin-top: 3.2rem;
+    }
+
+    .game-container {
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .game-area { order: 2; }
+    .info-panel { order: 1; }
+
+    .game-wrapper { order: 1; }
+    .how-to-play { order: 0; margin-top: 0; margin-bottom: 8px; }
+
+    .info-panel {
+        display: grid;
+        grid-template-columns: minmax(86px, 1.2fr) repeat(3, minmax(0, 1fr));
+        align-items: stretch;
+        min-width: auto;
+        width: 100%;
+        gap: 6px;
+    }
+
+    .info-box {
+        flex: 1;
+        min-width: 0;
+        padding: 4px 8px;
+    }
+
+    .info-box h3 {
+        font-size: 9px;
+        letter-spacing: 1px;
+        margin-bottom: 2px;
+    }
+
+    .info-box.next-box {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        padding: 4px 6px;
+    }
+
+    .info-box p {
+        font-size: 16px;
+    }
+
+    #next-piece {
+        width: 62px;
+        height: 62px;
+    }
+
+    .game-stage {
+        width: calc(100vw - 14px);
+        max-width: min(625px, calc((100vh - 270px) * var(--tetris-board-aspect-num)));
+        max-width: min(625px, calc((100dvh - 270px) * var(--tetris-board-aspect-num)));
+        height: auto;
+        aspect-ratio: var(--tetris-board-aspect);
+    }
+
+    .how-to-play {
+        width: calc(100vw - 32px);
+    }
+
+    .how-to-play summary {
+        padding: 6px 12px;
+        font-size: 13px;
+    }
+
+    body.has-touch .touch-controls {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: #ffffff;
+        border-top: 3px solid var(--ink);
+        padding: 6px 10px 10px;
+        z-index: 100;
+        max-width: 100%;
+        margin: 0;
+        gap: 6px;
+    }
+
+    .touch-btn {
+        width: 66px;
+        height: 52px;
+        font-size: 22px;
+    }
+
+    .touch-btn.wide {
+        width: 110px;
+        font-size: 17px;
+    }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+    .title {
+        font-size: 1.4rem;
+        margin-top: 8px;
+        margin-bottom: 4px;
+    }
+
+    .game-stage {
+        width: auto;
+        height: min(72vh, 360px);
+        max-width: none;
+        aspect-ratio: var(--tetris-board-aspect);
+    }
+
+    #next-piece {
+        width: 64px;
+        height: 64px;
+    }
+
+    body.has-touch .touch-controls {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: #ffffff;
+        border-top: 3px solid var(--ink);
+        padding: 4px 10px 8px;
+        z-index: 100;
+        max-width: 100%;
+        margin: 0;
+    }
+
+    body.has-touch {
+        padding-bottom: 140px;
+    }
+
+    .touch-btn {
+        width: 56px;
+        height: 48px;
+        font-size: 20px;
+    }
+
+    .touch-btn.wide {
+        width: 96px;
+        font-size: 16px;
+    }
+}
+
+/* ── Desktop: fullscreen board ──────────────────────────────── */
+@media (min-width: 700px) {
+    .game-stage {
+    /* 20:16 = 5:4 widescreen ratio */
+    /* 180px = 60px title + 114px how-to-play (collapsed) */
+    height: min(calc(100vh - 180px), calc((100vw - 360px) * 0.8));
+    width:  calc(min(calc(100vh - 180px), calc((100vw - 360px) * 0.8)) * 1.25);
+    max-width: none;
+    max-height: none;
+  }
+  .game-wrapper {
+    max-width: calc(100vw - 40px);
+  }
+}

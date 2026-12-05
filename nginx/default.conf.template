@@ -69,6 +69,11 @@ upstream debris_drift_upstream {
     server debris-drift:8080 resolve;
 }
 
+upstream sky_stacker_upstream {
+    zone sky_stacker_upstream 64k;
+    server sky-stacker:8080 resolve;
+}
+
 server {
     listen 8080;
     port_in_redirect off;
@@ -185,6 +190,15 @@ server {
     location ${BASE_PATH}/games/debris-drift/ {
         limit_req zone=assets burst=50 nodelay;
         proxy_pass http://debris_drift_upstream/;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location ${BASE_PATH}/games/sky-stacker/ {
+        limit_req zone=assets burst=50 nodelay;
+        proxy_pass http://sky_stacker_upstream/;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;

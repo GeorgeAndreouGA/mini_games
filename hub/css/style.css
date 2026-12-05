@@ -272,6 +272,12 @@ body[data-hover="blue"]   { background-color: #a0c4ff; }
     #8b9cff;
 }
 
+.game-card[data-color="sunset"] {
+  background:
+    radial-gradient(circle, rgba(130,20,60,0.14) 30%, transparent 30%) 0 0 / 8px 8px,
+    linear-gradient(180deg, #ffb38a 0%, #ff7aa2 100%);
+}
+
 /* ===== Per-card hover accents + emoji animations ===== */
 
 /* green — Snake: coloured shadow + wiggle */
@@ -368,6 +374,18 @@ body[data-hover="blue"]   { background-color: #a0c4ff; }
 }
 .game-card[data-color="navy"]:is(:hover, .is-touch-active) .card-emoji {
   animation: lift-off 0.8s ease-in-out infinite;
+}
+
+/* sunset — Sky Stacker: coloured shadow + drop-bounce */
+.game-card[data-color="sunset"]:is(:hover, .is-touch-active) {
+  box-shadow: 8px 10px 0 #be185d;
+}
+.game-card[data-color="sunset"]:is(:hover, .is-touch-active) .card-btn {
+  background: #be185d;
+  border-color: #be185d;
+}
+.game-card[data-color="sunset"]:is(:hover, .is-touch-active) .card-emoji {
+  animation: drop-bounce 0.7s ease infinite;
 }
 
 /* ===== Footer ===== */

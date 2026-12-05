@@ -21,6 +21,7 @@ services:
       - breakout
       - tetris
       - debris-drift
+      - sky-stacker
     user: "101:101"
     cap_drop:
       - ALL
@@ -209,6 +210,27 @@ services:
 
   debris-drift:
     build: ./games/debris-drift
+    restart: unless-stopped
+    networks:
+      - frontend
+    user: "101:101"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx:uid=101,gid=101,mode=0700
+      - /var/run:uid=101,gid=101,mode=0700
+      - /tmp:uid=101,gid=101,mode=0700
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 128M
+
+  sky-stacker:
+    build: ./games/sky-stacker
     restart: unless-stopped
     networks:
       - frontend

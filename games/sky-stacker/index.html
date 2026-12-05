@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="color-scheme" content="light">
+    <title>Sky Stacker</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='24' width='24' height='6' rx='1' fill='%23ff6b6b' stroke='%23111' stroke-width='1.5'/%3E%3Crect x='6' y='17' width='20' height='6' rx='1' fill='%23ffa94d' stroke='%23111' stroke-width='1.5'/%3E%3Crect x='8' y='10' width='16' height='6' rx='1' fill='%23ffd43b' stroke='%23111' stroke-width='1.5'/%3E%3Crect x='13' y='3' width='14' height='6' rx='1' fill='%2369db7c' stroke='%23111' stroke-width='1.5'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css?v=1">
+</head>
+<body class="comic-game sky-stacker-game">
+    <div class="container">
+        <a href="../../" class="back-link">&larr; Back to Hub</a>
+        <h1 class="title">Sky Stacker</h1>
+
+        <div class="hud">
+            <div class="hud-item">
+                <span class="hud-label">Height</span>
+                <span id="height" class="hud-value">0</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">Combo</span>
+                <span id="combo" class="hud-value">&ndash;</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">Best</span>
+                <span id="best" class="hud-value">0</span>
+            </div>
+        </div>
+        <div class="canvas-wrapper">
+            <div id="game-stage" class="game-stage" aria-label="Sky Stacker tower"></div>
+            <div id="overlay" class="overlay">
+                <div class="overlay-content">
+                    <p id="overlayMessage" class="overlay-message">Tap, click or press SPACE to start</p>
+                    <p id="overlaySubtext" class="overlay-subtext">Drop each block right on top of the tower.</p>
+                    <button id="overlayBtn" class="overlay-btn" type="button" hidden>Play Again</button>
+                </div>
+            </div>
+        </div>
+        <p class="controls-hint">
+            <span class="desktop-hint">SPACE, ENTER or click to drop &middot; P or ESC to pause</span>
+            <span class="mobile-hint">Tap the tower or DROP to drop &middot; &#10074;&#10074; to pause</span>
+        </p>
+
+        <div class="touch-controls" id="touch-controls">
+            <div class="touch-row">
+                <button class="touch-btn touch-btn-pause" id="btn-pause" type="button" aria-label="Pause">&#10074;&#10074;</button>
+                <button class="touch-btn touch-btn-launch touch-btn-drop" id="btn-drop" type="button" aria-label="Drop block">DROP</button>
+            </div>
+        </div>
+        <details class="how-to-play">
+            <summary>How to Play</summary>
+            <ul>
+                <li>A block slides back and forth above the tower. Press <strong>SPACE</strong>, <strong>ENTER</strong>, <strong>click</strong> or <strong>tap</strong> to drop it.</li>
+                <li>Any part that hangs over the edge is <strong>sliced off</strong>, so the next block is narrower.</li>
+                <li>Land a block almost exactly on top for a <strong>PERFECT</strong>: it keeps its full width and builds your combo.</li>
+                <li>From a <strong>3&times; combo</strong> on, every perfect drop makes the block <strong>grow back</strong> a little.</li>
+                <li>Blocks slide faster the higher you build. Miss the tower completely and it's game over.</li>
+                <li>Press <strong>P</strong> or <strong>ESC</strong> (or &#10074;&#10074; on touch) to pause. Your best height is saved on this device.</li>
+            </ul>
+        </details>
+    </div>
+    <script src="js/stack-cursor.js?v=1"></script>
+    <script src="js/stack-ambient.js?v=1"></script>
+    <script src="js/stack-sound.js?v=1"></script>
+    <script src="js/game.js?v=1"></script>
+    <script src="js/stack-settings.js?v=1"></script>
+</body>
+</html>

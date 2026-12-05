@@ -20,6 +20,7 @@ services:
       - game-2048
       - breakout
       - tetris
+      - debris-drift
     user: "101:101"
     cap_drop:
       - ALL
@@ -186,6 +187,28 @@ services:
 
   tetris:
     build: ./games/tetris
+    restart: unless-stopped
+    networks:
+      - frontend
+    user: "101:101"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx:uid=101,gid=101,mode=0700
+      - /var/run:uid=101,gid=101,mode=0700
+      - /tmp:uid=101,gid=101,mode=0700
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 128M
+
+
+  debris-drift:
+    build: ./games/debris-drift
     restart: unless-stopped
     networks:
       - frontend

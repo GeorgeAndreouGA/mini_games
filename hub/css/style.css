@@ -284,6 +284,12 @@ body[data-hover="blue"]   { background-color: #a0c4ff; }
     #f472b6;
 }
 
+.game-card[data-color="mint"] {
+  background:
+    radial-gradient(circle, rgba(0,90,60,0.14) 30%, transparent 30%) 0 0 / 8px 8px,
+    #6ee7b7;
+}
+
 /* ===== Per-card hover accents + emoji animations ===== */
 
 /* green — Snake: coloured shadow + wiggle */
@@ -404,6 +410,21 @@ body[data-hover="blue"]   { background-color: #a0c4ff; }
 }
 .game-card[data-color="pink"]:is(:hover, .is-touch-active) .card-emoji {
   animation: orbit-hop 0.9s ease-in-out infinite;
+}
+
+/* mint — Sudoku: coloured shadow + scale-pop; keycap emoji needs an emoji font */
+.game-card[data-color="mint"] .card-emoji {
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+}
+.game-card[data-color="mint"]:is(:hover, .is-touch-active) {
+  box-shadow: 8px 10px 0 #047857;
+}
+.game-card[data-color="mint"]:is(:hover, .is-touch-active) .card-btn {
+  background: #047857;
+  border-color: #047857;
+}
+.game-card[data-color="mint"]:is(:hover, .is-touch-active) .card-emoji {
+  animation: scale-pop 0.6s ease-in-out infinite;
 }
 
 /* ===== Footer ===== */

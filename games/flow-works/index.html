@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="color-scheme" content="light">
+    <title>Flow Works</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M2,10 L18,10 Q24,10 24,16 L24,30 L14,30 L14,20 L2,20 Z' fill='%23cbd5e1' stroke='%23111' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M2,13.5 L18,13.5 Q20.5,13.5 20.5,16 L20.5,30 L17.5,30 L17.5,17 L2,17 Z' fill='%2338bdf8'/%3E%3Cpath d='M27,2 C27,2 22,8 22,11 A5,5 0 0 0 32,11 C32,8 27,2 27,2 Z' fill='%2338bdf8' stroke='%23111' stroke-width='1.5'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css?v=1">
+</head>
+<body class="comic-game flow-game">
+    <div class="container">
+        <a href="../../" class="back-link">&larr; Back to Hub</a>
+        <h1 class="title">Flow Works</h1>
+
+        <div class="hud">
+            <div class="hud-item">
+                <span class="hud-label">Level</span>
+                <span id="level" class="hud-value">1</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">Score</span>
+                <span id="score" class="hud-value">0</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">Moves</span>
+                <span id="moves" class="hud-value">0</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">Valve</span>
+                <span id="timer" class="hud-value">0:00</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">Lives</span>
+                <span id="lives" class="hud-value drops">💧💧💧</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">Best</span>
+                <span id="best" class="hud-value">0</span>
+            </div>
+        </div>
+
+        <div class="toolbar">
+            <button id="btn-valve" class="tool-btn tool-btn-valve" type="button" title="Open the valve now (Enter)">🚰 Open valve</button>
+            <button id="btn-pause" class="icon-btn" type="button" aria-label="Pause" title="Pause (P)">⏸</button>
+            <button id="btn-music" class="icon-btn" type="button" aria-label="Toggle music" title="Toggle music">🎵</button>
+            <button id="btn-mute" class="icon-btn" type="button" aria-label="Toggle sound" title="Mute (M)">🔊</button>
+        </div>
+
+        <div class="valve-bar" aria-hidden="true"><div id="valve-fill" class="valve-fill"></div></div>
+
+        <div class="canvas-wrapper" id="canvas-wrapper">
+            <div id="game-stage" class="game-stage" aria-label="Flow Works pipe board"></div>
+
+            <div id="overlay" class="overlay active">
+                <div class="overlay-content">
+                    <p id="overlay-title" class="overlay-message">Flow Works</p>
+                    <p id="overlay-stars" class="overlay-stars"></p>
+                    <p id="overlay-text" class="overlay-subtext">Turn the pipes so water reaches every drain before the valve opens.</p>
+                    <div id="overlay-modes" class="overlay-modes">
+                        <button id="btn-timed" class="overlay-btn" type="button">⏱ Timed</button>
+                        <button id="btn-zen" class="overlay-btn overlay-btn-alt" type="button">🧘 Zen</button>
+                    </div>
+                    <div id="overlay-actions" class="overlay-modes" hidden>
+                        <button id="btn-primary" class="overlay-btn" type="button">Next level</button>
+                        <button id="btn-secondary" class="overlay-btn overlay-btn-alt" type="button">Menu</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <p class="controls-hint">
+            <span class="desktop-hint">Click a pipe to turn it &middot; Right-click turns back &middot; Arrows + SPACE also work &middot; ENTER opens the valve &middot; P pauses</span>
+            <span class="mobile-hint">Tap a pipe to turn it &middot; Tap 🚰 when you're ready</span>
+        </p>
+
+        <details class="how-to-play">
+            <summary>How to Play</summary>
+            <div class="how-to-play-content">
+                <ul>
+                    <li><strong>Goal:</strong> connect the <strong>pump</strong> to every <strong>drain</strong> so water can reach them all.</li>
+                    <li><strong>Turn pipes:</strong> click or tap a pipe to turn it 90&deg; clockwise. Right-click (or Shift+Space) turns it back.</li>
+                    <li><strong>Keyboard:</strong> arrow keys or WASD move the selector, SPACE turns the selected pipe.</li>
+                    <li>Pipes already joined to the pump light up blue, so you can see how far the water will go.</li>
+                    <li><strong>The valve:</strong> when the countdown hits zero the water runs. Press <strong>ENTER</strong> or <strong>🚰 Open valve</strong> to run it early for a time bonus.</li>
+                    <li><strong>Leaks:</strong> any open pipe end the water reaches spills and costs a 💧. Lose all three and the game ends.</li>
+                    <li><strong>Stars:</strong> solve in close to the fewest possible turns to earn 3 stars.</li>
+                    <li><strong>Zen mode:</strong> no countdown and no lives. Open the valve whenever you like.</li>
+                    <li>Boards grow from 5&times;5 to 8&times;8 and get more drains as you climb.</li>
+                </ul>
+            </div>
+        </details>
+    </div>
+
+    <script src="js/flow-cursor.js?v=1"></script>
+    <script src="js/flow-ambient.js?v=1"></script>
+    <script src="js/flow-sound.js?v=1"></script>
+    <script src="js/game.js?v=1"></script>
+    <script src="js/flow-settings.js?v=1"></script>
+</body>
+</html>

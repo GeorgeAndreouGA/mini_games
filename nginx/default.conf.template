@@ -84,6 +84,11 @@ upstream dots_boxes_upstream {
     server dots-boxes:8080 resolve;
 }
 
+upstream flow_works_upstream {
+    zone flow_works_upstream 64k;
+    server flow-works:8080 resolve;
+}
+
 upstream sudoku_upstream {
     zone sudoku_upstream 64k;
     server sudoku:8080 resolve;
@@ -232,6 +237,15 @@ server {
     location ${BASE_PATH}/games/dots-boxes/ {
         limit_req zone=assets burst=50 nodelay;
         proxy_pass http://dots_boxes_upstream/;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location ${BASE_PATH}/games/flow-works/ {
+        limit_req zone=assets burst=50 nodelay;
+        proxy_pass http://flow_works_upstream/;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;

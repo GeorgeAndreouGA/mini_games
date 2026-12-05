@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="color-scheme" content="light">
+    <title>Sudoku</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='28' height='28' rx='4' fill='%236ee7b7' stroke='%23111' stroke-width='2.5'/%3E%3Cpath d='M11.3 2v28M20.6 2v28M2 11.3h28M2 20.6h28' stroke='%23111' stroke-width='1.5'/%3E%3Cpath d='M14 8.5l2-1.5v6' fill='none' stroke='%23111' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='25.3' cy='25.3' r='2.4' fill='%23111'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css?v=1">
+</head>
+<body class="comic-game sudoku-game">
+    <div class="container">
+        <a href="../../" class="back-link">&larr; Back to Hub</a>
+        <h1 class="title">Sudoku</h1>
+
+        <div class="status-bar">
+            <div class="status-item" id="difficulty-label">Easy</div>
+            <div class="status-item timer" id="timer" aria-label="Time">&#x23F1; 00:00</div>
+            <div class="status-item best" id="best" aria-label="Best time">&#x1F3C6; --:--</div>
+            <button class="status-btn" id="pause-btn" aria-label="Pause">&#x23F8;</button>
+        </div>
+
+        <div class="play-area">
+            <div class="board-wrapper" id="board-wrapper">
+                <div class="game-stage" id="game-stage" aria-label="Sudoku board"></div>
+
+                <div class="overlay" id="paused-overlay">
+                    <div class="overlay-content">
+                        <div class="overlay-message">Paused</div>
+                        <button class="play-again-btn" id="resume-btn">Resume</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="side-panel">
+                <div class="tools" role="toolbar" aria-label="Tools">
+                    <button class="tool-btn" id="undo-btn" aria-label="Undo"><span class="tool-icon">&#x21B6;</span><span class="tool-label">Undo</span></button>
+                    <button class="tool-btn" id="erase-btn" aria-label="Erase"><span class="tool-icon">&#x232B;</span><span class="tool-label">Erase</span></button>
+                    <button class="tool-btn" id="notes-btn" aria-pressed="false" aria-label="Notes mode"><span class="tool-icon">&#x270F;&#xFE0F;</span><span class="tool-label">Notes <b id="notes-state">Off</b></span></button>
+                    <button class="tool-btn" id="hint-btn" aria-label="Hint"><span class="tool-icon">&#x1F4A1;</span><span class="tool-label">Hint <b id="hints-left">3</b></span></button>
+                    <button class="tool-btn" id="conflicts-btn" aria-pressed="true" aria-label="Show conflicts"><span class="tool-icon">&#x26A0;&#xFE0F;</span><span class="tool-label">Errors <b id="conflicts-state">On</b></span></button>
+                    <button class="tool-btn" id="new-btn" aria-label="New puzzle"><span class="tool-icon">&#x2728;</span><span class="tool-label">New</span></button>
+                </div>
+
+                <div class="numpad" id="numpad" aria-label="Number pad">
+                    <button class="num-btn" data-n="1">1<small></small></button>
+                    <button class="num-btn" data-n="2">2<small></small></button>
+                    <button class="num-btn" data-n="3">3<small></small></button>
+                    <button class="num-btn" data-n="4">4<small></small></button>
+                    <button class="num-btn" data-n="5">5<small></small></button>
+                    <button class="num-btn" data-n="6">6<small></small></button>
+                    <button class="num-btn" data-n="7">7<small></small></button>
+                    <button class="num-btn" data-n="8">8<small></small></button>
+                    <button class="num-btn" data-n="9">9<small></small></button>
+                </div>
+
+                <p class="desktop-hint">Arrows move &bull; 1&ndash;9 place &bull; N notes &bull; Del erase &bull; Ctrl+Z undo &bull; H hint &bull; P pause</p>
+            </div>
+        </div>
+
+        <p class="mobile-hint">Tap a cell, then tap a number. Use &#x270F;&#xFE0F; Notes for pencil marks.</p>
+
+        <details class="how-to-play">
+            <summary>How to Play</summary>
+            <div class="how-to-play-content">
+                <ul>
+                    <li><strong>Goal:</strong> fill every empty cell so each <strong>row</strong>, <strong>column</strong> and <strong>3&times;3 box</strong> contains the digits 1 to 9 exactly once.</li>
+                    <li><strong>Place a number:</strong> select a cell (click/tap or arrow keys), then press <strong>1&ndash;9</strong> or tap the number pad.</li>
+                    <li><strong>Notes:</strong> turn on Notes mode (or press <strong>N</strong>) to pencil in candidates. Placing a number clears it from the notes of related cells.</li>
+                    <li><strong>Errors:</strong> when on, numbers that clash with another in the same row, column or box turn red.</li>
+                    <li><strong>Hints:</strong> fill the selected cell (or a random empty one) with the right number. You get 3 per puzzle.</li>
+                    <li><strong>Undo</strong> with the button or <strong>Ctrl+Z</strong>; <strong>Erase</strong> with the button, <strong>Delete</strong> or <strong>0</strong>.</li>
+                    <li>Every puzzle has exactly one solution. Your best time is saved for each difficulty, and your game in progress is saved if you leave.</li>
+                </ul>
+            </div>
+        </details>
+
+        <div class="overlay overlay-fixed active" id="start-overlay">
+            <div class="overlay-content">
+                <div class="overlay-message">Sudoku</div>
+                <p class="overlay-sub">Choose a difficulty</p>
+                <div class="difficulty-buttons">
+                    <button class="play-again-btn diff-btn" data-difficulty="easy">Easy</button>
+                    <button class="play-again-btn diff-btn" data-difficulty="medium">Medium</button>
+                    <button class="play-again-btn diff-btn" data-difficulty="hard">Hard</button>
+                </div>
+                <button class="play-again-btn continue-btn hidden" id="continue-btn">Continue saved game</button>
+                <button class="link-btn hidden" id="cancel-new-btn">Back to puzzle</button>
+            </div>
+        </div>
+
+        <div class="overlay overlay-fixed" id="win-overlay">
+            <div class="overlay-content">
+                <div class="overlay-message win">Solved! &#x1F389;</div>
+                <p class="overlay-time" id="win-time"></p>
+                <p class="overlay-best" id="win-best"></p>
+                <button class="play-again-btn" id="play-again-btn">New Puzzle</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/sudoku-cursor.js?v=1"></script>
+    <script src="js/sudoku-ambient.js?v=1"></script>
+    <script src="js/sudoku-sound.js?v=1"></script>
+    <script src="js/game.js?v=1"></script>
+    <script src="js/sudoku-settings.js?v=1"></script>
+</body>
+</html>

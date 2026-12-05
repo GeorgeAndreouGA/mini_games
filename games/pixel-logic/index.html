@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="color-scheme" content="light">
+    <title>Pixel Logic</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='28' height='28' rx='3' fill='white' stroke='%23111' stroke-width='2'/%3E%3Crect x='7' y='7' width='6' height='6' fill='%238b5cf6'/%3E%3Crect x='19' y='7' width='6' height='6' fill='%238b5cf6'/%3E%3Crect x='7' y='13' width='18' height='6' fill='%23f06595'/%3E%3Crect x='13' y='19' width='6' height='6' fill='%238b5cf6'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css?v=1">
+</head>
+<body class="comic-game pixel-game">
+    <div class="container">
+        <a href="../../" class="back-link">&larr; Back to Hub</a>
+        <h1 class="title">Pixel Logic</h1>
+
+        <div class="picker" id="picker">
+            <div class="size-tabs" role="tablist" aria-label="Grid size">
+                <button class="size-tab" data-size="5" role="tab">5&times;5</button>
+                <button class="size-tab" data-size="10" role="tab">10&times;10</button>
+                <button class="size-tab" data-size="15" role="tab">15&times;15</button>
+            </div>
+            <div class="puzzle-list" id="puzzle-list" aria-label="Puzzles"></div>
+        </div>
+
+        <div class="status-bar">
+            <div class="status-item">
+                <span class="status-label">Puzzle</span>
+                <span class="status-value" id="puzzle-name">&mdash;</span>
+            </div>
+            <div class="status-item">
+                <span class="status-label">Time</span>
+                <span class="status-value" id="timer">0:00</span>
+            </div>
+            <div class="status-item">
+                <span class="status-label">Mistakes</span>
+                <span class="status-value" id="mistakes">off</span>
+            </div>
+            <div class="status-item">
+                <span class="status-label">Best</span>
+                <span class="status-value" id="best">&mdash;</span>
+            </div>
+        </div>
+
+        <div class="toolbar" id="toolbar">
+            <div class="mode-toggle" role="radiogroup" aria-label="Tool">
+                <button class="tool-btn mode-btn active" id="mode-fill" role="radio" aria-checked="true" title="Fill (F)">&#9632; Fill</button>
+                <button class="tool-btn mode-btn" id="mode-mark" role="radio" aria-checked="false" title="Mark empty (X)">&#10005; Mark</button>
+            </div>
+            <button class="tool-btn" id="undo-btn" title="Undo (Ctrl+Z)">&#8630; Undo</button>
+            <button class="tool-btn" id="restart-btn" title="Clear the grid">&#10227; Clear</button>
+            <button class="tool-btn" id="check-btn" aria-pressed="false" title="Count mistakes as you go">&#10003; Check: Off</button>
+        </div>
+
+        <div class="grid-wrapper" id="grid-wrapper">
+            <div class="game-stage" id="game-stage" aria-label="Pixel Logic board"></div>
+        </div>
+
+        <p class="controls-hint">
+            <span class="desktop-hint">Click: fill &middot; Right-click: mark &middot; Drag to paint a row or column &middot; Arrows + Space/X also work</span>
+            <span class="mobile-hint">Tap: use tool &middot; Long press: mark &middot; Drag to paint a line</span>
+        </p>
+
+        <details class="how-to-play">
+            <summary>How to Play</summary>
+            <div class="how-to-play-content">
+                <ul>
+                    <li><strong>Goal:</strong> paint the hidden picture. Every number is a run of filled squares in that row or column.</li>
+                    <li><strong>Order matters:</strong> the clue <strong>3 1</strong> means a run of 3, at least one gap, then a run of 1, from left to right (or top to bottom).</li>
+                    <li><strong>Fill:</strong> click or tap a square. <strong>Mark</strong> squares you know are empty with an &#10005; (right-click, long press, or the Mark tool).</li>
+                    <li><strong>Drag</strong> to paint a whole run in one go; the stroke stays in one row or column. Start on a painted square to erase.</li>
+                    <li>A clue fades out once its row or column matches it.</li>
+                    <li><strong>Check</strong> mode counts mistakes and fixes them for you; leave it off for a pure logic challenge.</li>
+                    <li>Every puzzle has exactly one answer that you can reach by logic alone, including the 🎲 random ones.</li>
+                    <li>Your progress on each puzzle is saved, so you can come back later.</li>
+                </ul>
+            </div>
+        </details>
+
+        <div class="overlay" id="overlay">
+            <div class="overlay-content">
+                <div class="overlay-message" id="overlay-message">Solved!</div>
+                <div class="overlay-picture" id="overlay-picture"></div>
+                <div class="overlay-time" id="overlay-time"></div>
+                <div class="overlay-actions">
+                    <button class="play-again-btn" id="next-btn">Next Puzzle</button>
+                    <button class="play-again-btn secondary" id="close-btn">Admire It</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/pixel-cursor.js?v=1"></script>
+    <script src="js/pixel-ambient.js?v=1"></script>
+    <script src="js/pixel-sound.js?v=1"></script>
+    <script src="js/game.js?v=1"></script>
+    <script src="js/pixel-settings.js?v=1"></script>
+</body>
+</html>

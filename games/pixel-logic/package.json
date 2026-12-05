@@ -1,0 +1,15 @@
+{
+  "name": "pixel-logic-game",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "check": "node scripts/check-puzzles.mjs",
+    "build": "node scripts/check-puzzles.mjs && node scripts/build.mjs"
+  },
+  "dependencies": {
+    "phaser": "3.90.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}

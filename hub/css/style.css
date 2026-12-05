@@ -44,6 +44,7 @@ body[data-hover="purple"] { background-color: #dab8f8; }
 body[data-hover="gold"]   { background-color: #ffee80; }
 body[data-hover="cyan"]   { background-color: #80e8f8; }
 body[data-hover="blue"]   { background-color: #a0c4ff; }
+body[data-hover="lime"]   { background-color: #d9f99d; }
 
 /* ===== Container ===== */
 .container {
@@ -284,6 +285,12 @@ body[data-hover="blue"]   { background-color: #a0c4ff; }
     #f472b6;
 }
 
+.game-card[data-color="lime"] {
+  background:
+    radial-gradient(circle, rgba(40,80,0,0.14) 30%, transparent 30%) 0 0 / 8px 8px,
+    #a3e635;
+}
+
 .game-card[data-color="mint"] {
   background:
     radial-gradient(circle, rgba(0,90,60,0.14) 30%, transparent 30%) 0 0 / 8px 8px,
@@ -412,6 +419,18 @@ body[data-hover="blue"]   { background-color: #a0c4ff; }
   animation: orbit-hop 0.9s ease-in-out infinite;
 }
 
+/* lime — Dots & Boxes: coloured shadow + scribble */
+.game-card[data-color="lime"]:is(:hover, .is-touch-active) {
+  box-shadow: 8px 10px 0 #4d7c0f;
+}
+.game-card[data-color="lime"]:is(:hover, .is-touch-active) .card-btn {
+  background: #4d7c0f;
+  border-color: #4d7c0f;
+}
+.game-card[data-color="lime"]:is(:hover, .is-touch-active) .card-emoji {
+  animation: scribble 0.6s ease-in-out infinite;
+}
+
 /* mint — Sudoku: coloured shadow + scale-pop; keycap emoji needs an emoji font */
 .game-card[data-color="mint"] .card-emoji {
   font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
@@ -503,6 +522,13 @@ body[data-hover="blue"]   { background-color: #a0c4ff; }
   0%, 100% { transform: translate(0, 0) rotate(0deg); }
   30%      { transform: translate(3px, -6px) rotate(-6deg); }
   60%      { transform: translate(-2px, -3px) rotate(4deg); }
+}
+
+/* lime — Dots & Boxes: pencil scribbles back and forth */
+@keyframes scribble {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  25%      { transform: translate(-6px, 3px) rotate(-10deg); }
+  75%      { transform: translate(6px, -3px) rotate(8deg); }
 }
 
 @keyframes touch-release-pop {

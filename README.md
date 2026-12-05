@@ -33,6 +33,7 @@ A self-hosted collection of browser-based mini games, containerised with Docker 
 | **Debris Drift** | Pilot a tiny ship in a wrap-around arena and blast space junk that splits apart |
 | **Sky Stacker** | Drop swinging blocks to build the tallest tower; overhangs get sliced off |
 | **Orbit Hop** | One-tap arcade: hop between spinning planets, grab stardust, outrun the rising void |
+| **Dots & Boxes** | Draw lines between dots and claim boxes — vs a friend or the CPU |
 | **Sudoku** | Fill the 9×9 grid: generated puzzles in three difficulties, with notes, hints and undo |
 
 ---
@@ -49,7 +50,7 @@ A self-hosted collection of browser-based mini games, containerised with Docker 
 | Web server | Nginx Alpine (per-container + reverse proxy) |
 | Fonts | Google Fonts (Bangers, Inter) — loaded at hub level only |
 
-Games that use Phaser (Snake, 2048, Breakout, Tetris, Minesweeper, Memory Cards, Debris Drift, Sky Stacker, Orbit Hop, Sudoku) go through a Node 20 build stage: `npm ci` → `esbuild` bundle → static `dist/` artefact copied into a clean Nginx image. Tic-Tac-Toe ships as plain static files with no build step.
+Games that use Phaser (Snake, 2048, Breakout, Tetris, Minesweeper, Memory Cards, Debris Drift, Sky Stacker, Orbit Hop, Dots & Boxes, Sudoku) go through a Node 20 build stage: `npm ci` → `esbuild` bundle → static `dist/` artefact copied into a clean Nginx image. Tic-Tac-Toe ships as plain static files with no build step.
 
 ---
 
@@ -76,6 +77,7 @@ Host Nginx  (TLS termination, HSTS, port 443)
 │        memory-cards  game-2048  breakout   │    │
 │        tetris  debris-drift  sky-stacker  │    │
 │        orbit-hop  sudoku                  │    │
+│        dots-boxes                          │    │
 │    └───────────────────────────────────────┘    │
 └─────────────────────────────────────────────────┘
 ```
@@ -171,6 +173,7 @@ mini_games-main/
     ├── debris-drift/            # Same pattern: Phaser + esbuild
     ├── sky-stacker/             # Same pattern: Phaser + esbuild
     ├── orbit-hop/               # Same pattern: Phaser + esbuild
+    ├── dots-boxes/              # Same pattern: Phaser + esbuild (+ dots-logic.js, CPU AI)
     └── tic-tac-toe/             # Plain static files, no build step
 ```
 

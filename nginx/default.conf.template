@@ -79,6 +79,11 @@ upstream orbit_hop_upstream {
     server orbit-hop:8080 resolve;
 }
 
+upstream dots_boxes_upstream {
+    zone dots_boxes_upstream 64k;
+    server dots-boxes:8080 resolve;
+}
+
 upstream sudoku_upstream {
     zone sudoku_upstream 64k;
     server sudoku:8080 resolve;
@@ -218,6 +223,15 @@ server {
     location ${BASE_PATH}/games/orbit-hop/ {
         limit_req zone=assets burst=50 nodelay;
         proxy_pass http://orbit_hop_upstream/;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location ${BASE_PATH}/games/dots-boxes/ {
+        limit_req zone=assets burst=50 nodelay;
+        proxy_pass http://dots_boxes_upstream/;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;

@@ -46,6 +46,7 @@ body[data-hover="cyan"]   { background-color: #80e8f8; }
 body[data-hover="blue"]   { background-color: #a0c4ff; }
 body[data-hover="lime"]   { background-color: #d9f99d; }
 body[data-hover="felt"]   { background-color: #a8ecc9; }
+body[data-hover="indigo"] { background-color: #d0c4ff; }
 
 /* ===== Container ===== */
 .container {
@@ -309,6 +310,11 @@ body[data-hover="felt"]   { background-color: #a8ecc9; }
     radial-gradient(circle, rgba(0,90,60,0.14) 30%, transparent 30%) 0 0 / 8px 8px,
     #6ee7b7;
 }
+.game-card[data-color="indigo"] {
+  background:
+    radial-gradient(circle, rgba(60,20,140,0.14) 30%, transparent 30%) 0 0 / 8px 8px,
+    #a78bfa;
+}
 
 /* ===== Per-card hover accents + emoji animations ===== */
 
@@ -487,6 +493,17 @@ body[data-hover="felt"]   { background-color: #a8ecc9; }
 .game-card[data-color="mint"]:is(:hover, .is-touch-active) .card-emoji {
   animation: scale-pop 0.6s ease-in-out infinite;
 }
+/* indigo — Pixel Logic: coloured shadow + pixel blink */
+.game-card[data-color="indigo"]:is(:hover, .is-touch-active) {
+  box-shadow: 8px 10px 0 #5b21b6;
+}
+.game-card[data-color="indigo"]:is(:hover, .is-touch-active) .card-btn {
+  background: #5b21b6;
+  border-color: #5b21b6;
+}
+.game-card[data-color="indigo"]:is(:hover, .is-touch-active) .card-emoji {
+  animation: pixel-blink 0.9s steps(3, end) infinite;
+}
 
 /* ===== Footer ===== */
 .footer {
@@ -571,6 +588,12 @@ body[data-hover="felt"]   { background-color: #a8ecc9; }
   0%, 100% { transform: translate(0, 0) rotate(0deg); }
   25%      { transform: translate(-6px, 3px) rotate(-10deg); }
   75%      { transform: translate(6px, -3px) rotate(8deg); }
+}
+/* indigo — Pixel Logic: stepped tilt, like pixels snapping into place */
+@keyframes pixel-blink {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  33%      { transform: scale(1.12) rotate(-4deg); }
+  66%      { transform: scale(0.95) rotate(4deg); }
 }
 
 @keyframes touch-release-pop {

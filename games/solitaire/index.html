@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="color-scheme" content="light">
+    <title>Solitaire</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='5' width='16' height='22' rx='2' fill='%231f8a5b' stroke='%23111' stroke-width='2' transform='rotate(-10 11 16)'/%3E%3Crect x='12' y='4' width='16' height='22' rx='2' fill='white' stroke='%23111' stroke-width='2'/%3E%3Cpath d='M20 10 L24 15 L20 20 L16 15 Z' fill='%23e8103a' stroke='%23111' stroke-width='1.2'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css?v=1">
+</head>
+<body class="comic-game solitaire-game">
+    <div class="container">
+        <a href="../../" class="back-link">&larr; Back to Hub</a>
+        <h1 class="title">Solitaire</h1>
+
+        <div class="hud">
+            <div class="hud-item">
+                <span class="hud-label">Moves</span>
+                <span id="moves" class="hud-value">0</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">Time</span>
+                <span id="time" class="hud-value">0:00</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">Best</span>
+                <span id="best" class="hud-value hud-value-small">&ndash;</span>
+            </div>
+        </div>
+
+        <div class="toolbar" id="toolbar">
+            <button class="tool-btn" id="btn-undo" aria-label="Undo last move">&#8630; Undo</button>
+            <button class="tool-btn" id="btn-new" aria-label="Deal a new game">&#9733; New</button>
+            <button class="tool-btn" id="btn-draw" aria-label="Switch draw mode">Draw <span id="draw-mode">1</span></button>
+            <button class="tool-btn" id="btn-pause" aria-label="Pause">&#10074;&#10074; Pause</button>
+        </div>
+
+        <div class="canvas-wrapper">
+            <div id="game-stage" class="game-stage" aria-label="Solitaire table"></div>
+            <div id="overlay" class="overlay">
+                <div class="overlay-content">
+                    <p id="overlayMessage" class="overlay-message">Solitaire</p>
+                    <p id="overlaySubtext" class="overlay-subtext">Build each suit from Ace to King. Pick a draw mode to deal.</p>
+                    <div class="overlay-actions" id="overlayActions">
+                        <button class="overlay-btn" data-draw="1">Draw 1</button>
+                        <button class="overlay-btn overlay-btn-alt" data-draw="3">Draw 3</button>
+                    </div>
+                    <button id="overlayBtn" class="overlay-btn" style="display:none;">Resume</button>
+                </div>
+            </div>
+        </div>
+        <p class="controls-hint">
+            <span class="desktop-hint">Drag cards &middot; Click a card to auto-move &middot; Ctrl+Z / U undo &middot; D draw &middot; P pause</span>
+            <span class="mobile-hint">Drag cards &middot; Tap a card to auto-move &middot; Tap the deck to draw</span>
+        </p>
+
+        <details class="how-to-play">
+            <summary>How to Play</summary>
+            <ul>
+                <li>Move all 52 cards onto the four <strong>foundations</strong> (top right), building each suit up from <strong>Ace to King</strong>.</li>
+                <li>In the seven <strong>tableau</strong> columns, stack cards <strong>down in alternating colours</strong> (red on black, black on red).</li>
+                <li>You can move a whole face-up run at once. Only a <strong>King</strong> (or a run starting with a King) can go into an empty column.</li>
+                <li><strong>Click or tap</strong> the deck (top left) to draw. In <strong>Draw 3</strong> mode three cards are turned at a time and only the top one is playable. When the deck runs out, tap it again to recycle the pile.</li>
+                <li><strong>Drag</strong> cards, or just <strong>click / tap</strong> (or double-click) a card to send it to the best legal spot, foundations first.</li>
+                <li>Made a mistake? <strong>Undo</strong> as many moves as you like (Ctrl+Z or U).</li>
+                <li>Once every card is face up and the deck is empty, the game <strong>finishes itself</strong>.</li>
+                <li>Your <strong>best time</strong> and <strong>fewest moves</strong> are saved separately for Draw 1 and Draw 3.</li>
+            </ul>
+        </details>
+    </div>
+    <script src="js/sol-cursor.js?v=1"></script>
+    <script src="js/sol-ambient.js?v=1"></script>
+    <script src="js/sol-sound.js?v=1"></script>
+    <script src="js/game.js?v=1"></script>
+    <script src="js/sol-settings.js?v=1"></script>
+</body>
+</html>

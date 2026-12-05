@@ -89,8 +89,12 @@ The stack is built with a defence-in-depth approach:
 **Container hardening**
 - `read_only: true` filesystem on all containers
 - `no-new-privileges: true` security option on all containers
-- `tmpfs` mounts for the writable paths Nginx requires (`/var/cache/nginx`, `/var/run`, `/tmp`)
-- All static files are owned by `nginx:nginx` and set to `644`/`755` — not world-writable
+- Every Nginx process (master and workers) runs as the non-root `nginx` user (uid 101) and listens on unprivileged port `8080` inside the container
+- `cap_drop: ALL`: no Linux capabilities are granted to any container
+- `tmpfs` mounts for the writable paths Nginx requires (`/var/cache/nginx`, `/var/run`, `/tmp`), owned by uid 101 with mode `0700`
+- Served static files and Nginx config are owned by `root`; static files are `0444` and directories `0555`, so the Nginx user can read but never modify them
+- Image builds run `npm ci` as the unprivileged `node` user, so package install scripts never run as root
+- No git-tracked file has the executable bit set
 - Default Nginx config removed to prevent information disclosure via the default page
 
 **Resource limits**

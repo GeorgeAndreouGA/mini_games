@@ -1,15 +1,23 @@
 FROM nginx:alpine@sha256:582c496ccf79d8aa6f8203a79d32aaf7ffd8b13362c60a701a2f9ac64886c93d
 
-# Remove default nginx config to prevent info disclosure via default page
-RUN rm -f /etc/nginx/conf.d/default.conf && printf 'server {\n    listen 80;\n    server_name localhost;\n    root /usr/share/nginx/html;\n    index index.html;\n    location / { try_files $uri $uri/ =404; }\n    add_header X-Content-Type-Options nosniff;\n    add_header X-Frame-Options SAMEORIGIN;\n}\n' > /etc/nginx/conf.d/default.conf
+# Minimal server config. Listens on an unprivileged port so the whole nginx
+# process tree can run as the non-root 'nginx' user (uid 101). The config is
+# owned by root and read-only to everyone else.
+RUN rm -f /etc/nginx/conf.d/default.conf && \
+    sed -i '/^user /d' /etc/nginx/nginx.conf && \
+    printf 'server {\n    listen 8080;\n    server_name localhost;\n    port_in_redirect off;\n    root /usr/share/nginx/html;\n    index index.html;\n    location / { try_files $uri $uri/ =404; }\n    add_header X-Content-Type-Options nosniff;\n    add_header X-Frame-Options SAMEORIGIN;\n}\n' > /etc/nginx/conf.d/default.conf && \
+    chown root:root /etc/nginx/nginx.conf /etc/nginx/conf.d/default.conf && \
+    chmod 0644 /etc/nginx/nginx.conf /etc/nginx/conf.d/default.conf
 
-# Copy static files with restricted permissions
-COPY --chown=nginx:nginx . /usr/share/nginx/html
+# Copy static files
+COPY . /usr/share/nginx/html
 
-# Drop root: nginx master process must stay root to bind port 80,
-# but worker processes run as the 'nginx' user (uid 101) by default
-# in the official image. We only need to ensure files are not world-writable.
-RUN find /usr/share/nginx/html -type f -exec chmod 644 {} \; && \
-    find /usr/share/nginx/html -type d -exec chmod 755 {} \;
+# Served files are owned by root and read-only (files 0444, dirs 0555), so the
+# nginx user can read them but never modify them.
+RUN chown -R root:root /usr/share/nginx/html && \
+    find /usr/share/nginx/html -type d -exec chmod 0555 {} + && \
+    find /usr/share/nginx/html -type f -exec chmod 0444 {} +
 
-EXPOSE 80
+USER nginx
+
+EXPOSE 8080

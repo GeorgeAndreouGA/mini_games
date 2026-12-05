@@ -197,6 +197,17 @@
         '<rect x="28" y="2"  width="12" height="12" rx="2" fill="#60a5fa" stroke="#111" stroke-width="2.5"/>' +
         '<rect x="15" y="16" width="12" height="12" rx="2" fill="#2563eb" stroke="#111" stroke-width="2.5"/>' +
         '</svg>'
+    },
+
+    /* ---- Dots & Boxes: pencil ---- */
+    'lime': {
+      w: 40, h: 40, hx: 6, hy: 34,
+      svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40">' +
+        '<path d="M6 34 L10 24 L30 4 L36 10 L16 30 Z" fill="#fde047" stroke="#111" stroke-width="2.5" stroke-linejoin="round"/>' +
+        '<path d="M30 4 L36 10 L33 13 L27 7 Z" fill="#f472b6" stroke="#111" stroke-width="2.5" stroke-linejoin="round"/>' +
+        '<path d="M6 34 L10 24 L16 30 Z" fill="#fde7c4" stroke="#111" stroke-width="2.5" stroke-linejoin="round"/>' +
+        '<path d="M6 34 L7.6 30 L10 32.4 Z" fill="#111"/>' +
+        '</svg>'
     }
   };
 
@@ -209,7 +220,8 @@
     'purple':  { chars: ['\u2660', '\u2665', '\u2666', '\u2663'],  color: '#9333ea'           },
     'gold':    { chars: ['\u2736', '\u2605', '\u25CB'],            color: '#b45309'           },
     'cyan':    { chars: ['\u25AA', '\u25AC', '\u25FC'],            color: '#0e7490'           },
-    'blue':    { chars: ['\u25A0', '\u25AA', '\u25AA'],            color: '#2563eb'           }
+    'blue':    { chars: ['\u25A0', '\u25AA', '\u25AA'],            color: '#2563eb'           },
+    'lime':    { chars: ['\u2022', '\u2014', '|'],                 color: '#4d7c0f'           }
   };
 
   /* ── Module State ─────────────────────────────────────────────────────── */

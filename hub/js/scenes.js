@@ -723,6 +723,62 @@
     sc.appendChild(flash);
   }
 
+  /* ═══════════════════════════════════════════════════════════════════════
+     DOTS & BOXES — a 3×3 dot grid; lines draw in, closing a box fills it
+  ═══════════════════════════════════════════════════════════════════════ */
+  function mountDots(card, sc) {
+    var cw = card.offsetWidth  || 220;
+    var gap = 34;
+    var x0 = cw - gap * 2 - 22;
+    var y0 = 18;
+    var STEP = 170;
+
+    /* box fill (top-left box is closed by the last line) */
+    var fill = el('div',
+      'position:absolute;left:' + (x0 + 3) + 'px;top:' + (y0 + 3) + 'px;' +
+      'width:' + (gap - 6) + 'px;height:' + (gap - 6) + 'px;border-radius:4px;' +
+      'background:#e8103a;opacity:0;transform:scale(0.2);');
+    sc.appendChild(fill);
+
+    /* lines: [x, y, horizontal, colour] in grid units */
+    var lines = [
+      [0, 0, true,  '#2563eb'],
+      [1, 1, false, '#e8103a'],
+      [0, 1, true,  '#2563eb'],
+      [0, 0, false, '#e8103a'],
+      [1, 0, true,  '#2563eb'],
+      [1, 0, false, '#e8103a']
+    ];
+    lines.forEach(function (ln, i) {
+      var horiz = ln[2];
+      var line = el('div',
+        'position:absolute;border-radius:3px;background:' + ln[3] + ';' +
+        'left:' + (x0 + ln[0] * gap - 2) + 'px;top:' + (y0 + ln[1] * gap - 2) + 'px;' +
+        'width:' + (horiz ? gap + 4 : 5) + 'px;height:' + (horiz ? 5 : gap + 4) + 'px;' +
+        'transform-origin:' + (horiz ? 'left center' : 'center top') + ';' +
+        'transform:' + (horiz ? 'scaleX(0)' : 'scaleY(0)') + ';');
+      anim(line, [
+        { transform: horiz ? 'scaleX(0)' : 'scaleY(0)' },
+        { transform: horiz ? 'scaleX(1)' : 'scaleY(1)' }
+      ], { duration: 150, delay: 120 + i * STEP, easing: 'ease-out', fill: 'forwards' });
+      sc.appendChild(line);
+    });
+
+    anim(fill, [
+      { opacity: 0, transform: 'scale(0.2)' },
+      { opacity: 0.85, transform: 'scale(1.15)', offset: 0.6 },
+      { opacity: 0.85, transform: 'scale(1)' }
+    ], { duration: 320, delay: 120 + (lines.length - 1) * STEP + 120, easing: 'ease-out', fill: 'forwards' });
+
+    for (var r = 0; r < 3; r++) {
+      for (var c = 0; c < 3; c++) {
+        sc.appendChild(el('div',
+          'position:absolute;width:9px;height:9px;border-radius:50%;background:#111;' +
+          'left:' + (x0 + c * gap - 4) + 'px;top:' + (y0 + r * gap - 4) + 'px;'));
+      }
+    }
+  }
+
   /* ── Wire up all cards ────────────────────────────────────────────────  */
   var controllers = [];
   var autoPauseUntil = 0;
@@ -746,6 +802,7 @@
         case 'gold':   mount2048(card, sc);     break;
         case 'cyan':   mountBreakout(card, sc); break;
         case 'blue':   mountTetris(card, sc);   break;
+        case 'lime':   mountDots(card, sc);     break;
       }
     }
 

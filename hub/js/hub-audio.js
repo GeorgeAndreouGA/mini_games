@@ -219,6 +219,14 @@
       beepAt(130, 0.10, 'square', 0.26);
       beepAt(390, 0.05, 'square', 0.13, 0.06);
       noise(0.04, 0.09);
+    },
+
+    /* ── DOTS & BOXES — pencil scratch + box-claim ding ──────────────── */
+    lime: function () {
+      noiseBand(3200, 2.5, 0.07, 0.10);
+      noiseBand(2600, 2.5, 0.07, 0.08, 0.09);
+      beepAt(784,  0.16, 'triangle', 0.22, 0.18);  /* G5 */
+      beepAt(1175, 0.20, 'triangle', 0.16, 0.24);  /* D6 */
     }
   };
 

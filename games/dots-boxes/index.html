@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="color-scheme" content="light">
+    <title>Dots &amp; Boxes</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='6' width='10' height='10' fill='%23ffb3c1'/%3E%3Cpath d='M6 6H16V16H6Z' fill='none' stroke='%23e8103a' stroke-width='3'/%3E%3Cpath d='M16 16H26V26' fill='none' stroke='%232563eb' stroke-width='3'/%3E%3Ccircle cx='6' cy='6' r='3' fill='%23111'/%3E%3Ccircle cx='16' cy='6' r='3' fill='%23111'/%3E%3Ccircle cx='26' cy='6' r='3' fill='%23111'/%3E%3Ccircle cx='6' cy='16' r='3' fill='%23111'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23111'/%3E%3Ccircle cx='26' cy='16' r='3' fill='%23111'/%3E%3Ccircle cx='6' cy='26' r='3' fill='%23111'/%3E%3Ccircle cx='16' cy='26' r='3' fill='%23111'/%3E%3Ccircle cx='26' cy='26' r='3' fill='%23111'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css?v=1">
+</head>
+<body class="comic-game dots-game">
+    <div class="container">
+        <a href="../../" class="back-link">&larr; Back to Hub</a>
+        <h1 class="title">Dots &amp; Boxes</h1>
+
+        <div class="hud">
+            <div class="hud-item player p1" id="p1Item">
+                <span class="hud-label" id="p1Label">You</span>
+                <span id="p1Score" class="hud-value">0</span>
+            </div>
+            <div class="hud-item turn-item">
+                <span class="hud-label">Turn</span>
+                <span id="turn" class="hud-turn" aria-live="polite">Your turn</span>
+            </div>
+            <div class="hud-item player p2" id="p2Item">
+                <span class="hud-label" id="p2Label">CPU</span>
+                <span id="p2Score" class="hud-value">0</span>
+            </div>
+        </div>
+
+        <div class="options">
+            <div class="opt-group" role="group" aria-label="Opponent">
+                <button type="button" class="opt-btn" data-mode="easy">vs CPU Easy</button>
+                <button type="button" class="opt-btn" data-mode="hard">vs CPU Hard</button>
+                <button type="button" class="opt-btn" data-mode="2p">2 Players</button>
+            </div>
+            <div class="opt-group" role="group" aria-label="Board size">
+                <button type="button" class="opt-btn" data-size="3">3&times;3</button>
+                <button type="button" class="opt-btn" data-size="4">4&times;4</button>
+                <button type="button" class="opt-btn" data-size="5">5&times;5</button>
+            </div>
+            <button type="button" class="opt-btn new-btn" id="newGameBtn">New Game</button>
+        </div>
+
+        <div class="canvas-wrapper" data-turn="1">
+            <div id="game-stage" class="game-stage" aria-label="Dots and Boxes board"></div>
+            <div id="overlay" class="overlay hidden">
+                <div class="overlay-content">
+                    <p id="overlayMessage" class="overlay-message">You win!</p>
+                    <p id="overlaySubtext" class="overlay-subtext"></p>
+                    <button id="overlayBtn" class="overlay-btn" type="button">Rematch</button>
+                </div>
+            </div>
+        </div>
+        <p id="record" class="record"></p>
+        <p class="controls-hint">
+            <span class="desktop-hint">Click between two dots &middot; or arrow keys + ENTER &middot; N for a new game</span>
+            <span class="mobile-hint">Tap between two dots to draw a line</span>
+        </p>
+
+        <details class="how-to-play">
+            <summary>How to Play</summary>
+            <ul>
+                <li>Players take turns drawing a line between two <strong>neighbouring dots</strong>.</li>
+                <li>Draw the <strong>fourth side of a box</strong> to claim it &mdash; and you get to <strong>move again</strong>.</li>
+                <li>When every line is drawn, the player with the <strong>most boxes wins</strong>.</li>
+                <li>Careful: drawing the <strong>third side</strong> of a box hands it to your opponent.</li>
+                <li>Play against the <strong>CPU</strong> (Easy or Hard) or a friend on the same device. Pick a 3&times;3, 4&times;4 or 5&times;5 board.</li>
+                <li>Tip: near the end, sometimes it pays to leave the last two boxes of a chain to your opponent so they have to open the next one for you!</li>
+            </ul>
+        </details>
+    </div>
+    <script src="js/dots-cursor.js?v=1"></script>
+    <script src="js/dots-ambient.js?v=1"></script>
+    <script src="js/dots-sound.js?v=1"></script>
+    <script src="js/game.js?v=1"></script>
+    <script src="js/dots-settings.js?v=1"></script>
+</body>
+</html>

@@ -278,6 +278,12 @@ body[data-hover="blue"]   { background-color: #a0c4ff; }
     linear-gradient(180deg, #ffb38a 0%, #ff7aa2 100%);
 }
 
+.game-card[data-color="pink"] {
+  background:
+    radial-gradient(circle, rgba(120,0,70,0.14) 30%, transparent 30%) 0 0 / 8px 8px,
+    #f472b6;
+}
+
 /* ===== Per-card hover accents + emoji animations ===== */
 
 /* green — Snake: coloured shadow + wiggle */
@@ -388,6 +394,18 @@ body[data-hover="blue"]   { background-color: #a0c4ff; }
   animation: drop-bounce 0.7s ease infinite;
 }
 
+/* pink — Orbit Hop: coloured shadow + orbit hop */
+.game-card[data-color="pink"]:is(:hover, .is-touch-active) {
+  box-shadow: 8px 10px 0 #be185d;
+}
+.game-card[data-color="pink"]:is(:hover, .is-touch-active) .card-btn {
+  background: #be185d;
+  border-color: #be185d;
+}
+.game-card[data-color="pink"]:is(:hover, .is-touch-active) .card-emoji {
+  animation: orbit-hop 0.9s ease-in-out infinite;
+}
+
 /* ===== Footer ===== */
 .footer {
   text-align: center;
@@ -444,6 +462,13 @@ body[data-hover="blue"]   { background-color: #a0c4ff; }
   70%  { transform: translateY(-7px)  scaleY(1.02); }
   85%  { transform: translateY(0)     scaleY(0.94); }
   100% { transform: translateY(0)     scaleY(1);    }
+}
+
+/* pink — Orbit Hop: arc up and spin */
+@keyframes orbit-hop {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  35%      { transform: translate(6px, -14px) rotate(20deg); }
+  65%      { transform: translate(-4px, -8px) rotate(-12deg); }
 }
 
 /* blue — Tetris: rotate in 90° steps */

@@ -74,6 +74,11 @@ upstream sky_stacker_upstream {
     server sky-stacker:8080 resolve;
 }
 
+upstream orbit_hop_upstream {
+    zone orbit_hop_upstream 64k;
+    server orbit-hop:8080 resolve;
+}
+
 server {
     listen 8080;
     port_in_redirect off;
@@ -199,6 +204,15 @@ server {
     location ${BASE_PATH}/games/sky-stacker/ {
         limit_req zone=assets burst=50 nodelay;
         proxy_pass http://sky_stacker_upstream/;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location ${BASE_PATH}/games/orbit-hop/ {
+        limit_req zone=assets burst=50 nodelay;
+        proxy_pass http://orbit_hop_upstream/;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;

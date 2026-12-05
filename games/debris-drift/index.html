@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="color-scheme" content="light">
+    <title>Debris Drift</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b1026'/%3E%3Cpolygon points='26,16 9,7 12,16 9,25' fill='none' stroke='%2322d3ee' stroke-width='2.5' stroke-linejoin='round'/%3E%3Ccircle cx='6' cy='7' r='2' fill='%23f472b6'/%3E%3Ccircle cx='26' cy='27' r='2.5' fill='none' stroke='%23a3e635' stroke-width='1.5'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css?v=1">
+</head>
+<body class="comic-game debris-game">
+    <div class="container">
+        <div class="top-bar">
+            <a href="../../" class="back-link">&larr; Back to Hub</a>
+            <button id="pauseBtn" class="icon-btn" aria-label="Pause" disabled>&#10074;&#10074;</button>
+        </div>
+        <h1 class="title">Debris Drift</h1>
+
+        <div class="hud">
+            <div class="hud-item">
+                <span class="hud-label">Score</span>
+                <span id="score" class="hud-value">0</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">Best</span>
+                <span id="best" class="hud-value">0</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">Wave</span>
+                <span id="wave" class="hud-value">1</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">Ships</span>
+                <span id="lives" class="hud-value ships">&#9650;&#9650;&#9650;</span>
+            </div>
+        </div>
+        <div class="canvas-wrapper">
+            <div id="game-stage" class="game-stage" aria-label="Debris Drift arena"></div>
+            <div id="overlay" class="overlay">
+                <div class="overlay-content">
+                    <p id="overlayMessage" class="overlay-message">Debris Drift</p>
+                    <p id="overlaySubtext" class="overlay-subtext">
+                        <span class="desktop-hint">Press SPACE or click to launch</span>
+                        <span class="mobile-hint">Tap to launch</span>
+                    </p>
+                    <button id="overlayBtn" class="overlay-btn" style="display:none;">Play Again</button>
+                </div>
+            </div>
+        </div>
+        <p class="controls-hint">
+            <span class="desktop-hint">&larr; &rarr; rotate &middot; &uarr; thrust &middot; SPACE fire &middot; P pause</span>
+            <span class="mobile-hint">Left side: steer stick &middot; Right side: hold to fire</span>
+        </p>
+
+        <div class="touch-controls" id="touch-controls">
+            <div class="touch-row">
+                <button class="touch-btn" id="btn-left" aria-label="Rotate left">&#8634;</button>
+                <button class="touch-btn" id="btn-thrust" aria-label="Thrust">&#9650;</button>
+                <button class="touch-btn" id="btn-right" aria-label="Rotate right">&#8635;</button>
+                <button class="touch-btn touch-btn-fire" id="btn-fire" aria-label="Fire">&#9679;</button>
+            </div>
+        </div>
+        <details class="how-to-play">
+            <summary>How to Play</summary>
+            <ul>
+                <li>Rotate with <strong>&larr; / &rarr;</strong> (or A/D), thrust with <strong>&uarr;</strong> (or W), and fire with <strong>SPACE</strong> (or J). Hold to keep firing.</li>
+                <li>On touch screens, drag on the <strong>left half</strong> of the arena to steer and thrust, and hold the <strong>right half</strong> to fire. The buttons below work too.</li>
+                <li>Big junk splits into medium pieces, medium into small. Small pieces are worth the most: 20 / 50 / 100 points.</li>
+                <li>Everything wraps around the edges, including you. Your ship keeps drifting, so use short bursts of thrust.</li>
+                <li>Shoot the yellow <strong>satellites</strong> that cross the arena to drop a power-up: <strong>Shield</strong>, <strong>Triple Shot</strong> or <strong>Rapid Fire</strong> for 10 seconds.</li>
+                <li>Every third wave a red <strong>drone</strong> hunts you. It takes 3 hits and is worth 300 points.</li>
+                <li>You start with <strong>3 ships</strong> and earn an extra one every 10,000 points. Press <strong>P</strong> or <strong>ESC</strong> to pause.</li>
+            </ul>
+        </details>
+    </div>
+    <script src="js/debris-cursor.js?v=1"></script>
+    <script src="js/debris-ambient.js?v=1"></script>
+    <script src="js/debris-sound.js?v=1"></script>
+    <script src="js/game.js?v=1"></script>
+    <script src="js/debris-settings.js?v=1"></script>
+</body>
+</html>

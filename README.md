@@ -1,6 +1,6 @@
 # Mini Games Hub
 
-A self-hosted collection of seven browser-based mini games, containerised with Docker and served through a hardened Nginx reverse proxy. Each game runs in an isolated container; the hub landing page lets players pick a game without any page reload or external dependency at runtime.
+A self-hosted collection of browser-based mini games, containerised with Docker and served through a hardened Nginx reverse proxy. Each game runs in an isolated container; the hub landing page lets players pick a game without any page reload or external dependency at runtime.
 
 ---
 
@@ -30,6 +30,7 @@ A self-hosted collection of seven browser-based mini games, containerised with D
 | **2048** | Slide and merge numbered tiles to reach 2048 |
 | **Breakout** | Control a paddle to smash bricks with a bouncing ball |
 | **Tetris** | Arrange falling tetrominoes to clear lines |
+| **Debris Drift** | Pilot a tiny ship in a wrap-around arena and blast space junk that splits apart |
 
 ---
 
@@ -45,7 +46,7 @@ A self-hosted collection of seven browser-based mini games, containerised with D
 | Web server | Nginx Alpine (per-container + reverse proxy) |
 | Fonts | Google Fonts (Bangers, Inter) — loaded at hub level only |
 
-Games that use Phaser (Snake, 2048, Breakout, Tetris, Minesweeper, Memory Cards) go through a Node 20 build stage: `npm ci` → `esbuild` bundle → static `dist/` artefact copied into a clean Nginx image. Tic-Tac-Toe ships as plain static files with no build step.
+Games that use Phaser (Snake, 2048, Breakout, Tetris, Minesweeper, Memory Cards, Debris Drift) go through a Node 20 build stage: `npm ci` → `esbuild` bundle → static `dist/` artefact copied into a clean Nginx image. Tic-Tac-Toe ships as plain static files with no build step.
 
 ---
 
@@ -70,7 +71,7 @@ Host Nginx  (TLS termination, HSTS, port 443)
 │    │                                       │    │
 │  hub   snake  tic-tac-toe  minesweeper     │    │
 │        memory-cards  game-2048  breakout   │    │
-│        tetris                             │    │
+│        tetris  debris-drift               │    │
 │    └───────────────────────────────────────┘    │
 └─────────────────────────────────────────────────┘
 ```
@@ -162,6 +163,7 @@ mini_games-main/
     ├── tetris/                  # Same pattern: Phaser + esbuild
     ├── minesweeper/             # Same pattern: Phaser + esbuild
     ├── memory-cards/            # Same pattern: Phaser + esbuild
+    ├── debris-drift/            # Same pattern: Phaser + esbuild
     └── tic-tac-toe/             # Plain static files, no build step
 ```
 

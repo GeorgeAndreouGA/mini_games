@@ -266,6 +266,11 @@ body[data-hover="blue"]   { background-color: #a0c4ff; }
     radial-gradient(circle, rgba(0,30,120,0.14) 30%, transparent 30%) 0 0 / 8px 8px,
     #60a5fa;
 }
+.game-card[data-color="navy"] {
+  background:
+    radial-gradient(circle, rgba(20,20,90,0.16) 30%, transparent 30%) 0 0 / 8px 8px,
+    #8b9cff;
+}
 
 /* ===== Per-card hover accents + emoji animations ===== */
 
@@ -353,6 +358,18 @@ body[data-hover="blue"]   { background-color: #a0c4ff; }
   animation: rotate-steps 0.8s steps(4, end) infinite;
 }
 
+/* navy — Debris Drift: coloured shadow + lift-off */
+.game-card[data-color="navy"]:is(:hover, .is-touch-active) {
+  box-shadow: 8px 10px 0 #1e2a78;
+}
+.game-card[data-color="navy"]:is(:hover, .is-touch-active) .card-btn {
+  background: #1e2a78;
+  border-color: #1e2a78;
+}
+.game-card[data-color="navy"]:is(:hover, .is-touch-active) .card-emoji {
+  animation: lift-off 0.8s ease-in-out infinite;
+}
+
 /* ===== Footer ===== */
 .footer {
   text-align: center;
@@ -415,6 +432,13 @@ body[data-hover="blue"]   { background-color: #a0c4ff; }
 @keyframes rotate-steps {
   from { transform: rotate(0deg); }
   to   { transform: rotate(360deg); }
+}
+
+/* navy — Debris Drift: rocket lift-off wobble */
+@keyframes lift-off {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  30%      { transform: translate(3px, -6px) rotate(-6deg); }
+  60%      { transform: translate(-2px, -3px) rotate(4deg); }
 }
 
 @keyframes touch-release-pop {

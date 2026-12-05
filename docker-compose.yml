@@ -3,7 +3,7 @@ services:
     image: nginx:alpine@sha256:582c496ccf79d8aa6f8203a79d32aaf7ffd8b13362c60a701a2f9ac64886c93d
     restart: unless-stopped
     ports:
-      - "127.0.0.1:3007:80"
+      - "127.0.0.1:3007:8080"
     environment:
       BASE_PATH: "/mini-games"           # Set to e.g. "/games" for domain.com/games deployment
       NGINX_ENVSUBST_TEMPLATE_VARS: BASE_PATH
@@ -20,14 +20,17 @@ services:
       - game-2048
       - breakout
       - tetris
+    user: "101:101"
+    cap_drop:
+      - ALL
     security_opt:
       - no-new-privileges:true
     read_only: true
     tmpfs:
-      - /var/cache/nginx:uid=101,gid=101
-      - /var/run:uid=101,gid=101
-      - /tmp:uid=101,gid=101
-      - /etc/nginx/conf.d   # envsubst writes generated config here at startup
+      - /var/cache/nginx:uid=101,gid=101,mode=0700
+      - /var/run:uid=101,gid=101,mode=0700
+      - /tmp:uid=101,gid=101,mode=0700
+      - /etc/nginx/conf.d:uid=101,gid=101,mode=0700   # envsubst writes generated config here at startup
     deploy:
       resources:
         limits:
@@ -39,13 +42,16 @@ services:
     restart: unless-stopped
     networks:
       - frontend
+    user: "101:101"
+    cap_drop:
+      - ALL
     security_opt:
       - no-new-privileges:true
     read_only: true
     tmpfs:
-      - /var/cache/nginx:uid=101,gid=101
-      - /var/run:uid=101,gid=101
-      - /tmp:uid=101,gid=101
+      - /var/cache/nginx:uid=101,gid=101,mode=0700
+      - /var/run:uid=101,gid=101,mode=0700
+      - /tmp:uid=101,gid=101,mode=0700
     deploy:
       resources:
         limits:
@@ -57,13 +63,16 @@ services:
     restart: unless-stopped
     networks:
       - frontend
+    user: "101:101"
+    cap_drop:
+      - ALL
     security_opt:
       - no-new-privileges:true
     read_only: true
     tmpfs:
-      - /var/cache/nginx:uid=101,gid=101
-      - /var/run:uid=101,gid=101
-      - /tmp:uid=101,gid=101
+      - /var/cache/nginx:uid=101,gid=101,mode=0700
+      - /var/run:uid=101,gid=101,mode=0700
+      - /tmp:uid=101,gid=101,mode=0700
     deploy:
       resources:
         limits:
@@ -75,13 +84,16 @@ services:
     restart: unless-stopped
     networks:
       - frontend
+    user: "101:101"
+    cap_drop:
+      - ALL
     security_opt:
       - no-new-privileges:true
     read_only: true
     tmpfs:
-      - /var/cache/nginx:uid=101,gid=101
-      - /var/run:uid=101,gid=101
-      - /tmp:uid=101,gid=101
+      - /var/cache/nginx:uid=101,gid=101,mode=0700
+      - /var/run:uid=101,gid=101,mode=0700
+      - /tmp:uid=101,gid=101,mode=0700
     deploy:
       resources:
         limits:
@@ -93,13 +105,16 @@ services:
     restart: unless-stopped
     networks:
       - frontend
+    user: "101:101"
+    cap_drop:
+      - ALL
     security_opt:
       - no-new-privileges:true
     read_only: true
     tmpfs:
-      - /var/cache/nginx:uid=101,gid=101
-      - /var/run:uid=101,gid=101
-      - /tmp:uid=101,gid=101
+      - /var/cache/nginx:uid=101,gid=101,mode=0700
+      - /var/run:uid=101,gid=101,mode=0700
+      - /tmp:uid=101,gid=101,mode=0700
     deploy:
       resources:
         limits:
@@ -111,13 +126,16 @@ services:
     restart: unless-stopped
     networks:
       - frontend
+    user: "101:101"
+    cap_drop:
+      - ALL
     security_opt:
       - no-new-privileges:true
     read_only: true
     tmpfs:
-      - /var/cache/nginx:uid=101,gid=101
-      - /var/run:uid=101,gid=101
-      - /tmp:uid=101,gid=101
+      - /var/cache/nginx:uid=101,gid=101,mode=0700
+      - /var/run:uid=101,gid=101,mode=0700
+      - /tmp:uid=101,gid=101,mode=0700
     deploy:
       resources:
         limits:
@@ -129,13 +147,16 @@ services:
     restart: unless-stopped
     networks:
       - frontend
+    user: "101:101"
+    cap_drop:
+      - ALL
     security_opt:
       - no-new-privileges:true
     read_only: true
     tmpfs:
-      - /var/cache/nginx:uid=101,gid=101
-      - /var/run:uid=101,gid=101
-      - /tmp:uid=101,gid=101
+      - /var/cache/nginx:uid=101,gid=101,mode=0700
+      - /var/run:uid=101,gid=101,mode=0700
+      - /tmp:uid=101,gid=101,mode=0700
     deploy:
       resources:
         limits:
@@ -147,13 +168,16 @@ services:
     restart: unless-stopped
     networks:
       - frontend
+    user: "101:101"
+    cap_drop:
+      - ALL
     security_opt:
       - no-new-privileges:true
     read_only: true
     tmpfs:
-      - /var/cache/nginx:uid=101,gid=101
-      - /var/run:uid=101,gid=101
-      - /tmp:uid=101,gid=101
+      - /var/cache/nginx:uid=101,gid=101,mode=0700
+      - /var/run:uid=101,gid=101,mode=0700
+      - /tmp:uid=101,gid=101,mode=0700
     deploy:
       resources:
         limits:
@@ -165,13 +189,16 @@ services:
     restart: unless-stopped
     networks:
       - frontend
+    user: "101:101"
+    cap_drop:
+      - ALL
     security_opt:
       - no-new-privileges:true
     read_only: true
     tmpfs:
-      - /var/cache/nginx:uid=101,gid=101
-      - /var/run:uid=101,gid=101
-      - /tmp:uid=101,gid=101
+      - /var/cache/nginx:uid=101,gid=101,mode=0700
+      - /var/run:uid=101,gid=101,mode=0700
+      - /tmp:uid=101,gid=101,mode=0700
     deploy:
       resources:
         limits:

@@ -26,46 +26,47 @@ resolver 127.0.0.11 valid=10s ipv6=off;
 
 upstream hub_upstream {
     zone hub_upstream 64k;
-    server hub:80 resolve;
+    server hub:8080 resolve;
 }
 
 upstream snake_upstream {
     zone snake_upstream 64k;
-    server snake:80 resolve;
+    server snake:8080 resolve;
 }
 
 upstream tic_tac_toe_upstream {
     zone tic_tac_toe_upstream 64k;
-    server tic-tac-toe:80 resolve;
+    server tic-tac-toe:8080 resolve;
 }
 
 upstream minesweeper_upstream {
     zone minesweeper_upstream 64k;
-    server minesweeper:80 resolve;
+    server minesweeper:8080 resolve;
 }
 
 upstream memory_cards_upstream {
     zone memory_cards_upstream 64k;
-    server memory-cards:80 resolve;
+    server memory-cards:8080 resolve;
 }
 
 upstream game2048_upstream {
     zone game2048_upstream 64k;
-    server game-2048:80 resolve;
+    server game-2048:8080 resolve;
 }
 
 upstream breakout_upstream {
     zone breakout_upstream 64k;
-    server breakout:80 resolve;
+    server breakout:8080 resolve;
 }
 
 upstream tetris_upstream {
     zone tetris_upstream 64k;
-    server tetris:80 resolve;
+    server tetris:8080 resolve;
 }
 
 server {
-    listen 80;
+    listen 8080;
+    port_in_redirect off;
     server_name yourdomain.com;
 
     # ── Conservative client-side caching for static app shell responses ──

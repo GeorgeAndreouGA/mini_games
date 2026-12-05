@@ -45,6 +45,7 @@ body[data-hover="gold"]   { background-color: #ffee80; }
 body[data-hover="cyan"]   { background-color: #80e8f8; }
 body[data-hover="blue"]   { background-color: #a0c4ff; }
 body[data-hover="lime"]   { background-color: #d9f99d; }
+body[data-hover="felt"]   { background-color: #a8ecc9; }
 
 /* ===== Container ===== */
 .container {
@@ -297,6 +298,12 @@ body[data-hover="lime"]   { background-color: #d9f99d; }
     #2dd4bf;
 }
 
+.game-card[data-color="felt"] {
+  background:
+    radial-gradient(circle, rgba(0,60,30,0.16) 30%, transparent 30%) 0 0 / 8px 8px,
+    #3ccf8e;
+}
+
 /* ===== Per-card hover accents + emoji animations ===== */
 
 /* green — Snake: coloured shadow + wiggle */
@@ -441,6 +448,23 @@ body[data-hover="lime"]   { background-color: #d9f99d; }
 }
 .game-card[data-color="teal"]:is(:hover, .is-touch-active) .card-emoji {
   animation: rotate-steps 0.8s steps(4, end) infinite;
+}
+
+/* felt — Solitaire: coloured shadow + card-deal tilt */
+.game-card[data-color="felt"]:is(:hover, .is-touch-active) {
+  box-shadow: 8px 10px 0 #1f6e4a;
+}
+.game-card[data-color="felt"]:is(:hover, .is-touch-active) .card-btn {
+  background: #1f6e4a;
+  border-color: #1f6e4a;
+}
+.game-card[data-color="felt"]:is(:hover, .is-touch-active) .card-emoji {
+  animation: card-deal 0.8s ease-in-out infinite;
+}
+@keyframes card-deal {
+  0%, 100% { transform: rotate(0deg) translateY(0); }
+  25%      { transform: rotate(-12deg) translateY(-4px); }
+  75%      { transform: rotate(12deg) translateY(-4px); }
 }
 
 /* ===== Footer ===== */

@@ -227,6 +227,13 @@
       noiseBand(2600, 2.5, 0.07, 0.08, 0.09);
       beepAt(784,  0.16, 'triangle', 0.22, 0.18);  /* G5 */
       beepAt(1175, 0.20, 'triangle', 0.16, 0.24);  /* D6 */
+    },
+
+    /* ── SHAMBLE TOWN — zombie groan + goo splat ──────────────────────── */
+    ash: function () {
+      beepAt(110, 0.30, 'sawtooth', 0.12);
+      beepAt(98,  0.30, 'sawtooth', 0.10, 0.12);
+      noiseBand(1800, 1.5, 0.08, 0.14, 0.32);
     }
   };
 

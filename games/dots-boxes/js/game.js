@@ -104,6 +104,7 @@ import { createBoard, applyMove, cpuMove, isOver, edgeInfo } from './dots-logic.
             this.boxAnims = new Map();
             this.particles = [];
             this.cpuTimer = null;
+            this.finishTimer = null;
             this.dirty = true;
         }
 
@@ -115,6 +116,7 @@ import { createBoard, applyMove, cpuMove, isOver, edgeInfo } from './dots-logic.
 
         newGame() {
             if (this.cpuTimer) { this.cpuTimer.remove(false); this.cpuTimer = null; }
+            if (this.finishTimer) { this.finishTimer.remove(false); this.finishTimer = null; }
             const n = settings.size;
             this.board = createBoard(n);
             this.n = n;
@@ -247,7 +249,10 @@ import { createBoard, applyMove, cpuMove, isOver, edgeInfo } from './dots-logic.
 
             if (isOver(this.board)) {
                 this.over = true;
-                this.time.delayedCall(noMotion() ? 200 : 650, () => this.finish());
+                this.finishTimer = this.time.delayedCall(noMotion() ? 200 : 650, () => {
+                    this.finishTimer = null;
+                    this.finish();
+                });
                 return;
             }
             this.maybeCpu();

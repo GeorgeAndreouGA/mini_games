@@ -134,7 +134,7 @@ import Phaser from 'phaser';
             this.g = this.add.graphics();
             this.fx = this.add.graphics();
             this.resetGame();
-            this.setOverlay('Tap, click or press SPACE to start', 'Drop each block right on top of the tower.', false);
+            this.setOverlay(TOUCH_DEVICE ? 'Tap to start' : 'Press SPACE or click to start', 'Drop each block right on top of the tower.', false);
         }
 
         resetGame() {
@@ -286,7 +286,7 @@ import Phaser from 'phaser';
         togglePause() {
             if (this.state === 'playing') {
                 this.state = 'paused';
-                this.setOverlay('Paused', 'Press P, ESC, SPACE or tap to resume', false);
+                this.setOverlay('Paused', TOUCH_DEVICE ? 'Tap to resume' : 'Press P, ESC, SPACE or click to resume', false);
             } else if (this.state === 'paused') {
                 this.state = 'playing';
                 this.hideOverlay();

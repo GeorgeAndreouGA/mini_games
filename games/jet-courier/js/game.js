@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import courierMeta from '../assets/models/courier.json';
 import droneMeta from '../assets/models/drone.json';
 import rocketMeta from '../assets/models/rocket.json';
+import { buildScenery } from './jet-scenery.js';
 
 (() => {
     'use strict';
@@ -51,10 +52,10 @@ import rocketMeta from '../assets/models/rocket.json';
 
     // Sky palettes by stage of the run: day -> golden -> dusk -> night (then loops back toward day).
     const SKIES = [
-        { top: 0x7dd3fc, bot: 0xe0f2fe, far: 0xbfdbfe, near: 0x93c5fd },
-        { top: 0xfbbf24, bot: 0xfde68a, far: 0xfcd34d, near: 0xf59e0b },
-        { top: 0x7c3aed, bot: 0xf472b6, far: 0xc4b5fd, near: 0xa78bfa },
-        { top: 0x0f172a, bot: 0x1e3a8a, far: 0x334155, near: 0x1e293b }
+        { top: 0x3b9fe8, bot: 0xd6efff, far: 0xa9c8e8, near: 0xffffff, sun: 0xfff6d5, lit: 0 },
+        { top: 0xf59e0b, bot: 0xffe2a8, far: 0xe8b98a, near: 0xffe1c2, sun: 0xffb347, lit: 0.2 },
+        { top: 0x5b21b6, bot: 0xfb7185, far: 0x9b7bbf, near: 0xc9a3c8, sun: 0xff7a7a, lit: 0.65 },
+        { top: 0x070b1d, bot: 0x1d2b64, far: 0x2a3558, near: 0x5a6386, sun: 0xdfe8ff, lit: 1 }
     ];
     const SKY_SPAN = 900; // metres per palette stage
 
@@ -159,23 +160,56 @@ import rocketMeta from '../assets/models/rocket.json';
             for (let i = 0; i < 50; i++) {
                 this.stars.push({ x: Math.random() * W, y: Math.random() * (FLOOR - 120), r: Math.random() < 0.2 ? 1.8 : 1, tw: Math.random() * 6 });
             }
-            this.clouds = [];
-            for (let i = 0; i < 5; i++) {
-                this.clouds.push({ x: rand(0, W), y: rand(40, 170), s: rand(0.7, 1.3), f: rand(0.08, 0.18) });
+            // Painted city in parallax layers (see jet-scenery.js); lit windows and neon
+            // signs are separate ADD layers that fade in toward dusk and night.
+            const sc = buildScenery(this);
+            this.scenery = sc;
+            const ADD = Phaser.BlendModes.ADD;
+            this.sunGlow = this.add.image(W * 0.8, 92, 'jet-glow').setDepth(0.05).setBlendMode(ADD).setScale(5);
+            this.cloudImgs = [];
+            for (let i = 0; i < 6; i++) {
+                this.cloudImgs.push({
+                    img: this.add.image(0, 0, 'jet-cloud' + (i % 3)).setDepth(0.2).setScale(rand(0.5, 1.05)),
+                    x: rand(0, W + 300), y: rand(30, 190), f: rand(0.05, 0.16)
+                });
             }
+            this.far = this.add.tileSprite(0, FLOOR - 40 - sc.FAR_H, W, sc.FAR_H, 'jet-far').setOrigin(0, 0).setDepth(1);
+            this.farLit = this.add.tileSprite(0, FLOOR - 40 - sc.FAR_H, W, sc.FAR_H, 'jet-far-lit').setOrigin(0, 0).setDepth(1.05).setBlendMode(ADD);
+            this.haze = this.add.graphics().setDepth(1.1);
+            this.mid = this.add.tileSprite(0, FLOOR - sc.MID_H + 4, W, sc.MID_H, 'jet-mid').setOrigin(0, 0).setDepth(1.5);
+            this.midLit = this.add.tileSprite(0, FLOOR - sc.MID_H + 4, W, sc.MID_H, 'jet-mid-lit').setOrigin(0, 0).setDepth(1.55).setBlendMode(ADD);
+            this.near = this.add.tileSprite(0, FLOOR - sc.NEAR_H, W, sc.NEAR_H, 'jet-near').setOrigin(0, 0).setDepth(2);
+            this.road = this.add.tileSprite(0, FLOOR, W, H - FLOOR, 'jet-road').setOrigin(0, 0).setDepth(2.2);
+            this.lampGlows = [];
+            for (let i = 0; i < 6; i++) this.lampGlows.push(this.add.image(0, 0, 'jet-glow').setDepth(2.1).setBlendMode(ADD).setTint(0xffd27a));
+            this.glow = this.add.graphics().setDepth(3.4).setBlendMode(ADD);
 
-            this.makeSkyline('jet-far', 1600, 110, 220, 0.55);
-            this.makeSkyline('jet-near', 1400, 50, 130, 1);
-            this.far = this.add.tileSprite(0, FLOOR - 220, W, 220, 'jet-far').setOrigin(0, 0).setDepth(1).setAlpha(0.55);
-            this.near = this.add.tileSprite(0, FLOOR - 130, W, 130, 'jet-near').setOrigin(0, 0).setDepth(2).setAlpha(0.85);
+            // Particles: jetpack fire + smoke trail, and sparks for hits and pickups.
+            this.smoke = this.add.particles(0, 0, 'jet-smoke', {
+                lifespan: { min: 500, max: 800 }, speedX: { min: -320, max: -200 }, speedY: { min: 40, max: 110 },
+                scale: { start: 0.35, end: 1.3 }, alpha: { start: 0.45, end: 0 }, rotate: { min: 0, max: 360 },
+                frequency: 45, emitting: false
+            }).setDepth(3.3);
+            this.exhaust = this.add.particles(0, 0, 'jet-spark', {
+                lifespan: { min: 160, max: 300 }, speedX: { min: -140, max: -40 }, speedY: { min: 260, max: 420 },
+                scale: { start: 1.6, end: 0.2 }, alpha: { start: 1, end: 0 }, tint: [0xfff3b0, 0xfbbf24, 0xf97316, 0xef4444],
+                blendMode: 'ADD', frequency: 14, quantity: 2, emitting: false
+            }).setDepth(3.45);
+            this.sparks = this.add.particles(0, 0, 'jet-spark', {
+                lifespan: { min: 250, max: 600 }, speed: { min: 120, max: 420 }, gravityY: 500,
+                scale: { start: 0.9, end: 0 }, alpha: { start: 1, end: 0 }, blendMode: 'ADD', emitting: false
+            }).setDepth(4.2);
 
             this.g = this.add.graphics().setDepth(3);
             // 3D model sprites sit between the street layer and the shield/particle layers.
             this.courierSprite = this.add.sprite(0, 0, 'm-courier', 0).setDepth(3.5).setVisible(false);
-            this.pools = { drone: [], rocket: [] };
-            this.poolUsed = { drone: 0, rocket: 0 };
+            this.pools = { drone: [], rocket: [], coin: [], glow: [] };
+            this.poolUsed = { drone: 0, rocket: 0, coin: 0, glow: 0 };
             this.over = this.add.graphics().setDepth(3.8);
             this.fx = this.add.graphics().setDepth(4);
+            this.vignette = this.add.image(W / 2, H / 2, 'jet-vignette').setDisplaySize(W, H).setDepth(5).setAlpha(0.7);
+            this.flash = this.add.rectangle(W / 2, H / 2, W, H, 0xffffff).setDepth(5.5).setAlpha(0).setBlendMode(ADD);
+            this.flashT = 0;
 
             this.banner = this.add.text(W / 2, 92, '', {
                 fontFamily: 'Bangers, Inter, sans-serif', fontSize: '42px', color: '#ffe600',
@@ -186,44 +220,6 @@ import rocketMeta from '../assets/models/rocket.json';
             this.resetGame();
             bestEl.textContent = this.best;
             showOverlay('Hold SPACE or tap to fly', 'Deliver as far as you can. Dodge the storm rods!', false);
-        }
-
-        // Draws a strip of comic buildings once and stores it as a texture for a TileSprite.
-        makeSkyline(key, width, minH, maxH, windowAlpha) {
-            const g = this.make.graphics({ x: 0, y: 0, add: false });
-            const h = maxH;
-            let x = 0;
-            while (x < width) {
-                const bw = randInt(50, 110);
-                const bh = randInt(minH, maxH - 6);
-                const top = h - bh;
-                const w = Math.min(bw, width - x);
-                g.fillStyle(WHITE, 1);
-                g.fillRect(x, top, w, bh);
-                g.lineStyle(3, INK, 1);
-                g.strokeRect(x + 1.5, top + 1.5, w - 3, bh);
-                if (Math.random() < 0.35 && w > 40) {
-                    // roof detail: water tank or antenna
-                    if (Math.random() < 0.5) {
-                        g.fillStyle(WHITE, 1);
-                        g.fillRect(x + w / 2 - 9, top - 16, 18, 16);
-                        g.strokeRect(x + w / 2 - 9, top - 16, 18, 16);
-                    } else {
-                        g.lineStyle(3, INK, 1);
-                        g.lineBetween(x + w / 2, top, x + w / 2, top - 24);
-                    }
-                }
-                // windows: drawn in black with low alpha; tinted later
-                g.fillStyle(INK, 0.28 * windowAlpha);
-                for (let wy = top + 12; wy < h - 14; wy += 22) {
-                    for (let wx = x + 9; wx < x + w - 14; wx += 18) {
-                        if (Math.random() < 0.7) g.fillRect(wx, wy, 8, 11);
-                    }
-                }
-                x += w;
-            }
-            g.generateTexture(key, width, h);
-            g.destroy();
         }
 
         /* ---------- state ---------- */
@@ -435,7 +431,6 @@ import rocketMeta from '../assets/models/rocket.json';
             if (p.onFloor) p.run += dt * this.speed / 22;
 
             if (thrust && !motionOff()) {
-                if (Math.random() < 0.8) this.puff();
             }
 
             // spawning
@@ -577,7 +572,8 @@ import rocketMeta from '../assets/models/rocket.json';
             if (s && s.stopMusic) s.stopMusic();
             playSound('zap');
             this.burst(PLAYER_X, this.player.y, ZAP, 22);
-            if (!motionOff()) this.shake = 0.4;
+            this.sparks.explode(motionOff() ? 10 : 36, PLAYER_X, this.player.y);
+            if (!motionOff()) { this.shake = 0.4; this.flashT = 0.22; }
             this.player.vy = -260;
             this.deathTime = 0;
         }
@@ -642,14 +638,6 @@ import rocketMeta from '../assets/models/rocket.json';
 
         /* ---------- effects ---------- */
 
-        puff() {
-            const p = this.player;
-            this.particles.push({
-                x: PLAYER_X - 18 + rand(-3, 3), y: p.y + 22, vx: rand(-120, -40) - this.speed * 0.2, vy: rand(160, 280),
-                life: 0.35, max: 0.35, r: rand(3, 6), c: pick([0xfb923c, 0xfde047, 0xef4444]), screen: true
-            });
-        }
-
         sparkle(x, y, color, n) {
             for (let i = 0; i < n; i++) {
                 const a = rand(0, Math.PI * 2);
@@ -660,6 +648,8 @@ import rocketMeta from '../assets/models/rocket.json';
 
         burst(x, y, color, n) {
             const count = motionOff() ? Math.ceil(n / 3) : n;
+            this.sparks.setParticleTint(color);
+            this.sparks.explode(Math.ceil(count * 0.8), x, y);
             for (let i = 0; i < count; i++) {
                 const a = rand(0, Math.PI * 2);
                 const sp = rand(100, 340);
@@ -720,6 +710,7 @@ import rocketMeta from '../assets/models/rocket.json';
             return {
                 top: mixColor(a.top, b.top, t), bot: mixColor(a.bot, b.bot, t),
                 far: mixColor(a.far, b.far, t), near: mixColor(a.near, b.near, t),
+                sun: mixColor(a.sun, b.sun, t), lit: lerp(a.lit, b.lit, t),
                 night: i === SKIES.length - 2 ? t : 0
             };
         }
@@ -731,7 +722,7 @@ import rocketMeta from '../assets/models/rocket.json';
             if (this.shake > 0 && !still) cam.setScroll(rand(-5, 5) * this.shake * 3, rand(-5, 5) * this.shake * 3);
             else cam.setScroll(0, 0);
 
-            // sky
+            // sky: gradient, sun or moon with a soft glow, stars at night
             const s = this.sky;
             s.clear();
             s.fillGradientStyle(sk.top, sk.top, sk.bot, sk.bot, 1);
@@ -743,36 +734,59 @@ import rocketMeta from '../assets/models/rocket.json';
                     s.fillCircle(st.x, st.y, st.r);
                 }
             }
-            const cloudCol = mixColor(mixColor(WHITE, sk.bot, 0.25), sk.top, sk.night * 0.75);
-            for (const c of this.clouds) {
-                const cx = ((c.x - this.wx * c.f) % (W + 200) + (W + 200)) % (W + 200) - 100;
-                this.drawCloud(s, cx, c.y, c.s, cloudCol);
+            const sunY = 92 + sk.lit * 40;
+            s.fillStyle(sk.sun, 1);
+            s.fillCircle(W * 0.8, sunY, 26 - sk.night * 6);
+            if (sk.night > 0.3) {
+                s.fillStyle(sk.top, sk.night);
+                s.fillCircle(W * 0.8 + 9, sunY - 6, 18);
+            }
+            this.sunGlow.setPosition(W * 0.8, sunY).setTint(sk.sun).setAlpha(0.55 - sk.night * 0.25);
+
+            const cloudCol = mixColor(mixColor(WHITE, sk.bot, 0.3), sk.top, sk.night * 0.7);
+            for (const c of this.cloudImgs) {
+                const span = W + 340;
+                const cx = ((c.x - this.wx * c.f) % span + span) % span - 170;
+                c.img.setPosition(cx, c.y).setTint(cloudCol).setAlpha(0.9 - sk.night * 0.4);
             }
 
-            this.far.tilePositionX = this.wx * 0.22;
+            // city layers
+            const lit = clamp(sk.lit, 0, 1);
+            this.far.tilePositionX = this.wx * 0.15;
             this.far.setTint(sk.far);
-            this.near.tilePositionX = this.wx * 0.5;
-            this.near.setTint(sk.near);
+            this.farLit.tilePositionX = this.wx * 0.15;
+            this.farLit.setAlpha(lit * 0.9);
+            this.mid.tilePositionX = this.wx * 0.38;
+            this.mid.setTint(mixColor(sk.near, 0x2b3159, lit * 0.55));
+            this.midLit.tilePositionX = this.wx * 0.38;
+            this.midLit.setAlpha(0.12 + lit * 0.88);
+            this.near.tilePositionX = this.wx * 0.75;
+            this.near.setTint(mixColor(mixColor(0xffffff, sk.near, 0.4), 0x1b2140, lit * 0.6));
+            this.road.tilePositionX = this.wx;
+            this.road.setTint(mixColor(0xffffff, 0x6b74a8, lit * 0.6));
+            // atmospheric haze where the far skyline meets the street
+            const hz = this.haze;
+            hz.clear();
+            hz.fillGradientStyle(sk.bot, sk.bot, sk.bot, sk.bot, 0, 0, 0.55, 0.55);
+            hz.fillRect(0, FLOOR - 170, W, 170);
+            // street lamps light up from dusk
+            const sc = this.scenery;
+            const nearOff = this.wx * 0.75;
+            this.lampGlows.forEach((img, i) => {
+                const lamp = sc.lamps[i % sc.lamps.length];
+                const lap = Math.floor(i / sc.lamps.length);
+                const x = ((lamp.x + lap * sc.NEAR_W - nearOff) % (sc.NEAR_W * 2) + sc.NEAR_W * 2) % (sc.NEAR_W * 2) - 60;
+                img.setPosition(x, FLOOR - sc.NEAR_H + lamp.y + 6).setScale(2.6, 3.4).setAlpha(lit * 0.75);
+            });
 
             const g = this.g;
             g.clear();
             this.over.clear();
-            this.poolUsed.drone = 0;
-            this.poolUsed.rocket = 0;
+            const gl = this.glow;
+            gl.clear();
+            for (const k in this.poolUsed) this.poolUsed[k] = 0;
 
-            // street
-            g.fillStyle(0x374151, 1);
-            g.fillRect(-20, FLOOR, W + 40, H - FLOOR + 20);
-            g.fillStyle(0x9ca3af, 1);
-            g.fillRect(-20, FLOOR, W + 40, 8);
-            g.lineStyle(4, INK, 1);
-            g.lineBetween(-20, FLOOR, W + 20, FLOOR);
-            g.lineBetween(-20, FLOOR + 8, W + 20, FLOOR + 8);
-            g.fillStyle(0xfde047, 1);
-            const dashOff = this.wx % 80;
-            for (let x = -dashOff; x < W + 40; x += 80) g.fillRect(x, FLOOR + 26, 40, 6);
-            // ceiling: power cables
-            g.lineStyle(3, INK, 0.9);
+            // ceiling: power cables between poles
             const cabOff = (this.wx * 0.9) % 200;
             for (let x = -cabOff - 200; x < W + 200; x += 200) {
                 const pts = [];
@@ -780,25 +794,48 @@ import rocketMeta from '../assets/models/rocket.json';
                     const t = k / 10;
                     pts.push({ x: x + t * 200, y: 8 + Math.sin(t * Math.PI) * 12 });
                 }
+                g.lineStyle(3, 0x111827, 0.9);
                 g.strokePoints(pts, false);
-                g.fillStyle(0x6b7280, 1);
-                g.fillRect(x - 4, 0, 8, 12);
+                g.fillStyle(0x4b5563, 1);
+                g.fillRect(x - 4, 0, 8, 14);
+                g.fillStyle(0x9ca3af, 1);
+                g.fillRect(x - 4, 0, 8, 3);
             }
 
-            // coins
-            const spin = still ? 1 : Math.abs(Math.cos(this.clock * 5));
+            // best-distance marker: a glowing gate the courier flies through
+            if (this.bestDist > 20) {
+                const bx = this.bestDist * PX_PER_M - this.wx + PLAYER_X;
+                if (bx > -40 && bx < W + 40) {
+                    gl.fillStyle(0xf472b6, 0.18);
+                    gl.fillRect(bx - 10, CEIL, 20, FLOOR - CEIL);
+                    gl.fillStyle(0xf9a8d4, 0.6);
+                    gl.fillRect(bx - 2, CEIL, 4, FLOOR - CEIL);
+                    if (!this.bestLabel) {
+                        this.bestLabel = this.add.text(0, 0, '', {
+                            fontFamily: 'Bangers, Inter, sans-serif', fontSize: '20px', color: '#ffffff',
+                            stroke: '#be185d', strokeThickness: 5
+                        }).setOrigin(0.5, 0).setDepth(4.5);
+                    }
+                    this.bestLabel.setText('BEST ' + this.bestDist + ' m').setPosition(bx, CEIL + 8).setVisible(true);
+                } else if (this.bestLabel) this.bestLabel.setVisible(false);
+            } else if (this.bestLabel) this.bestLabel.setVisible(false);
+
+            // courier's shadow on the pavement, smaller the higher he flies
+            if (this.state !== 'over') {
+                const hgt = clamp((FLOOR - FOOT - this.player.y) / (FLOOR - CEIL), 0, 1);
+                g.fillStyle(0x000000, 0.35 * (1 - hgt * 0.7));
+                g.fillEllipse(PLAYER_X, FLOOR + 6, 46 * (1 - hgt * 0.5), 9 * (1 - hgt * 0.5));
+            }
+
+            // coins: shiny spinning discs with a warm glow
+            const spin = still ? 1 : Math.cos(this.clock * 5);
             for (const c of this.coinList) {
                 const x = c.x - this.wx;
                 if (x < -20 || x > W + 20) continue;
-                const rx = Math.max(2.5, COIN_R * spin);
-                g.fillStyle(COIN, 1);
-                g.fillEllipse(x, c.y, rx * 2, COIN_R * 2);
-                g.lineStyle(2.5, INK, 1);
-                g.strokeEllipse(x, c.y, rx * 2, COIN_R * 2);
-                if (rx > 5) {
-                    g.lineStyle(2, COIN_DARK, 1);
-                    g.strokeEllipse(x, c.y, rx, COIN_R);
-                }
+                const img = this.poolImage('coin', 'jet-coin', 3.3).setPosition(x, c.y);
+                img.setScale(Math.max(0.12, Math.abs(spin)) * (COIN_R * 2.2 / 40), COIN_R * 2.2 / 40);
+                img.setTint(spin < 0 ? 0xe8c060 : 0xffffff);
+                this.glowAt(x, c.y, 0.55, 0xffc94d, 0.35 + 0.15 * lit);
             }
 
             // power-ups
@@ -827,7 +864,7 @@ import rocketMeta from '../assets/models/rocket.json';
             }
 
             // particles (screen-space)
-            for (const k of ['drone', 'rocket']) {
+            for (const k in this.pools) {
                 const pool = this.pools[k];
                 for (let i = this.poolUsed[k]; i < pool.length; i++) pool[i].setVisible(false);
             }
@@ -835,9 +872,27 @@ import rocketMeta from '../assets/models/rocket.json';
             const f = this.fx;
             f.clear();
             for (const q of this.particles) {
-                f.fillStyle(q.c, clamp(q.life / q.max, 0, 1));
+                const a = clamp(q.life / q.max, 0, 1);
+                f.fillStyle(q.c, a);
                 f.fillCircle(q.x, q.y, q.r);
+                this.glow.fillStyle(q.c, a * 0.35);
+                this.glow.fillCircle(q.x, q.y, q.r * 2.2);
             }
+
+            // speed lines once the courier is really moving
+            if (this.state === 'play' && !still && this.speed > 380) {
+                const k = (this.speed - 380) / (MAX_SPEED - 380);
+                f.lineStyle(2, 0xffffff, 0.18 * k);
+                for (let i = 0; i < 7; i++) {
+                    const ly = ((i * 97 + Math.floor(this.clock * 7) * 53) % (FLOOR - 40)) + 30;
+                    const lx = W - ((this.clock * 1400 + i * 211) % (W + 200));
+                    f.lineBetween(lx, ly, lx + 60 + 80 * k, ly);
+                }
+            }
+            if (this.flashT > 0) {
+                this.flashT = Math.max(0, this.flashT - 1 / 60);
+                this.flash.setAlpha(this.flashT * 3);
+            } else this.flash.setAlpha(0);
 
             // magnet timer bar
             if (this.magnet > 0 && this.state === 'play') {
@@ -848,49 +903,54 @@ import rocketMeta from '../assets/models/rocket.json';
             }
         }
 
-        drawCloud(g, x, y, s, color) {
-            g.fillStyle(color, 1);
-            g.fillCircle(x, y, 18 * s);
-            g.fillCircle(x + 22 * s, y - 8 * s, 22 * s);
-            g.fillCircle(x + 46 * s, y, 17 * s);
-            g.fillRect(x, y, 46 * s, 17 * s);
-        }
-
         drawRod(g, x, cy, len, ang, still) {
+            // Electric barrier: two metal emitter heads joined by a crackling energy beam.
             const dx = Math.cos(ang) * len / 2;
             const dy = Math.sin(ang) * len / 2;
             const ax = x - dx;
             const ay = cy - dy;
             const bx = x + dx;
             const by = cy + dy;
-            // glow
-            g.lineStyle(16, ZAP, 0.25);
-            g.lineBetween(ax, ay, bx, by);
-            // zig-zag bolt
-            const n = Math.max(4, Math.floor(len / 16));
+            const gl = this.glow;
+            const flick = still ? 1 : 0.8 + 0.2 * Math.sin(this.clock * 40 + x);
+            gl.lineStyle(26, ZAP, 0.12 * flick);
+            gl.lineBetween(ax, ay, bx, by);
+            gl.lineStyle(12, ZAP, 0.25 * flick);
+            gl.lineBetween(ax, ay, bx, by);
+            // two crackling bolts around the core
+            const n = Math.max(5, Math.floor(len / 14));
             const nx = -Math.sin(ang);
             const ny = Math.cos(ang);
-            const pts = [];
-            const seed = still ? 0 : Math.floor(this.clock * 18);
-            for (let i = 0; i <= n; i++) {
-                const t = i / n;
-                const j = (i === 0 || i === n) ? 0 : (((i * 7 + seed * 3) % 5) - 2) * 2.6;
-                pts.push({ x: ax + (bx - ax) * t + nx * j, y: ay + (by - ay) * t + ny * j });
+            const seed = still ? 0 : Math.floor(this.clock * 24);
+            for (const k of [0, 1]) {
+                const pts = [];
+                for (let i = 0; i <= n; i++) {
+                    const t = i / n;
+                    const j = (i === 0 || i === n) ? 0 : ((((i * 7 + seed * 3 + k * 5) % 7) - 3) * 2.2);
+                    pts.push({ x: ax + (bx - ax) * t + nx * j, y: ay + (by - ay) * t + ny * j });
+                }
+                gl.lineStyle(k ? 2 : 3.5, k ? 0xa5f3fc : ZAP, 0.9);
+                gl.strokePoints(pts, false);
             }
-            g.lineStyle(6, INK, 1);
-            g.strokePoints(pts, false);
-            g.lineStyle(3.5, ZAP, 1);
-            g.strokePoints(pts, false);
-            g.lineStyle(1.5, ZAP_CORE, 1);
-            g.strokePoints(pts, false);
-            // end nodes
+            gl.lineStyle(2, 0xffffff, 0.95);
+            gl.lineBetween(ax, ay, bx, by);
+            // emitter heads
             for (const [ex, ey] of [[ax, ay], [bx, by]]) {
+                this.glowAt(ex, ey, 1.1, ZAP, 0.7 * flick);
+                g.fillStyle(0x1f2937, 1);
+                g.fillCircle(ex, ey, 13);
                 g.fillStyle(0x6b7280, 1);
                 g.fillCircle(ex, ey, 11);
-                g.lineStyle(3, INK, 1);
-                g.strokeCircle(ex, ey, 11);
-                g.fillStyle(ZAP, 1);
-                g.fillCircle(ex, ey, 5);
+                g.fillStyle(0x9ca3af, 1);
+                g.fillCircle(ex - 3, ey - 3, 5);
+                g.lineStyle(2, 0x111827, 1);
+                g.strokeCircle(ex, ey, 13);
+                g.fillStyle(0xe0fbff, 1);
+                g.fillCircle(ex, ey, 4);
+            }
+            if (!still && Math.random() < 0.08) {
+                this.sparks.setParticleTint(ZAP);
+                this.sparks.explode(3, Math.random() < 0.5 ? ax : bx, Math.random() < 0.5 ? ay : by);
             }
         }
 
@@ -904,6 +964,21 @@ import rocketMeta from '../assets/models/rocket.json';
                 .setScale(m.size / m.meta.unitPx).setVisible(true);
         }
 
+        poolImage(key, tex, depth, add) {
+            const pool = this.pools[key];
+            const i = this.poolUsed[key]++;
+            if (!pool[i]) {
+                pool[i] = this.add.image(0, 0, tex).setDepth(depth);
+                if (add) pool[i].setBlendMode(Phaser.BlendModes.ADD);
+            }
+            return pool[i].setVisible(true);
+        }
+
+        // Soft additive light at (x, y); scale 1 = 64 px wide.
+        glowAt(x, y, scale, color, alpha) {
+            return this.poolImage('glow', 'jet-glow', 3.42, true).setPosition(x, y).setScale(scale).setTint(color).setAlpha(alpha);
+        }
+
         drawDrone(g, x, y, still) {
             // Buster Drone hovering, rotors spinning; frames ping-pong through its flight loop.
             const n = MODELS.drone.meta.anims.hover.frames;
@@ -911,6 +986,7 @@ import rocketMeta from '../assets/models/rocket.json';
             const f = t < n ? t : n * 2 - 2 - t;
             const bob = still ? 0 : Math.sin(this.clock * 9 + x) * 1.5;
             this.modelSprite('drone', modelFrame(MODELS.drone.meta, 'hover', f), x, y + bob);
+            this.glowAt(x - 6, y + bob + 4, 0.9, 0xff3b3b, still ? 0.5 : 0.4 + 0.25 * Math.sin(this.clock * 12 + x));
         }
 
         drawRocket(g, x, y) {
@@ -919,6 +995,7 @@ import rocketMeta from '../assets/models/rocket.json';
             g.fillTriangle(x + 24, y - 7, x + 24, y + 7, x + 52 + Math.random() * 12, y);
             g.fillStyle(0xfde047, 1);
             g.fillTriangle(x + 24, y - 4, x + 24, y + 4, x + 40 + Math.random() * 6, y);
+            this.glowAt(x + 34, y, 1.3, 0xff9a3c, 0.8);
             const f = Math.floor(this.clock * 20) % MODELS.rocket.meta.anims.fly.frames;
             this.modelSprite('rocket', modelFrame(MODELS.rocket.meta, 'fly', f), x - 2, y);
         }
@@ -974,17 +1051,21 @@ import rocketMeta from '../assets/models/rocket.json';
             const s = Math.sin(ang);
             const P = (lx, ly) => ({ x: x + lx * c - ly * s, y: y + lx * s + ly * c });
 
-            // jetpack flame from the pack's nozzle, behind the model
-            if (this.thrusting && this.state === 'play') {
-                const fl = motionOff() ? 22 : 16 + Math.random() * 12;
-                const n1 = P(-22, 6);
-                const n2 = P(-11, 6);
-                const tip = P(-17, 6 + fl);
-                g.fillStyle(0xfb923c, 1);
-                g.fillTriangle(n1.x, n1.y, n2.x, n2.y, tip.x, tip.y);
-                const tip2 = P(-17, 6 + fl * 0.6);
-                g.fillStyle(0xfde047, 1);
-                g.fillTriangle(P(-20, 6).x, P(-20, 6).y, P(-14, 6).x, P(-14, 6).y, tip2.x, tip2.y);
+            // jetpack: fire + smoke particles from the nozzle, a hot core and a light glow
+            const thrust = this.thrusting && this.state === 'play';
+            const noz = P(-20, 13);
+            this.exhaust.setPosition(noz.x, noz.y);
+            this.smoke.setPosition(noz.x, noz.y + 12);
+            this.exhaust.emitting = thrust && !motionOff();
+            this.smoke.emitting = thrust && !motionOff();
+            if (thrust) {
+                const fl = motionOff() ? 22 : 18 + Math.random() * 12;
+                const gl = this.glow;
+                gl.fillStyle(0xf97316, 0.9);
+                gl.fillTriangle(P(-23, 6).x, P(-23, 6).y, P(-11, 6).x, P(-11, 6).y, P(-17, 6 + fl).x, P(-17, 6 + fl).y);
+                gl.fillStyle(0xfff3b0, 1);
+                gl.fillTriangle(P(-20, 6).x, P(-20, 6).y, P(-14, 6).x, P(-14, 6).y, P(-17, 6 + fl * 0.55).x, P(-17, 6 + fl * 0.55).y);
+                this.glowAt(noz.x, noz.y + 10, 1.6, 0xff8a2a, 0.75);
             }
 
             const meta = MODELS.courier.meta;

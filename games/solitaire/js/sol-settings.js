@@ -259,7 +259,7 @@
   });
 
   document.addEventListener('click', function (e) {
-    if (e.target === btn || panel.contains(e.target)) return;
+    if (btn.contains(e.target) || panel.contains(e.target)) return;
     if (panel.classList.contains('open')) {
       panel.classList.remove('open');
       btn.setAttribute('aria-expanded', 'false');

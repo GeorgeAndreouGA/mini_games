@@ -16,8 +16,8 @@
     --accent: #60a5fa;
     --accent-strong: #1d4ed8;
     --accent-soft: #dbeafe;
-    --tetris-board-aspect: 20 / 16;
-    --tetris-board-aspect-num: 1.25;
+    --tetris-board-aspect: 10 / 20;
+    --tetris-board-aspect-num: 0.5;
 }
 
 body {
@@ -121,8 +121,8 @@ body::before {
     box-shadow: var(--panel-shadow);
     border-radius: var(--card-radius);
     background: #ffffff;
-    width: min(90vmin, 625px);
-    height: min(72vmin, 500px);
+    width: min(calc(min(75vh, 640px) * var(--tetris-board-aspect-num)), 90vw);
+    height: auto;
     aspect-ratio: var(--tetris-board-aspect);
     touch-action: none;
     overflow: hidden;
@@ -150,6 +150,7 @@ body::before {
 }
 
 .overlay-content {
+    max-width: calc(100% - 16px);
     text-align: center;
     background: #ffffff;
     border: var(--panel-border);
@@ -166,6 +167,7 @@ body::before {
 }
 
 .overlay-content p {
+    overflow-wrap: break-word;
     font-size: 0.95rem;
     margin-bottom: 8px;
     color: #333333;
@@ -415,7 +417,8 @@ body.has-touch .touch-btn.pressed {
     .info-panel { order: 1; }
 
     .game-wrapper { order: 1; }
-    .how-to-play { order: 0; margin-top: 0; margin-bottom: 8px; }
+    /* Below the board: on phones the well needs the height. */
+    .how-to-play { order: 2; margin-top: 12px; margin-bottom: 8px; }
 
     .info-panel {
         display: grid;
@@ -451,16 +454,25 @@ body.has-touch .touch-btn.pressed {
     }
 
     #next-piece {
-        width: 62px;
-        height: 62px;
+        width: 48px;
+        height: 48px;
     }
 
     .game-stage {
-        width: calc(100vw - 14px);
-        max-width: min(625px, calc((100vh - 270px) * var(--tetris-board-aspect-num)));
-        max-width: min(625px, calc((100dvh - 270px) * var(--tetris-board-aspect-num)));
+        width: min(calc(100vw - 14px), calc((100vh - 320px) * var(--tetris-board-aspect-num)));
+        width: min(calc(100vw - 14px), calc((100dvh - 320px) * var(--tetris-board-aspect-num)));
+        max-width: none;
         height: auto;
         aspect-ratio: var(--tetris-board-aspect);
+    }
+
+    .overlay-content {
+        padding: 0.8rem 0.9rem;
+    }
+
+    .overlay-content h2 {
+        font-size: 1.5rem;
+        margin-bottom: 8px;
     }
 
     .how-to-play {
@@ -498,65 +510,128 @@ body.has-touch .touch-btn.pressed {
     }
 }
 
-@media (max-height: 520px) and (orientation: landscape) {
-    .title {
-        font-size: 1.4rem;
-        margin-top: 8px;
-        margin-bottom: 4px;
-    }
-
+/* ── Desktop: fullscreen board ──────────────────────────────── */
+@media (min-width: 700px) {
+    /* 10×20 well: height from the window, width = height / 2.
+       180px = title + collapsed How to Play. */
     .game-stage {
-        width: auto;
-        height: min(72vh, 360px);
+        width: calc(min(calc(100vh - 190px), 860px) * var(--tetris-board-aspect-num));
+        height: auto;
         max-width: none;
-        aspect-ratio: var(--tetris-board-aspect);
+        max-height: none;
     }
-
-    #next-piece {
-        width: 64px;
-        height: 64px;
-    }
-
-    body.has-touch .touch-controls {
-        position: fixed;
-        bottom: 0;
-        left: 0;
-        right: 0;
-        background: #ffffff;
-        border-top: 3px solid var(--ink);
-        padding: 4px 10px 8px;
-        z-index: 100;
-        max-width: 100%;
-        margin: 0;
-    }
-
-    body.has-touch {
-        padding-bottom: 140px;
-    }
-
-    .touch-btn {
-        width: 56px;
-        height: 48px;
-        font-size: 20px;
-    }
-
-    .touch-btn.wide {
-        width: 96px;
-        font-size: 16px;
+    .game-wrapper {
+        max-width: calc(100vw - 40px);
     }
 }
 
-/* ── Desktop: fullscreen board ──────────────────────────────── */
-@media (min-width: 700px) {
+/* ── Phone landscape (and any short, wide window) ─────────────
+   Board on the left, sized by height; title, stats and touch
+   controls stacked on the right. Must stay the LAST block. */
+@media (orientation: landscape) and (max-height: 500px) {
+    body {
+        /* 0.5 = board width / height (10×20 well) */
+        --board-w: min(calc((100dvh - 28px) * var(--tetris-board-aspect-num)), calc(100vw - 260px));
+        display: grid;
+        grid-template-columns: var(--board-w) minmax(0, 440px);
+        grid-template-rows: auto auto auto 1fr;
+        grid-template-areas:
+            "board back"
+            "board title"
+            "board info"
+            "board controls";
+        column-gap: 20px;
+        row-gap: 8px;
+        align-items: start;
+        justify-content: center;
+        min-height: 100dvh;
+        height: 100dvh;
+        padding: 8px 12px;
+        padding-bottom: 8px;
+        overflow: hidden;
+    }
+    body.has-touch { padding-bottom: 8px; }
+
+    .game-wrapper,
+    .game-container { display: contents; }
+
+    .game-area { grid-area: board; align-self: center; order: 0; }
     .game-stage {
-    /* 20:16 = 5:4 widescreen ratio */
-    /* 180px = 60px title + 114px how-to-play (collapsed) */
-    height: min(calc(100vh - 180px), calc((100vw - 360px) * 0.8));
-    width:  calc(min(calc(100vh - 180px), calc((100vw - 360px) * 0.8)) * 1.25);
-    max-width: none;
-    max-height: none;
-  }
-  .game-wrapper {
-    max-width: calc(100vw - 40px);
-  }
+        width: var(--board-w);
+        height: auto;
+        max-width: none;
+        max-height: none;
+        border-width: 3px;
+        box-shadow: 4px 4px 0 var(--ink);
+    }
+
+    .back-link,
+    body.has-touch .back-link {
+        position: static;
+        grid-area: back;
+        justify-self: start;
+        font-size: 0.9rem;
+        padding: 0.2rem 0.6rem;
+        border-width: 3px;
+        box-shadow: 3px 3px 0 var(--ink);
+    }
+    .title,
+    body.has-touch .title {
+        grid-area: title;
+        justify-self: center;
+        font-size: 1.6rem;
+        margin: 0;
+    }
+
+    .info-panel {
+        grid-area: info;
+        order: 0;
+        display: grid;
+        grid-template-columns: minmax(70px, 1.2fr) repeat(3, minmax(0, 1fr));
+        align-items: stretch;
+        min-width: 0;
+        width: 100%;
+        max-width: 420px;
+        justify-self: center;
+        gap: 6px;
+    }
+    .info-box {
+        min-width: 0;
+        padding: 4px 6px;
+        border-width: 3px;
+        box-shadow: 3px 3px 0 var(--ink);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+    }
+    .info-box h3 { font-size: 0.72rem; margin-bottom: 2px; }
+    .info-box p { font-size: 1.05rem; }
+    #next-piece { width: 52px; height: 52px; }
+
+    .touch-controls,
+    body.has-touch .touch-controls {
+        grid-area: controls;
+        position: static;
+        align-self: end;
+        justify-self: center;
+        width: 100%;
+        max-width: 420px;
+        margin: 0 0 6px;
+        padding: 0;
+        background: none;
+        border: none;
+        gap: 8px;
+    }
+    .touch-row { gap: 8px; width: 100%; }
+    .touch-btn,
+    .touch-btn.wide { flex: 1 1 0; width: auto; max-width: 110px; height: 54px; font-size: 20px; }
+    .touch-btn.wide { max-width: 170px; font-size: 16px; }
+
+    .how-to-play { display: none; }
+
+    .overlay-content { padding: 0.6rem 0.7rem; border-width: 3px; box-shadow: 3px 3px 0 var(--ink); }
+    .overlay-content h2 { font-size: 1.3rem; margin-bottom: 4px; }
+    .overlay-content p { font-size: 0.8rem; margin-bottom: 4px; }
+    #play-again-btn { margin-top: 6px; padding: 0.4rem 0.9rem; font-size: 0.85rem; }
 }

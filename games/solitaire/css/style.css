@@ -188,6 +188,7 @@ body::before {
 }
 
 .overlay-message {
+    overflow-wrap: break-word;
     font-family: 'Bangers', 'Inter', cursive;
     font-size: 1.8rem;
     letter-spacing: 0.05em;
@@ -196,6 +197,7 @@ body::before {
 }
 
 .overlay-subtext {
+    overflow-wrap: break-word;
     font-size: 1rem;
     color: #333333;
     margin-bottom: 12px;
@@ -526,11 +528,131 @@ body.has-touch .touch-btn.pressed {
         width: 100%;
         max-width: 100%;
     }
+    /* One compact row: Pause no longer wraps onto its own line. */
+    .toolbar {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 8px;
+    }
     .tool-btn {
         font-size: 0.95rem;
-        padding: 0.3rem 0.7rem;
+        padding: 0.3rem 0.2rem;
+        min-height: 40px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: clip;
     }
     .hud-value-small {
         font-size: 0.85rem;
+    }
+}
+
+/* ===== Phone landscape (X1, plan's "Landscape recipe"): board left sized by height,
+   back link, title, HUD and toolbar stacked on the right. Keep this after the other @media rules. ===== */
+@media (orientation: landscape) and (max-height: 500px) {
+    body {
+        --side-w: clamp(220px, 30vw, 300px);
+        /* --board-ratio (table width / height) is set by game.js for the table that was dealt. */
+        --board-w: min(calc((100dvh - 28px) * var(--board-ratio, 1.263) + 8px), calc(100vw - var(--side-w) - 38px));
+        min-height: 100dvh;
+    }
+    .container {
+        display: grid;
+        grid-template-columns: var(--board-w) minmax(0, 1fr);
+        grid-template-rows: auto auto auto auto 1fr;
+        grid-template-areas:
+            "board back"
+            "board title"
+            "board hud"
+            "board tools"
+            "board .";
+        column-gap: 14px;
+        row-gap: 8px;
+        align-items: start;
+        max-width: none;
+        min-height: 100dvh;
+        padding: 8px 12px;
+    }
+    .canvas-wrapper {
+        grid-area: board;
+        align-self: center;
+        width: var(--board-w);
+        max-width: none;
+    }
+    .back-link {
+        grid-area: back;
+        justify-self: start;
+        font-size: 0.9rem;
+        padding: 0.2rem 0.6rem;
+        border-width: 3px;
+        box-shadow: 3px 3px 0 var(--ink);
+    }
+    .title {
+        grid-area: title;
+        justify-self: center;
+        font-size: 1.6rem;
+        margin: 0;
+    }
+    .hud {
+        grid-area: hud;
+        gap: 6px;
+        margin: 0;
+        max-width: none;
+    }
+    .hud-item {
+        min-height: 0;
+        gap: 0;
+        padding: 0.3rem 0.2rem;
+        border-width: 3px;
+        box-shadow: 3px 3px 0 var(--ink);
+    }
+    .hud-label {
+        font-size: 0.72rem;
+    }
+    .hud-value {
+        font-size: 1.05rem;
+        min-width: 0;
+        white-space: nowrap;
+    }
+    .hud-value-small {
+        font-size: 0.72rem;
+    }
+    .toolbar {
+        grid-area: tools;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin: 0;
+        max-width: none;
+    }
+    .tool-btn {
+        font-size: 0.95rem;
+        padding: 0.3rem 0.2rem;
+        min-height: 40px;
+        white-space: nowrap;
+    }
+    .controls-hint,
+    .how-to-play {
+        display: none;
+    }
+    .overlay-content {
+        padding: 0.7rem 1rem;
+        border-width: 3px;
+        box-shadow: 4px 4px 0 var(--ink);
+    }
+    .overlay-message {
+        font-size: 1.4rem;
+        margin-bottom: 2px;
+    }
+    .overlay-subtext {
+        font-size: 0.85rem;
+        margin-bottom: 6px;
+    }
+}
+
+@media (max-width: 420px) and (orientation: portrait) {
+    .tool-btn {
+        font-size: 0.85rem;
+        letter-spacing: 0.02em;
     }
 }

@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=10">
+    <link rel="stylesheet" href="css/style.css?v=11">
 </head>
 <body class="comic-game tetris-game">
     <a href="../../" class="back-link">&larr; Back to Hub</a>
@@ -24,7 +24,14 @@
                 <div id="start-overlay" class="overlay">
                     <div class="overlay-content">
                         <h2>Tetris</h2>
-                        <p>Press <strong>SPACE</strong> or tap to start</p>
+                        <p id="start-hint">Press <strong>SPACE</strong> or click to start</p>
+                    </div>
+                </div>
+
+                <div id="pause-overlay" class="overlay hidden">
+                    <div class="overlay-content">
+                        <h2>Paused</h2>
+                        <p id="pause-hint">Press <strong>P</strong> or <strong>SPACE</strong> to resume</p>
                     </div>
                 </div>
 
@@ -81,6 +88,7 @@
                 <li><strong>Up</strong> &mdash; rotate the piece.</li>
                 <li><strong>Down</strong> &mdash; soft drop (move piece down faster).</li>
                 <li><strong>Space</strong> &mdash; hard drop (instantly drop the piece).</li>
+                <li><strong>P</strong> or <strong>Esc</strong> &mdash; pause. The game also pauses when you switch tabs or apps.</li>
                 <li>On touchscreens you can also <strong>swipe</strong> on the board: left/right to move, up to rotate, down to soft drop, or tap to hard drop.</li>
                 <li>Clear complete rows to score points. More rows at once = more points!</li>
                 <li>Speed increases with each level.</li>
@@ -92,7 +100,7 @@
     <script src="js/tetris-cursor.js?v=1"></script>
     <script src="js/tetris-ambient.js?v=1"></script>
     <script src="js/tetris-sound.js?v=1"></script>
-    <script src="js/game.js?v=5"></script>
-    <script src="js/tetris-settings.js?v=3"></script>
+    <script src="js/game.js?v=6"></script>
+    <script src="js/tetris-settings.js?v=4"></script>
 </body>
 </html>

@@ -5,8 +5,11 @@ import Phaser from 'phaser';
 
     const TOUCH_DEVICE = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || window.matchMedia('(pointer: coarse)').matches;
 
-    const COLS = 20;
-    const ROWS = TOUCH_DEVICE ? 24 : 16;
+    // Standard 10-wide, 20-tall well on every device.
+    const COLS = 10;
+    const ROWS = 20;
+    const LOCK_DELAY = 500;      // ms a grounded piece waits before locking
+    const MAX_LOCK_RESETS = 15;  // moves/rotations that may restart the lock timer
     const LINE_SCORES = [0, 100, 300, 500, 800];
 
     const COLORS = {
@@ -66,6 +69,21 @@ import Phaser from 'phaser';
 
     const PIECE_NAMES = Object.keys(SHAPES);
 
+    // SRS wall-kick offsets for clockwise rotation, indexed by the starting
+    // rotation state. Written as [dx, dy] with y pointing down (screen space).
+    const KICKS_JLSTZ = [
+        [[0, 0], [-1, 0], [-1, -1], [0, 2], [-1, 2]],   // 0 -> R
+        [[0, 0], [1, 0], [1, 1], [0, -2], [1, -2]],     // R -> 2
+        [[0, 0], [1, 0], [1, -1], [0, 2], [1, 2]],      // 2 -> L
+        [[0, 0], [-1, 0], [-1, 1], [0, -2], [-1, -2]]   // L -> 0
+    ];
+    const KICKS_I = [
+        [[0, 0], [-2, 0], [1, 0], [-2, 1], [1, -2]],    // 0 -> R
+        [[0, 0], [-1, 0], [2, 0], [-1, -2], [2, 1]],    // R -> 2
+        [[0, 0], [2, 0], [-1, 0], [2, -1], [-1, 2]],    // 2 -> L
+        [[0, 0], [1, 0], [-2, 0], [1, 2], [-2, -1]]     // L -> 0
+    ];
+
     const BASE_SPEED = 1000;
     const SPEED_STEP = 100;
     const START_LEVEL = 1;
@@ -83,6 +101,20 @@ import Phaser from 'phaser';
 
     const startOverlay = document.getElementById('start-overlay');
     const goOverlay = document.getElementById('gameover-overlay');
+    const pauseOverlay = document.getElementById('pause-overlay');
+    const startHintEl = document.getElementById('start-hint');
+    const pauseHintEl = document.getElementById('pause-hint');
+
+    if (startHintEl) {
+        startHintEl.innerHTML = TOUCH_DEVICE
+            ? '<strong>Tap</strong> to start'
+            : 'Press <strong>SPACE</strong> or click to start';
+    }
+    if (pauseHintEl) {
+        pauseHintEl.innerHTML = TOUCH_DEVICE
+            ? '<strong>Tap</strong> to resume'
+            : 'Press <strong>P</strong> or <strong>SPACE</strong> to resume';
+    }
 
     const scoreEl = document.getElementById('score');
     const levelEl = document.getElementById('level');
@@ -117,8 +149,13 @@ import Phaser from 'phaser';
             this.dropTimer = 0;
 
             this.running = false;
+            this.paused = false;
             this.animatingRows = null;
             this.animElapsed = 0;
+
+            this.lockTimer = 0;
+            this.lockResets = 0;
+            this.lowestY = 0;
 
             this.graphics = null;
         }
@@ -189,6 +226,8 @@ import Phaser from 'phaser';
             this.dropTimer = 0;
             this.animatingRows = null;
             this.animElapsed = 0;
+            this.paused = false;
+            this.resetLockState();
             this.bag = null;
             this.current = this.makePiece(this.nextFromBag());
             this.next = this.makePiece(this.nextFromBag());
@@ -196,16 +235,63 @@ import Phaser from 'phaser';
             this.drawNextPreview();
         }
 
+        resetLockState() {
+            this.lockTimer = 0;
+            this.lockResets = 0;
+            this.lowestY = this.current ? this.current.y : 0;
+        }
+
+        isGrounded() {
+            return !!this.current && this.collides(this.current, this.current.x, this.current.y + 1);
+        }
+
+        // A successful move or rotation restarts the lock timer while the piece
+        // rests on something, up to MAX_LOCK_RESETS times per piece.
+        onPieceMoved() {
+            if (this.current.y > this.lowestY) {
+                this.lowestY = this.current.y;
+                this.lockResets = 0;
+            }
+            if (this.lockTimer > 0 || this.isGrounded()) {
+                this.lockTimer = 0;
+                this.lockResets++;
+            }
+        }
+
+        canAct() {
+            return this.running && !this.paused && !this.animatingRows && !!this.current;
+        }
+
         startGame() {
             this.initGameState();
             startOverlay.classList.add('hidden');
             goOverlay.classList.add('hidden');
+            pauseOverlay.classList.add('hidden');
             this.running = true;
             playSound('click');
         }
 
+        pause() {
+            if (!this.running || this.paused) return;
+            this.paused = true;
+            pauseOverlay.classList.remove('hidden');
+        }
+
+        resume() {
+            if (!this.paused) return;
+            this.paused = false;
+            pauseOverlay.classList.add('hidden');
+        }
+
+        togglePause() {
+            if (this.paused) this.resume();
+            else this.pause();
+        }
+
         gameOver() {
             this.running = false;
+            this.paused = false;
+            pauseOverlay.classList.add('hidden');
             finalScoreEl.textContent = String(this.score);
             finalLevelEl.textContent = String(this.level);
             finalLinesEl.textContent = String(this.linesCleared);
@@ -315,6 +401,8 @@ import Phaser from 'phaser';
         spawnNext() {
             this.current = this.makePiece(this.next.name);
             this.next = this.makePiece(this.nextFromBag());
+            this.resetLockState();
+            this.dropTimer = 0;
             if (this.collides(this.current)) {
                 this.gameOver();
             }
@@ -372,56 +460,59 @@ import Phaser from 'phaser';
         }
 
         moveLeft() {
-            if (!this.running || this.animatingRows) return;
+            if (!this.canAct()) return;
             if (!this.collides(this.current, this.current.x - 1, this.current.y)) {
                 this.current.x--;
+                this.onPieceMoved();
             }
         }
 
         moveRight() {
-            if (!this.running || this.animatingRows) return;
+            if (!this.canAct()) return;
             if (!this.collides(this.current, this.current.x + 1, this.current.y)) {
                 this.current.x++;
+                this.onPieceMoved();
             }
         }
 
         rotate() {
-            if (!this.running || this.animatingRows) return;
+            if (!this.canAct()) return;
+            const cur = this.current;
+            if (cur.name === 'O') return;
 
-            const newRot = (this.current.rotation + 1) % 4;
-            const newMatrix = this.getMatrix(this.current, newRot);
-            let rotated = false;
+            const from = cur.rotation;
+            const newRot = (from + 1) % 4;
+            const newMatrix = this.getMatrix(cur, newRot);
+            const kicks = (cur.name === 'I' ? KICKS_I : KICKS_JLSTZ)[from];
 
-            if (!this.collides(this.current, this.current.x, this.current.y, newMatrix)) {
-                this.current.rotation = newRot;
-                this.current.matrix = newMatrix;
-                rotated = true;
-            } else if (!this.collides(this.current, this.current.x - 1, this.current.y, newMatrix)) {
-                this.current.x--;
-                this.current.rotation = newRot;
-                this.current.matrix = newMatrix;
-                rotated = true;
-            } else if (!this.collides(this.current, this.current.x + 1, this.current.y, newMatrix)) {
-                this.current.x++;
-                this.current.rotation = newRot;
-                this.current.matrix = newMatrix;
-                rotated = true;
+            for (const [dx, dy] of kicks) {
+                const nx = cur.x + dx;
+                const ny = cur.y + dy;
+                if (!this.collides(cur, nx, ny, newMatrix)) {
+                    cur.x = nx;
+                    cur.y = ny;
+                    cur.rotation = newRot;
+                    cur.matrix = newMatrix;
+                    this.onPieceMoved();
+                    playSound('rotate');
+                    return;
+                }
             }
-
-            if (rotated) playSound('rotate');
         }
 
         softDrop() {
-            if (!this.running || this.animatingRows) return;
+            if (!this.canAct()) return;
             if (!this.collides(this.current, this.current.x, this.current.y + 1)) {
                 this.current.y++;
+                this.dropTimer = 0;
+                this.onPieceMoved();
                 this.score += 1;
                 this.updateHUD();
             }
         }
 
         hardDrop() {
-            if (!this.running || this.animatingRows) return;
+            if (!this.canAct()) return;
             let dist = 0;
             while (!this.collides(this.current, this.current.x, this.current.y + dist + 1)) dist++;
             this.current.y += dist;
@@ -432,10 +523,12 @@ import Phaser from 'phaser';
         }
 
         update(_time, delta) {
-            if (!this.running) {
+            if (!this.running || this.paused) {
                 this.drawBoard();
                 return;
             }
+            // A long frame (tab switch, debugger) must not dump a burst of gravity.
+            delta = Math.min(delta, 100);
 
             if (this.animatingRows) {
                 this.animElapsed += delta;
@@ -447,13 +540,21 @@ import Phaser from 'phaser';
                 return;
             }
 
-            this.dropTimer += delta;
-            if (this.dropTimer >= this.dropInterval) {
+            if (this.isGrounded()) {
+                // Resting on the stack or floor: wait LOCK_DELAY before locking,
+                // so the player can still slide or rotate the piece.
                 this.dropTimer = 0;
-                if (!this.collides(this.current, this.current.x, this.current.y + 1)) {
-                    this.current.y++;
-                } else {
+                this.lockTimer += delta;
+                if (this.lockTimer >= LOCK_DELAY || this.lockResets >= MAX_LOCK_RESETS) {
                     this.lockPiece();
+                }
+            } else {
+                this.lockTimer = 0;
+                this.dropTimer += delta;
+                if (this.dropTimer >= this.dropInterval) {
+                    this.dropTimer = 0;
+                    this.current.y++;
+                    this.onPieceMoved();
                 }
             }
 
@@ -511,6 +612,29 @@ import Phaser from 'phaser';
         startGameFromOverlay(e);
     }, { passive: false });
 
+    function resumeFromOverlay(e) {
+        if (e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+        withScene((scene) => scene.resume());
+    }
+
+    pauseOverlay.addEventListener('click', resumeFromOverlay);
+    pauseOverlay.addEventListener('touchend', resumeFromOverlay, { passive: false });
+
+    const stopRepeaters = [];
+
+    function pauseGame() {
+        stopRepeaters.forEach((fn) => fn());
+        withScene((scene) => scene.pause());
+    }
+
+    document.addEventListener('visibilitychange', function () {
+        if (document.hidden) pauseGame();
+    });
+    window.addEventListener('blur', pauseGame);
+
     document.addEventListener('keydown', function (e) {
         if (e.code === 'Space') {
             if (!startOverlay.classList.contains('hidden') || !goOverlay.classList.contains('hidden')) {
@@ -522,6 +646,22 @@ import Phaser from 'phaser';
 
         withScene((scene) => {
             if (!scene.running) return;
+
+            if (e.code === 'KeyP' || e.code === 'Escape') {
+                e.preventDefault();
+                if (e.repeat) return;
+                stopRepeaters.forEach((fn) => fn());
+                scene.togglePause();
+                return;
+            }
+
+            if (scene.paused) {
+                if (e.code === 'Space') {
+                    e.preventDefault();
+                    scene.resume();
+                }
+                return;
+            }
 
             switch (e.code) {
                 case 'ArrowLeft':
@@ -568,6 +708,7 @@ import Phaser from 'phaser';
             }
             btn.classList.remove('pressed');
         }
+        stopRepeaters.push(stopRepeat);
 
         function beginRepeat(scene) {
             if (!repeatable) return;
@@ -581,7 +722,7 @@ import Phaser from 'phaser';
             e.preventDefault();
             e.stopPropagation();
             withScene((scene) => {
-                if (scene.running) {
+                if (scene.canAct()) {
                     action(scene);
                     btn.classList.add('pressed');
                     beginRepeat(scene);
@@ -601,7 +742,7 @@ import Phaser from 'phaser';
         btn.addEventListener('mousedown', function (e) {
             e.preventDefault();
             withScene((scene) => {
-                if (!scene.running) return;
+                if (!scene.canAct()) return;
                 action(scene);
                 btn.classList.add('pressed');
                 beginRepeat(scene);
@@ -653,7 +794,7 @@ import Phaser from 'phaser';
             if (isInteractive(e.target)) return;
             if (swipeTracking) return;
             withScene((scene) => {
-                if (!scene.running) {
+                if (!scene.canAct()) {
                     resetSwipeTracking();
                     return;
                 }
@@ -697,7 +838,7 @@ import Phaser from 'phaser';
             resetSwipeTracking();
 
             withScene((scene) => {
-                if (!scene.running) return;
+                if (!scene.canAct()) return;
 
                 e.preventDefault();
 

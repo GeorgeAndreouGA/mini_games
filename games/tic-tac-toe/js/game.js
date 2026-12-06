@@ -13,6 +13,7 @@
   var scores = { X: 0, O: 0, D: 0 };
   var gameMode = '2p';   // '2p' | 'easy' | 'medium' | 'hard'
   var aiThinking = false;
+  var aiTimer = null;    // pending AI move timeout (cleared on reset)
   var WIN_COMBOS = [];
 
   // ---- DOM references ----
@@ -226,7 +227,6 @@
     boardEl.innerHTML = '';
     document.documentElement.style.setProperty('--grid-size', gridSize);
     boardEl.style.gridTemplateColumns = 'repeat(' + gridSize + ', 1fr)';
-    boardEl.style.gridTemplateRows = 'repeat(' + gridSize + ', var(--cell-size, 1fr))';
     cells = [];
 
     for (var i = 0; i < totalCells; i++) {
@@ -337,9 +337,10 @@
 
     // Settle into idle after entrance animation
     var settleDelay = currentPlayer === 'X' ? 380 : 420;
-    (function (c) {
-      setTimeout(function () { c.classList.add('settled'); }, settleDelay);
-    }(cell));
+    (function (c, m) {
+      // Skip if the board was reset meanwhile (mark no longer in the cell)
+      setTimeout(function () { if (c.contains(m)) c.classList.add('settled'); }, settleDelay);
+    }(cell, mark));
 
     var winCombo = checkWin(currentPlayer);
     if (winCombo) {
@@ -398,7 +399,9 @@
     statusEl.className = 'status turn-o';
     if (window.tttSound) window.tttSound.play('aiThink');
 
-    setTimeout(function () {
+    clearTimeout(aiTimer);
+    aiTimer = setTimeout(function () {
+      aiTimer = null;
       if (!gameActive) { aiThinking = false; return; }
 
       var move = -1;
@@ -581,6 +584,9 @@
     currentPlayer = 'X';
     gameActive = true;
     aiThinking = false;
+    // Cancel a pending AI move so it can't play on the fresh board
+    clearTimeout(aiTimer);
+    aiTimer = null;
 
     // Clear explosions and fullscreen overlay
     if (explosionLayer) explosionLayer.innerHTML = '';

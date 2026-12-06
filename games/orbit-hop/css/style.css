@@ -399,13 +399,20 @@ body.has-touch .touch-btn.pressed {
         padding: 14px 10px 20px;
     }
 
+    /* Leave room for the header, HUD, hint pill and the HOP/pause row so the
+       touch controls stay on screen without scrolling. */
     .canvas-wrapper {
-        width: min(100%, calc((100dvh - 290px) * 0.6667));
+        width: min(100%, calc((100dvh - 340px) * 0.6667));
     }
 
     .controls-hint {
         font-size: 0.82rem;
         padding: 0.3rem 0.8rem;
+        margin-top: 10px;
+    }
+
+    .touch-controls {
+        margin-top: 10px;
     }
 }
 
@@ -426,5 +433,9 @@ body.has-touch .touch-btn.pressed {
     .canvas-wrapper {
         width: var(--board-w);
         max-width: var(--board-w);
+    }
+    /* Tablets and touch laptops also show the HOP/pause row under the board. */
+    body.has-touch {
+        --board-w: min(calc((100vh - 340px) * 0.6667), calc(100vw - 40px));
     }
 }

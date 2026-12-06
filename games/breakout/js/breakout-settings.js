@@ -120,9 +120,15 @@
     '.bs-toggle button + button { border-left:2px solid rgba(0,0,0,0.14); }',
     '.bs-toggle button.active { background:#111; color:var(--accent); }',
     '@media (max-width:560px) {',
-    '  #breakout-settings-panel { width:calc(100vw - 2rem); left:1rem; }',
-    '  #breakout-settings-btn { bottom:1rem; left:1rem; width:44px; height:44px; }',
+    '  #breakout-settings-panel { width:calc(100vw - 2rem); }',
+    '}',
+    /* Phones, tablets and short landscape screens: the bottom-left corner sits on
+       the board or controls there, so the gear moves to the free top-right corner
+       (next to Back to Hub) and scrolls with the page. */
+    '@media (max-width:560px), (pointer:coarse), (orientation:landscape) and (max-height:500px) {',
+    '  #breakout-settings-btn { position:absolute; top:0.75rem; right:0.75rem; bottom:auto; left:auto; width:44px; height:44px; }',
     '  #breakout-settings-btn svg { width:20px; height:20px; }',
+    '  #breakout-settings-panel { position:absolute; top:4rem; right:0.75rem; bottom:auto; left:auto; max-width:calc(100vw - 1.5rem); transform-origin:top right; }',
     '}',
     '@media (prefers-reduced-motion:reduce) {',
     '  #breakout-settings-panel, #breakout-settings-btn { transition:none !important; }',

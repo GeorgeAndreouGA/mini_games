@@ -25,8 +25,22 @@ import Phaser from 'phaser';
     const PADDLE_Y = H - 36;
     const PADDLE_SPEED = 14;
     const BALL_R = 7;
-    const BASE_BALL_SPEED = TOUCH_DEVICE ? 3.7 : 4.5;
-    const SPEED_INCREMENT = TOUCH_DEVICE ? 0.26 : 0.4;
+    // Speeds are in board units per 60 Hz frame. They no longer depend on how big
+    // the canvas is drawn, so a narrow window doesn't make the ball faster.
+    const BASE_BALL_SPEED = TOUCH_DEVICE ? 4.1 : 4.5;
+    const SPEED_INCREMENT = TOUCH_DEVICE ? 0.29 : 0.4;
+
+    // Physics is scaled by real elapsed time (1 = one 60 Hz frame), so the game
+    // runs at the same speed on 60, 90, 120 and 144 Hz screens.
+    const FRAME_MS = 1000 / 60;
+    const MAX_FRAME_MS = 50;
+    // The ball never moves more than this per collision check, so it can't
+    // skip through a brick or the paddle at high levels.
+    const MAX_SUBSTEP = BALL_R * 0.5;
+
+    const START_TEXT = TOUCH_DEVICE ? 'Tap to start' : 'Press SPACE or click to start';
+    const LAUNCH_TEXT = TOUCH_DEVICE ? 'Tap to launch' : 'Press SPACE or click to launch';
+    const RESUME_TEXT = TOUCH_DEVICE ? 'Tap to resume' : 'Press P, SPACE or click to resume';
 
     const BRICK_ROWS = 5;
     const BRICK_COLS = 10;
@@ -124,9 +138,11 @@ import Phaser from 'phaser';
 
             this.launched = false;
             this.gameOver = false;
+            this.paused = false;
 
             this.particles = [];
             this.trail = [];
+            this.trailClock = 0;
             this.graphics = null;
             this.backgroundImage = null;
             this.lastWallSfxAt = 0;
@@ -235,6 +251,7 @@ import Phaser from 'phaser';
             this.level = 1;
             this.ballSpeed = BASE_BALL_SPEED;
             this.gameOver = false;
+            this.paused = false;
             this.particles = [];
             this.trail = [];
 
@@ -242,7 +259,7 @@ import Phaser from 'phaser';
             this.resetBall();
             this.buildBricks();
             this.updateHUD();
-            this.showOverlay('Press SPACE or tap to start', '');
+            this.showOverlay(START_TEXT, '');
             overlayBtn.style.display = 'none';
         }
 
@@ -253,7 +270,7 @@ import Phaser from 'phaser';
             this.buildBricks();
             this.resetBall();
             this.updateHUD();
-            this.showOverlay('Level ' + this.level, 'Press SPACE or tap to launch');
+            this.showOverlay('Level ' + this.level, LAUNCH_TEXT);
             overlayBtn.style.display = 'none';
             playSound('level-up');
         }
@@ -277,24 +294,39 @@ import Phaser from 'phaser';
         }
 
         launchBall() {
+            if (this.paused) {
+                this.resume();
+                return;
+            }
             if (this.gameOver || this.launched) return;
 
             this.launched = true;
             this.hideOverlay();
 
-            const displayW = stageEl.getBoundingClientRect().width;
-            const scale = displayW > 0 ? displayW / W : 1;
-            const normScale = TOUCH_DEVICE ? Math.max(scale, 0.9) : Math.max(scale, 0.3);
-            const scaled = this.ballSpeed / normScale;
-            const minSpeed = TOUCH_DEVICE ? this.ballSpeed * 0.92 : this.ballSpeed;
-            const maxSpeed = TOUCH_DEVICE ? this.ballSpeed * 1.18 : this.ballSpeed * 3;
-            const effectiveSpeed = clamp(scaled, minSpeed, maxSpeed);
-
             const angle = -Math.PI / 2 + (Math.random() - 0.5) * 0.6;
-            this.ball.dx = Math.cos(angle) * effectiveSpeed;
-            this.ball.dy = Math.sin(angle) * effectiveSpeed;
+            this.ball.dx = Math.cos(angle) * this.ballSpeed;
+            this.ball.dy = Math.sin(angle) * this.ballSpeed;
 
             playSound('launch');
+        }
+
+        pause() {
+            if (this.paused || this.gameOver || !this.launched) return;
+            this.paused = true;
+            clearKeys();
+            this.showOverlay('Paused', RESUME_TEXT);
+            overlayBtn.style.display = 'none';
+        }
+
+        resume() {
+            if (!this.paused) return;
+            this.paused = false;
+            this.hideOverlay();
+        }
+
+        togglePause() {
+            if (this.paused) this.resume();
+            else this.pause();
         }
 
         playWallSfx() {
@@ -327,18 +359,22 @@ import Phaser from 'phaser';
             }
         }
 
-        updateParticles() {
+        updateParticles(dt) {
             for (let i = this.particles.length - 1; i >= 0; i--) {
                 const p = this.particles[i];
-                p.x += p.dx;
-                p.y += p.dy;
-                p.life -= p.decay * (SIMPLE_RENDER ? 1.35 : 1);
+                p.x += p.dx * dt;
+                p.y += p.dy * dt;
+                p.life -= p.decay * (SIMPLE_RENDER ? 1.35 : 1) * dt;
                 if (p.life <= 0) this.particles.splice(i, 1);
             }
         }
 
-        updateTrail() {
+        updateTrail(dt) {
             if (!this.launched) return;
+            // Sample once per 60 Hz frame so the trail looks the same at any refresh rate.
+            this.trailClock += dt;
+            if (this.trailClock < 1) return;
+            this.trailClock %= 1;
             this.trail.push({ x: this.ball.x, y: this.ball.y });
             if (this.trail.length > MAX_TRAIL) this.trail.shift();
         }
@@ -351,16 +387,16 @@ import Phaser from 'phaser';
             return (distX * distX + distY * distY) < (this.ball.r * this.ball.r);
         }
 
-        movePaddle() {
+        movePaddle(dt = 1) {
             if (pointerX !== null) {
                 const targetX = pointerX - this.paddle.w / 2;
                 this.paddle.x = clamp(targetX, 0, W - this.paddle.w);
             } else {
                 if (keys.ArrowLeft || keys.a || keys.A) {
-                    this.paddle.x -= PADDLE_SPEED;
+                    this.paddle.x -= PADDLE_SPEED * dt;
                 }
                 if (keys.ArrowRight || keys.d || keys.D) {
-                    this.paddle.x += PADDLE_SPEED;
+                    this.paddle.x += PADDLE_SPEED * dt;
                 }
                 this.paddle.x = clamp(this.paddle.x, 0, W - this.paddle.w);
             }
@@ -377,7 +413,7 @@ import Phaser from 'phaser';
                 playSound('game-over');
             } else {
                 this.resetBall();
-                this.showOverlay('Ball lost!', 'Press SPACE or tap to launch');
+                this.showOverlay('Ball lost!', LAUNCH_TEXT);
                 overlayBtn.style.display = 'none';
                 playSound('life-lost');
             }
@@ -397,85 +433,119 @@ import Phaser from 'phaser';
             playSound('paddle');
         }
 
-        handleBrickCollisions() {
+        // prevX/prevY is where the ball was before this substep. That spot
+        // overlapped no live brick, so on a hit the ball goes back there (no
+        // sinking into the row and bouncing twice) and it tells us which face
+        // of the brick was hit.
+        handleBrickCollisions(prevX, prevY) {
+            const ball = this.ball;
+            let hit = false;
+            let flipX = false;
+            let flipY = false;
+
             for (const brick of this.bricks) {
                 if (!brick.alive) continue;
                 if (!this.ballRect(brick.x, brick.y, brick.w, brick.h)) continue;
 
                 brick.alive = false;
+                hit = true;
                 this.bricksRemaining--;
                 this.score += brick.score;
-                this.updateHUD();
                 this.spawnParticles(brick.x + brick.w / 2, brick.y + brick.h / 2, brick.color);
-                playSound('brick');
 
-                const bcx = brick.x + brick.w / 2;
-                const bcy = brick.y + brick.h / 2;
-                const dx = this.ball.x - bcx;
-                const dy = this.ball.y - bcy;
+                const outsideX = prevX < brick.x || prevX > brick.x + brick.w;
+                const outsideY = prevY < brick.y || prevY > brick.y + brick.h;
 
-                if (Math.abs(dx / brick.w) > Math.abs(dy / brick.h)) {
-                    this.ball.dx = -this.ball.dx;
+                if (outsideY && !outsideX) {
+                    flipY = true;
+                } else if (outsideX && !outsideY) {
+                    flipX = true;
                 } else {
-                    this.ball.dy = -this.ball.dy;
+                    // Corner: the face that was crossed last is the one hit.
+                    const gapX = ball.dx > 0 ? brick.x - prevX : prevX - (brick.x + brick.w);
+                    const gapY = ball.dy > 0 ? brick.y - prevY : prevY - (brick.y + brick.h);
+                    const tx = ball.dx !== 0 ? gapX / Math.abs(ball.dx) : -Infinity;
+                    const ty = ball.dy !== 0 ? gapY / Math.abs(ball.dy) : -Infinity;
+                    if (tx > ty) flipX = true;
+                    else flipY = true;
                 }
-
-                if (this.bricksRemaining <= 0) {
-                    this.nextLevel();
-                    return true;
-                }
-
-                return false;
             }
 
+            if (!hit) return false;
+
+            ball.x = prevX;
+            ball.y = prevY;
+            if (flipX) ball.dx = -ball.dx;
+            if (flipY) ball.dy = -ball.dy;
+
+            this.updateHUD();
+            playSound('brick');
+
+            if (this.bricksRemaining <= 0) {
+                this.nextLevel();
+                return true;
+            }
             return false;
         }
 
-        updateGameState() {
-            if (this.gameOver) return;
+        // Moves the ball by `f` 60 Hz frames. Returns true if the round ended
+        // (level cleared or ball lost).
+        stepBall(f) {
+            const ball = this.ball;
+            const prevX = ball.x;
+            const prevY = ball.y;
 
-            if (!this.launched) {
-                this.ball.x = this.paddle.x + this.paddle.w / 2;
-                this.ball.y = this.paddle.y - this.ball.r;
-                this.movePaddle();
-                return;
-            }
+            ball.x += ball.dx * f;
+            ball.y += ball.dy * f;
 
-            this.movePaddle();
-
-            this.ball.x += this.ball.dx;
-            this.ball.y += this.ball.dy;
-
-            this.updateTrail();
-
-            if (this.ball.x - this.ball.r <= 0) {
-                this.ball.x = this.ball.r;
-                this.ball.dx = Math.abs(this.ball.dx);
+            if (ball.x - ball.r <= 0) {
+                ball.x = ball.r;
+                ball.dx = Math.abs(ball.dx);
                 this.playWallSfx();
             }
-            if (this.ball.x + this.ball.r >= W) {
-                this.ball.x = W - this.ball.r;
-                this.ball.dx = -Math.abs(this.ball.dx);
+            if (ball.x + ball.r >= W) {
+                ball.x = W - ball.r;
+                ball.dx = -Math.abs(ball.dx);
                 this.playWallSfx();
             }
-            if (this.ball.y - this.ball.r <= 0) {
-                this.ball.y = this.ball.r;
-                this.ball.dy = Math.abs(this.ball.dy);
+            if (ball.y - ball.r <= 0) {
+                ball.y = ball.r;
+                ball.dy = Math.abs(ball.dy);
                 this.playWallSfx();
             }
 
             this.handlePaddleCollision();
 
-            const advanced = this.handleBrickCollisions();
-            if (advanced) {
+            if (this.handleBrickCollisions(prevX, prevY)) return true;
+
+            if (ball.y - ball.r > H) {
+                this.loseLife();
+                return true;
+            }
+            return false;
+        }
+
+        // dt = time since the last frame, in 60 Hz frames (0.5 on a 120 Hz screen).
+        updateGameState(dt) {
+            this.updateParticles(dt);
+            if (this.gameOver || this.paused) return;
+
+            this.movePaddle(dt);
+
+            if (!this.launched) {
+                this.ball.x = this.paddle.x + this.paddle.w / 2;
+                this.ball.y = this.paddle.y - this.ball.r;
                 return;
             }
 
-            if (this.ball.y - this.ball.r > H) {
-                this.loseLife();
+            const speed = Math.hypot(this.ball.dx, this.ball.dy);
+            const steps = Math.max(1, Math.ceil((speed * dt) / MAX_SUBSTEP));
+            const f = dt / steps;
+            for (let i = 0; i < steps; i++) {
+                if (this.stepBall(f)) return;
             }
 
-            this.updateParticles();
+            this.updateTrail(dt);
         }
 
         drawBricks(g) {
@@ -632,8 +702,9 @@ import Phaser from 'phaser';
             this.drawParticles(g);
         }
 
-        update() {
-            this.updateGameState();
+        update(time, delta) {
+            const dt = clamp(delta || FRAME_MS, 0, MAX_FRAME_MS) / FRAME_MS;
+            this.updateGameState(dt);
             this.draw();
         }
     }
@@ -651,6 +722,11 @@ import Phaser from 'phaser';
         },
         scene: [BreakoutScene]
     });
+
+    function clearKeys() {
+        for (const k of Object.keys(keys)) keys[k] = false;
+        document.querySelectorAll('.touch-btn.pressed').forEach((b) => b.classList.remove('pressed'));
+    }
 
     function withScene(fn) {
         if (!activeScene) return;
@@ -688,7 +764,20 @@ import Phaser from 'phaser';
         if (e.key === ' ' || e.code === 'Space' || e.key === 'Spacebar') {
             e.preventDefault();
             withScene((scene) => scene.launchBall());
+        } else if ((e.key === 'p' || e.key === 'P' || e.key === 'Escape') && !e.repeat) {
+            e.preventDefault();
+            withScene((scene) => scene.togglePause());
         }
+    });
+
+    // Pause when the tab or app is hidden, or the window loses focus, so a ball
+    // in play isn't lost while you're away.
+    document.addEventListener('visibilitychange', function () {
+        if (document.hidden) withScene((scene) => scene.pause());
+    });
+    window.addEventListener('blur', function () {
+        clearKeys();
+        withScene((scene) => scene.pause());
     });
 
     document.addEventListener('keyup', function (e) {

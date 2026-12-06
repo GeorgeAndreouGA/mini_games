@@ -11,6 +11,7 @@ import { gridClues, lineClue, sameClue, generatePuzzle } from './pixel-solver.mj
 
     const LONG_PRESS_MS = 380;
     const SLOT_K = 0.68; // clue slot size, in cells
+    const LANDSCAPE_MQ = window.matchMedia('(orientation: landscape) and (max-height: 500px)');
 
     const COLORS = {
         bg: 0xffffff,
@@ -41,6 +42,8 @@ import { gridClues, lineClue, sameClue, generatePuzzle } from './pixel-solver.mj
     const mistakesEl = document.getElementById('mistakes');
     const bestEl = document.getElementById('best');
     const listEl = document.getElementById('puzzle-list');
+    const pickerEl = document.getElementById('picker');
+    const pickerToggle = document.getElementById('picker-toggle');
     const sizeTabs = Array.prototype.slice.call(document.querySelectorAll('.size-tab'));
     const modeFillBtn = document.getElementById('mode-fill');
     const modeMarkBtn = document.getElementById('mode-mark');
@@ -391,13 +394,29 @@ import { gridClues, lineClue, sameClue, generatePuzzle } from './pixel-solver.mj
             const colSlots = Math.max(1, ...this.puzzle.colClues.map((c) => c.length));
             const vw = window.innerWidth;
             const vh = window.innerHeight;
-            const mobile = vw <= 600;
-            const availW = mobile ? Math.max(260, vw - 28) : Math.min(860, vw - 64);
-            const availH = mobile ? Infinity : Math.max(300, vh - 400);
+            // Short landscape screens (phones on their side): the board sits
+            // on the left and is sized by height; see the last CSS block.
+            const landscape = LANDSCAPE_MQ.matches;
+            const mobile = vw <= 600 || landscape;
+            let availW;
+            let availH;
+            if (landscape) {
+                // Right column: at least 280px or 40% of the width.
+                const side = Math.max(280, Math.round(vw * 0.4));
+                availW = Math.max(160, vw - side - 24 - 14 - 8);
+                availH = Math.max(160, vh - 16 - 8);
+            } else if (vw <= 600) {
+                // Phones: body side padding (2 x 4px) + board border (2 x 4px) + 2px slack.
+                availW = Math.max(260, vw - 18);
+                availH = Infinity;
+            } else {
+                availW = Math.min(860, vw - 64);
+                availH = Math.max(300, vh - 400);
+            }
             const unitsW = n + rowSlots * SLOT_K + 0.5;
             const unitsH = n + colSlots * SLOT_K + 0.5;
             const maxCell = n <= 5 ? 64 : n <= 10 ? 48 : 40;
-            const cell = Phaser.Math.Clamp(Math.floor(Math.min(availW / unitsW, availH / unitsH)), 16, maxCell);
+            const cell = Phaser.Math.Clamp(Math.floor(Math.min(availW / unitsW, availH / unitsH)), landscape ? 12 : 16, maxCell);
             const slot = cell * SLOT_K;
             const gridX = Math.round(rowSlots * slot + cell * 0.4);
             const gridY = Math.round(colSlots * slot + cell * 0.4);
@@ -409,7 +428,7 @@ import { gridClues, lineClue, sameClue, generatePuzzle } from './pixel-solver.mj
                 gridY,
                 width: gridX + n * cell + 3,
                 height: gridY + n * cell + 3,
-                fontSize: Math.max(10, Math.round(cell * 0.5))
+                fontSize: mobile ? Math.max(11, Math.round(cell * 0.56)) : Math.max(10, Math.round(cell * 0.5))
             };
         }
 
@@ -1011,6 +1030,12 @@ import { gridClues, lineClue, sameClue, generatePuzzle } from './pixel-solver.mj
     let selectedSize = 5;
     let pickerTimer = null;
 
+    function setPickerOpen(open) {
+        const was = pickerEl.classList.contains('open');
+        pickerEl.classList.toggle('open', open);
+        pickerToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
     function renderPickerSoon() {
         clearTimeout(pickerTimer);
         pickerTimer = setTimeout(renderPicker, 150);
@@ -1054,6 +1079,7 @@ import { gridClues, lineClue, sameClue, generatePuzzle } from './pixel-solver.mj
             const sub = inProgress ? 'in progress' : solved ? `✓ ${fmtTime(saved.best)}` : 'new';
             listEl.appendChild(chip(label, sub, classes, () => {
                 if (scene && currentId !== q.id) scene.loadPuzzle(bundledModel(q));
+                setPickerOpen(false);
             }));
         });
 
@@ -1069,15 +1095,38 @@ import { gridClues, lineClue, sameClue, generatePuzzle } from './pixel-solver.mj
             } else {
                 scene.loadPuzzle(modelById(rid));
             }
+            setPickerOpen(false);
         }));
+    }
+
+    // Picking a size loads a puzzle of that size straight away: the one
+    // already in progress, else the first unsolved one, else a random one.
+    function firstPuzzleOfSize(size) {
+        const list = PUZZLES.filter((q) => q.size === size);
+        const started = list.find((q) => progress[q.id] && progress[q.id].g && !progress[q.id].solved && progress[q.id].best == null);
+        if (started) return bundledModel(started);
+        const fresh = list.find((q) => !(progress[q.id] && progress[q.id].best != null));
+        if (fresh) return bundledModel(fresh);
+        return modelById(`rand${size}`);
     }
 
     sizeTabs.forEach((t) => {
         t.addEventListener('click', () => {
-            selectedSize = parseInt(t.dataset.size, 10);
+            const size = parseInt(t.dataset.size, 10);
+            selectedSize = size;
             play('click');
+            const scene = activeScene;
+            if (scene && scene.puzzle && scene.puzzle.size !== size) {
+                scene.loadPuzzle(firstPuzzleOfSize(size));
+            }
             renderPicker();
         });
+    });
+
+    // On phones the puzzle list folds away so the board gets the room.
+    pickerToggle.addEventListener('click', () => {
+        play('click');
+        setPickerOpen(!pickerEl.classList.contains('open'));
     });
 
     function syncCheckBtn() {

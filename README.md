@@ -39,6 +39,7 @@ A self-hosted collection of browser-based mini games, containerised with Docker 
 | **Sudoku** | Fill the 9×9 grid: generated puzzles in three difficulties, with notes, hints and undo |
 | **Pixel Logic** | Use row and column number clues to paint a hidden pixel picture (nonograms, 5×5 to 15×15) |
 | **Jet Courier** | Hold to fire a jetpack and fly a courier across the city, dodging storm rods, drones and rockets |
+| **Shamble Town** | Top-down zombie wave shooter: twin-stick aim, pick upgrades and new goo weapons between waves |
 
 ---
 
@@ -54,7 +55,7 @@ A self-hosted collection of browser-based mini games, containerised with Docker 
 | Web server | Nginx Alpine (per-container + reverse proxy) |
 | Fonts | Google Fonts (Bangers, Inter) — loaded at hub level only |
 
-Games that use Phaser (Snake, 2048, Breakout, Tetris, Minesweeper, Memory Cards, Debris Drift, Sky Stacker, Orbit Hop, Dots & Boxes, Flow Works, Solitaire, Sudoku, Pixel Logic) go through a Node 20 build stage: `npm ci` → `esbuild` bundle → static `dist/` artefact copied into a clean Nginx image. Tic-Tac-Toe ships as plain static files with no build step.
+Games that use Phaser (Snake, 2048, Breakout, Tetris, Minesweeper, Memory Cards, Debris Drift, Sky Stacker, Orbit Hop, Dots & Boxes, Flow Works, Solitaire, Sudoku, Pixel Logic, Shamble Town) go through a Node 20 build stage: `npm ci` → `esbuild` bundle → static `dist/` artefact copied into a clean Nginx image. Tic-Tac-Toe ships as plain static files with no build step.
 
 ---
 
@@ -82,7 +83,7 @@ Host Nginx  (TLS termination, HSTS, port 443)
 │        tetris  debris-drift  sky-stacker  │    │
 │        orbit-hop  sudoku  pixel-logic      │    │
 │        dots-boxes  flow-works  solitaire   │    │
-│        jet-courier                         │    │
+│        jet-courier  shamble-town           │    │
 │    └───────────────────────────────────────┘    │
 └─────────────────────────────────────────────────┘
 ```
@@ -183,6 +184,7 @@ mini_games-main/
     ├── dots-boxes/              # Same pattern: Phaser + esbuild (+ dots-logic.js, CPU AI)
     ├── pixel-logic/             # Same pattern: Phaser + esbuild (+ puzzle check at build)
     ├── jet-courier/             # Same pattern: Phaser + esbuild
+    ├── shamble-town/            # Same pattern: Phaser + esbuild
     └── tic-tac-toe/             # Plain static files, no build step
 ```
 

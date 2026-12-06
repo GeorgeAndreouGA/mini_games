@@ -4,7 +4,8 @@ import Phaser from "phaser";
   "use strict";
 
   const coarsePointer = window.matchMedia("(hover: none), (pointer: coarse)").matches;
-  const narrowViewport = window.matchMedia("(max-width: 760px)").matches;
+  // Short landscape phones (e.g. 844x390) count as narrow too, so they get the phone grid
+  const narrowViewport = window.matchMedia("(max-width: 760px), (orientation: landscape) and (max-height: 500px)").matches;
   const portraitViewport = window.innerHeight >= window.innerWidth;
   const hasTouchInput = ("ontouchstart" in window) || navigator.maxTouchPoints > 0 || coarsePointer;
 
@@ -285,7 +286,10 @@ import Phaser from "phaser";
 
   /* ── State ───────────────────────────────────────────────── */
   let cellSize;
-  let snake, direction, nextDirection, food;
+  let snake, direction, food;
+  // Up to 2 buffered turns so quick double-taps (e.g. a fast U-turn) aren't lost between ticks
+  const MAX_QUEUED_TURNS = 2;
+  let dirQueue = [];
   let bombs, foodEatenSinceBomb;
   let score, bestScore = 0;
   let gameState;   // "idle"|"countdown"|"running"|"paused"|"over"|"dying"
@@ -323,6 +327,9 @@ import Phaser from "phaser";
 
   // Countdown (3e)
   let countdownStartTime = 0;
+
+  // When the game was paused, so timed effects can be shifted on resume
+  let pausedAt = 0;
 
   /* ── Background checker pattern cache (1c) ───────────────── */
   let bgPattern     = null;
@@ -677,7 +684,7 @@ import Phaser from "phaser";
       { x: mid - 2, y: midY, px: mid - 2, py: midY },
     ];
     direction     = DIR.RIGHT;
-    nextDirection = DIR.RIGHT;
+    dirQueue      = [];
     score         = 0;
     scoreEl.textContent = 0;
     bombs              = [];
@@ -713,7 +720,7 @@ import Phaser from "phaser";
   function tick() {
     lastTickTime = performance.now();
     tickDuration = currentInterval();
-    direction    = nextDirection;
+    if (dirQueue.length) direction = dirQueue.shift();
 
     const prevPos = snake.map(s => ({ x: s.x, y: s.y }));
 
@@ -1274,6 +1281,8 @@ import Phaser from "phaser";
         lastTickTime = performance.now();
         tickDuration = currentInterval();
         scheduleNextTick();
+        // Tab was hidden during the countdown: start paused instead of running unseen
+        if (document.hidden) togglePause();
       }
     }, COUNTDOWN_STEP_MS * 4);
   }
@@ -1322,10 +1331,17 @@ import Phaser from "phaser";
       audio.pauseBlip();
       audio.stopMusic();
       for (const seg of snake) { seg.px = seg.x; seg.py = seg.y; }
+      pausedAt  = performance.now();
       gameState = "paused";
       overlayPaused.classList.remove("hidden");
     } else if (gameState === "paused") {
       overlayPaused.classList.add("hidden");
+      // Time spent paused shouldn't eat into combo, power-up or slow-mo/ghost timers
+      const pausedFor = performance.now() - pausedAt;
+      if (lastFoodTime > 0) lastFoodTime += pausedFor;
+      if (powerup) powerup.spawnedAt += pausedFor;
+      slowMoEnd += pausedFor;
+      ghostEnd  += pausedFor;
       gameState    = "running";
       lastTickTime = performance.now();
       tickDuration = currentInterval();
@@ -1363,10 +1379,12 @@ import Phaser from "phaser";
 
   /* ── Input: direction ────────────────────────────────────── */
   function setDirection(dir) {
-    if (dir.x + direction.x === 0 && dir.y + direction.y === 0) return;
-    if (dir.x === nextDirection.x && dir.y === nextDirection.y) return;
+    if (dirQueue.length >= MAX_QUEUED_TURNS) return;
+    const last = dirQueue.length ? dirQueue[dirQueue.length - 1] : direction;
+    if (dir.x + last.x === 0 && dir.y + last.y === 0) return;
+    if (dir.x === last.x && dir.y === last.y) return;
     audio.turn();
-    nextDirection = dir;
+    dirQueue.push(dir);
   }
 
   /* ── Keyboard input ──────────────────────────────────────── */
@@ -1554,8 +1572,41 @@ import Phaser from "phaser";
   bindDirBtn("btn-left",  DIR.LEFT);
   bindDirBtn("btn-right", DIR.RIGHT);
 
-  /* ── Resize handling ─────────────────────────────────────── */
-  window.addEventListener("resize", resizeCanvas);
+  /* ── Auto-pause when the tab/app is hidden or loses focus ── */
+  function autoPause() {
+    if (gameState === "running") togglePause();
+  }
+  document.addEventListener("visibilitychange", () => { if (document.hidden) autoPause(); });
+  window.addEventListener("blur", autoPause);
+  window.addEventListener("pagehide", autoPause);
+
+  /* ── Fit the board so header, board and D-pad share one screen ── */
+  const containerEl = document.querySelector(".game-container");
+  const wrapperEl   = document.querySelector(".canvas-wrapper");
+  const touchCtlEl  = document.getElementById("touch-controls");
+  function fitBoard() {
+    if (!containerEl || !wrapperEl) return;
+    const root = document.documentElement;
+    // Everything stacked above/below the board that must stay on screen:
+    // header, combo bar and (on touch) the D-pad. Measure it as the height
+    // of that stack minus the board itself, so wrapping headers are handled.
+    const showsPad = touchCtlEl && getComputedStyle(touchCtlEl).display !== "none";
+    const lastEl   = showsPad ? touchCtlEl : wrapperEl;
+    const top      = containerEl.getBoundingClientRect().top + window.scrollY;
+    const bottom   = lastEl.getBoundingClientRect().bottom + window.scrollY;
+    const chrome   = (bottom - top) - wrapperEl.getBoundingClientRect().height;
+    const padBottom = parseFloat(getComputedStyle(document.body).paddingBottom) || 0;
+    const shadow    = 6; // drop shadow under the last panel
+    const avail     = Math.max(120, window.innerHeight - top - chrome - padBottom - shadow);
+    root.style.setProperty("--board-avail-h", avail + "px");
+  }
+  function onResize() {
+    fitBoard();
+    resizeCanvas();
+  }
+  window.addEventListener("resize", onResize);
+  window.addEventListener("orientationchange", () => setTimeout(onResize, 150));
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitBoard);
 
   /* ── Touch detection ─────────────────────────────────────── */
   if (hasTouchInput) {
@@ -1564,6 +1615,7 @@ import Phaser from "phaser";
 
   function bootSnakeRuntime() {
     document.documentElement.style.setProperty('--grid-aspect', (COLS / ROWS).toString());
+    fitBoard();
     gameState = "idle";
     loadBestScore();
     initGame();

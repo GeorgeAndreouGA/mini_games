@@ -10,6 +10,10 @@
   --panel-shadow: 6px 6px 0 var(--ink);
   --card-radius: 0.375rem;
   --spring-bouncy: cubic-bezier(.5, 1.8, .5, 1);
+  /* Height used by everything except the board (title, selectors, status,
+     scoreboard, New Game). Tuned per layout below. */
+  --board-overhead: 420px;
+  --board-max: 560px;
 }
 
 /* ===== Reset & Base ===== */
@@ -210,7 +214,13 @@ body {
   margin-bottom: 1.5rem;
 }
 
+/* One square board everywhere: its side is the smaller of the free width and
+   the free height (viewport minus the UI above and below it). Cells are
+   square because the board is square and each cell has aspect-ratio 1. */
 .board {
+  width: min(100vw - 2.5rem, 100vh - var(--board-overhead), var(--board-max));
+  width: min(100vw - 2.5rem, 100dvh - var(--board-overhead), var(--board-max));
+  min-width: 180px;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   background: var(--newsprint);
@@ -235,7 +245,7 @@ body {
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
   min-width: 0;
-  min-height: 44px;
+  min-height: 0;
   aspect-ratio: 1;
   position: relative;
   touch-action: manipulation;
@@ -773,15 +783,30 @@ body {
 }
 
 /* ===== Responsive ===== */
+/* Desktop / tablet: tighter vertical rhythm so New Game stays on screen. */
+@media (min-width: 481px) {
+  :root { --board-overhead: 345px; --board-max: 600px; }
+  .container { padding: 0.5rem 1rem; }
+  .title { font-size: 2.2rem; margin-bottom: 0.2rem; }
+  .grid-selector { margin-bottom: 0.35rem; }
+  .mode-selector { margin-bottom: 0.5rem; }
+  .status { font-size: 1.2rem; margin-bottom: 0.75rem; }
+  .board-wrapper { margin-bottom: 0.9rem; }
+  .scoreboard { margin-bottom: 0.5rem; }
+  .how-to-play { margin-top: 0.75rem; max-width: 600px; }
+}
+
+/* Phones (portrait) */
 @media (max-width: 480px) {
-  /* Reduce top margin so back-link + title fit; back-link is absolute at top:0.8rem */
+  :root { --board-overhead: 362px; }
   .container {
     margin-top: 0;
-    padding: 3rem 0.75rem 0.75rem;  /* 3rem top leaves room for back-link */
+    padding: 2.9rem 0.75rem 0.75rem;  /* top leaves room for the back link */
+    justify-content: flex-start;
   }
 
   .title { font-size: 1.8rem; margin-bottom: 0.2rem; }
-  .status { font-size: 1rem; margin-bottom: 0.5rem; padding: 0.25rem 0.8rem; }
+  .status { font-size: 1rem; margin-bottom: 0.6rem; padding: 0.25rem 0.8rem; min-height: 0; }
 
   .grid-selector { margin-bottom: 0.3rem; gap: 0.35rem; }
   .grid-btn { padding: 0.35rem 0.65rem; font-size: 0.9rem; min-height: 40px; }
@@ -789,80 +814,51 @@ body {
   .mode-selector { margin-bottom: 0.4rem; gap: 0.35rem; }
   .mode-btn { padding: 0.35rem 0.65rem; font-size: 0.9rem; min-height: 40px; }
 
-  /* Board constrained by available height (overhead ~320px) or viewport width */
-  .board {
-    width: min(90vw, min(90vmin, calc(100dvh - 320px)));
-  }
-
-  .cell { min-height: 0; }
+  .board-wrapper { margin-bottom: 0.6rem; }
 
   .scoreboard { gap: 0.35rem; margin-bottom: 0.4rem; }
   .score-item { font-size: 0.95rem; padding: 0.2rem 0.6rem; }
 
   .new-game-btn { padding: 0.4rem 1.5rem; font-size: 1rem; }
   .back-link { top: 0.8rem; left: 1rem; font-size: 0.95rem; }
-  .how-to-play { max-width: 100%; margin-top: 0.4rem; }
+  .how-to-play { max-width: 100%; margin-top: 0.6rem; }
 
   .board { border-width: 3px; box-shadow: 4px 4px 0 var(--ink); }
   .cell { border-right-width: 3px; border-bottom-width: 3px; }
 }
 
-/* Landscape phones */
-@media (max-height: 500px) and (orientation: landscape) {
-  body {
-    /* Landscape: height is scarce. 280px = reduced overhead for compact layout */
-    --cell-size: min(
-      calc((100vh - 280px) / var(--grid-size, 3)),
-      calc(min(100vw - 80px, 1180px) / var(--grid-size, 3))
-    );
-  }
-  .container { padding: 0.5rem 1rem; }
-  .title { font-size: 1.8rem; margin-bottom: 0.25rem; }
-  .status { font-size: 1rem; margin-bottom: 0.7rem; }
-  .scoreboard { margin-bottom: 0.5rem; }
-  .mode-selector { margin-bottom: 0.4rem; }
-  .mode-btn { padding: 0.3rem 0.7rem; font-size: 0.85rem; }
-  .grid-btn { padding: 0.3rem 0.6rem; font-size: 0.85rem; }
-  .cell { width: auto; height: var(--cell-size); aspect-ratio: auto; min-height: 0; }
-}
-
-/* Desktop: fullscreen board */
-@media (min-width: 700px) {
-  body {
-    /* 340px = 16px padding + 38px title + 50px grid-selector + 52px mode-selector +
-               41px status + 44px scoreboard + 44px btn + 52px how-to-play + 3px buffer */
-    --cell-size: min(
-      calc((100vh - 340px) / var(--grid-size, 3)),
-      calc((min(100vw - 80px, 1180px)) / var(--grid-size, 3))
-    );
-  }
+/* Landscape phones: two columns. Controls on the left (under the back link),
+   the board on the right, sized by the screen height. */
+@media (orientation: landscape) and (max-height: 500px) {
+  :root { --board-overhead: 1.5rem; --board-max: 560px; }
+  body { min-height: 100vh; min-height: 100dvh; justify-content: center; }
   .container {
-    max-width: none;
-    padding: 0.5rem 1rem;
-    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-auto-flow: dense;
+    align-content: center;
+    align-items: center;
+    justify-items: center;
+    column-gap: 1.25rem;
+    row-gap: 0.35rem;
+    max-width: 1000px;
+    padding: 0.75rem 1rem 0.75rem 1rem;
   }
-  .title { font-size: 2.2rem; margin-bottom: 0.2rem; }
-  .grid-selector { margin-bottom: 0.35rem; }
-  .mode-selector { margin-bottom: 0.5rem; }
-  .status { font-size: 1.2rem; margin-bottom: 0.75rem; }
-  .scoreboard { margin-bottom: 0.5rem; }
-  .how-to-play { margin-top: 0.5rem; }
-  .board {
-    width: min(calc(100vw - 60px), 1200px);
-    height: auto;
-    max-width: none;
-    margin-left: auto;
-    margin-right: auto;
-  }
-  .cell {
-    width: auto;
-    height: var(--cell-size);
-    aspect-ratio: auto;
-  }
-  .scoreboard,
-  .how-to-play {
-    max-width: 700px;
-  }
+  .container > * { grid-column: 1; margin: 0; }
+  .board-wrapper { grid-column: 2; grid-row: 1 / span 7; margin: 0; }
+  .board { width: min(100vh - 1.5rem, 55vw, var(--board-max)); width: min(100dvh - 1.5rem, 55vw, var(--board-max)); min-width: 0; }
+  .title { font-size: 1.5rem; margin-top: 2.6rem; line-height: 1; }
+  .back-link { top: 0.6rem; left: 1rem; font-size: 0.95rem; }
+  .grid-btn, .mode-btn { padding: 0.25rem 0.6rem; font-size: 0.85rem; min-height: 36px; }
+  .grid-selector, .mode-selector { gap: 0.35rem; }
+  .status { font-size: 1rem; padding: 0.2rem 0.8rem; min-height: 0; }
+  .status::after { display: none; }
+  .scoreboard { gap: 0.35rem; }
+  .score-item { font-size: 0.9rem; padding: 0.15rem 0.5rem; }
+  .new-game-btn { padding: 0.35rem 1.5rem; font-size: 1rem; }
+  .how-to-play { display: none; }
+  .board { border-width: 3px; box-shadow: 4px 4px 0 var(--ink); }
+  .cell { border-right-width: 3px; border-bottom-width: 3px; }
 }
 
 /* ===== Reduced Motion ===== */

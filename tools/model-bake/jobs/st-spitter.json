@@ -1,0 +1,4 @@
+{"model":"hazmat-zombie","out":"games/shamble-town/assets/models/spitter","load":{"anim":"Zombie_Walk_Root"},
+ "bake":{"cell":104,"pitch":50,"targetY":0.5,"view":1.25,"lockRoot":true,"outline":1.5,"cols":16,"exposure":1.2,"rows":[
+  {"name":"walk","anim":"Zombie_Walk_Root","frames":8,"dirs":16},
+  {"name":"attack","anim":"Zombie_Skill","frames":5,"range":[0.15,0.6],"dirs":16}]}}

@@ -1,0 +1,7 @@
+{"model":"courier","out":"games/jet-courier/assets/models/courier","load":{"anim":"Run"},
+ "attach":[{"model":"jetpack","bone":"Dman_Spline_02SHJnt_02","size":0.6,"pos":[0.04,0.17,0],"basis":[[0,0,1],[1,0,0],[0,1,0]]}],
+ "bake":{"cell":128,"pitch":8,"targetY":0.5,"view":1.3,"lockRoot":"xyz","rootBone":"Dman_ROOTSHJnt_00","baseAnim":"Run","outline":1.5,"cols":8,"exposure":1.3,"rows":[
+  {"name":"run","anim":"Run","frames":8,"yaws":[1.25]},
+  {"name":"fly","anim":"Fly","frames":8,"yaws":[1.25]},
+  {"name":"fall","anim":"Fall","frames":4,"range":[0,0.5],"yaws":[1.25]},
+  {"name":"hit","anim":"Hit","frames":4,"range":[0,0.6],"yaws":[1.25]}]}}

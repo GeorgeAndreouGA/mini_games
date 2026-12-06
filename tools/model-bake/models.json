@@ -1,0 +1,12 @@
+{
+  "zombie": { "uid": "73ef58af341e46afba1da53366ed79cf", "name": "Zombie", "author": "pxltiger", "license": "CC Attribution" },
+  "psycho-zombie": { "uid": "ea137332350640ed9a27631804961ebf", "name": "Terror Engine - Psycho Zombie", "author": "Jazba", "license": "CC Attribution-NonCommercial" },
+  "hazmat-zombie": { "uid": "49b3b4307f6a4d2386fdb02354158d04", "name": "Zombie Hazmat", "author": "LxNazarov", "license": "CC Attribution" },
+  "fat-zombie": { "uid": "d21f6917d40944a7b92b56a94d474d1e", "name": "Fat Man Zombie", "author": "MakeCrow", "license": "CC Attribution" },
+  "tank": { "uid": "8c3b5b7c669e47aaa7adfa1d597b350f", "name": "Left 4 Dead Tank Rig", "author": "NO DONT EAT ME CASEOH (Ferris wheel)", "license": "CC Attribution (game rip)" },
+  "soldier": { "uid": "5ebade1ccbff4adb91ddd3a4d1fcd541", "name": "Futuristic soldier (lowpoly)", "author": "SlagPerch 3D", "license": "CC Attribution" },
+  "courier": { "uid": "02fbdce233f349408df7e42437b8ed30", "name": "VIASS Delivery man", "author": "VIASS", "license": "CC Attribution" },
+  "jetpack": { "uid": "0ec77abb9b4842d0a8876f31b35a6c6b", "name": "Jetpack UTRM 3.0", "author": "Eveston - Elite Big Speakerman - Hugo", "license": "CC Attribution" },
+  "drone": { "uid": "294e79652f494130ad2ab00a13fdbafd", "name": "Buster Drone", "author": "LaVADraGoN", "license": "CC Attribution" },
+  "missile": { "uid": "bfe1b0d32d3848ada6c598e8c94b55f9", "name": "Hi-Tech Missile", "author": "osmosikum", "license": "CC Attribution" }
+}

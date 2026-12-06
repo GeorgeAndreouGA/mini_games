@@ -1,0 +1,4 @@
+{"model":"tank","out":"games/shamble-town/assets/models/boss","load":{"anim":"hulk_tank_reference_skeleton|a_WalkN"},
+ "bake":{"cell":160,"pitch":50,"targetY":0.5,"view":1.6,"lockRoot":true,"outline":1.5,"cols":16,"exposure":1.6,"rows":[
+  {"name":"walk","anim":"hulk_tank_reference_skeleton|a_WalkN","frames":8,"dirs":16},
+  {"name":"attack","anim":"hulk_tank_reference_skeleton|a_HulkThrowN","frames":5,"range":[0.1,0.5],"dirs":16}]}}

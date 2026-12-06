@@ -1,0 +1,4 @@
+{"model":"zombie","out":"games/shamble-town/assets/models/shambler","load":{"anim":"Walk_InPlace"},
+ "bake":{"cell":104,"pitch":50,"targetY":0.5,"view":1.25,"lockRoot":true,"outline":1.5,"cols":16,"exposure":1.9,"rows":[
+  {"name":"walk","anim":"Walk_InPlace","frames":8,"dirs":16},
+  {"name":"attack","anim":"Attack","frames":5,"dirs":16}]}}

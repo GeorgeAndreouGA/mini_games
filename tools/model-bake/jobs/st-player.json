@@ -1,0 +1,4 @@
+{"model":"soldier","out":"games/shamble-town/assets/models/player","load":{"anim":"Rifle_stand"},
+ "bake":{"cell":112,"pitch":50,"targetY":0.5,"view":1.1,"lockRoot":true,"outline":1.5,"cols":16,"exposure":1.9,"rows":[
+  {"name":"idle","anim":"Rifle_stand","frames":2,"range":[0.1,0.3],"dirs":16},
+  {"name":"run","anim":"Rifle_run","frames":8,"dirs":16}]}}

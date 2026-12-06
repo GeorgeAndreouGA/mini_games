@@ -1,4 +1,10 @@
 import Phaser from 'phaser';
+import playerMeta from '../assets/models/player.json';
+import shamblerMeta from '../assets/models/shambler.json';
+import runnerMeta from '../assets/models/runner.json';
+import bruteMeta from '../assets/models/brute.json';
+import spitterMeta from '../assets/models/spitter.json';
+import bossMeta from '../assets/models/boss.json';
 
 (() => {
     'use strict';
@@ -47,6 +53,31 @@ import Phaser from 'phaser';
         pumpkin: { name: 'Pumpkin Lobber', emoji: '🎃', dmg: 2.5, cooldown: 820, speed: 6.5, pellets: 1, spread: 0.04, life: 900, r: 8, color: 0xfb923c, sound: 'lob', blast: 70 }
     };
     const WEAPON_ORDER = ['pea', 'scatter', 'gatling', 'pumpkin'];
+
+    // ── 3D models ──
+    // Each character is a rigged Sketchfab model pre-rendered (tools/model-bake) into a
+    // sprite atlas: 16 facing directions x animation frames, seen from a 50 degree camera.
+    // `height` is how tall the model stands on screen relative to its hit radius and
+    // `fps` is the walk cycle speed (frames per z.t unit, z.t grows ~4.8/s).
+    const MODELS = {
+        player: { meta: playerMeta, height: 4.6, fps: 1.2 },
+        shambler: { meta: shamblerMeta, height: 4.3, fps: 0.85 },
+        runner: { meta: runnerMeta, height: 5.2, fps: 1.5 },
+        brute: { meta: bruteMeta, height: 3.5, fps: 0.75 },
+        spitter: { meta: spitterMeta, height: 4.4, fps: 0.85 },
+        boss: { meta: bossMeta, height: 3.1, fps: 0.8 }
+    };
+    const DIRS = 16;
+    const ATTACK_MS = 520;
+
+    function dirIndex(ang) {
+        return ((Math.round(ang / TAU * DIRS) % DIRS) + DIRS) % DIRS;
+    }
+    function modelFrame(meta, anim, ang, f) {
+        const a = meta.anims[anim];
+        const frame = ((Math.floor(f) % a.frames) + a.frames) % a.frames;
+        return a.start + (a.dirs > 1 ? dirIndex(ang) : 0) * a.frames + frame;
+    }
 
     // ── Zombie types ──
     const ZOMBIES = {
@@ -116,6 +147,13 @@ import Phaser from 'phaser';
             this.bestWave = loadNum(BEST_WAVE_KEY);
         }
 
+        preload() {
+            for (const key of Object.keys(MODELS)) {
+                const c = MODELS[key].meta.cell;
+                this.load.spritesheet('m-' + key, 'assets/models/' + key + '.webp?v=1', { frameWidth: c, frameHeight: c });
+            }
+        }
+
         create() {
             activeScene = this;
             this.obstacles = [
@@ -125,8 +163,12 @@ import Phaser from 'phaser';
                 { x: W * 0.76, y: H * 0.74, r: 28, kind: 'tree' }
             ];
             this.createBackground();
-            this.graphics = this.add.graphics().setDepth(2);
+            this.graphics = this.add.graphics().setDepth(1.9);
+            // Shots, particles and touch sticks draw above the 3D characters.
+            this.fxGraphics = this.add.graphics().setDepth(2.5);
             this.topGraphics = this.add.graphics().setDepth(3);
+            this.zombieSprites = [];
+            this.playerSprite = this.add.sprite(0, 0, 'm-player', 0).setVisible(false);
             this.drawCanopies();
 
             this.banner = this.add.text(W / 2, H / 2 - 50, '', {
@@ -376,6 +418,7 @@ import Phaser from 'phaser';
                 chargeTimer: 3500,
                 charge: 0,
                 windup: 0,
+                atk: 0,
                 ang: 0
             });
         }
@@ -738,6 +781,7 @@ import Phaser from 'phaser';
             for (const z of zs) {
                 z.t += 0.08 * dt;
                 if (z.flash > 0) z.flash -= dtMs;
+                if (z.atk > 0) z.atk -= dtMs;
                 let tx = p.x - z.x;
                 let ty = p.y - z.y;
                 const d = Math.hypot(tx, ty) || 1;
@@ -754,6 +798,7 @@ import Phaser from 'phaser';
                     if (z.spitTimer <= 0 && d < 420 && z.x > 0 && z.x < W && z.y > 0 && z.y < H) {
                         z.spitTimer = rand(2000, 3000);
                         this.goo.push({ x: z.x, y: z.y, vx: tx * 3.6, vy: ty * 3.6, life: 2200 });
+                        z.atk = ATTACK_MS;
                         playSound('spit');
                     }
                 }
@@ -814,6 +859,7 @@ import Phaser from 'phaser';
                 const rr = z.r + PLAYER_R - 3;
                 if (dist2(z, p) < rr * rr) {
                     const def = ZOMBIES[z.type];
+                    if (!(z.atk > 0)) z.atk = ATTACK_MS;
                     this.hurtPlayer(def.dps * (HURT_INVULN / 1000) * (1 + this.wave * 0.02));
                     if (this.state !== 'playing') return;
                 }
@@ -1019,181 +1065,89 @@ import Phaser from 'phaser';
         }
 
         // ── Drawing ──
-        drawZombie(g, z, time) {
-            const def = ZOMBIES[z.type];
+        // Places a pre-rendered 3D model sprite with its feet just below (x, y).
+        placeModel(sprite, key, r, x, y, frame) {
+            const m = MODELS[key];
+            const scale = (r * m.height) / m.meta.unitPx;
+            sprite.setTexture('m-' + key, frame)
+                .setOrigin(0.5, m.meta.originY)
+                .setScale(scale)
+                .setPosition(x, y + r * 0.45)
+                .setDepth(2 + (y + 100) / 100000)
+                .setVisible(true);
+        }
+
+        drawZombie(g, fx, z, time, sprite) {
             const r = z.r;
-            const wob = noMotion() ? 0 : Math.sin(z.t * 2) * 0.12;
-            const ca = Math.cos(z.ang);
-            const sa = Math.sin(z.ang);
+            const m = MODELS[z.type];
             const flash = z.flash > 0;
-            const body = flash ? 0xffffff : def.body;
-            const shade = flash ? 0xe5e7eb : def.shade;
 
-            // Shadow
-            g.fillStyle(0x000000, 0.25);
-            g.fillEllipse(z.x + 3, z.y + r * 0.55, r * 2, r * 0.9);
+            // Ground shadow
+            g.fillStyle(0x000000, 0.28);
+            g.fillEllipse(z.x + 2, z.y + r * 0.45, r * 2.1, r * 0.9);
 
-            // Arms reaching toward the player
-            const armLen = r * 1.15;
-            for (const side of [-1, 1]) {
-                const sw = Math.sin(z.t * 2 + (side > 0 ? 0 : Math.PI)) * (noMotion() ? 0 : 0.18);
-                const baseA = z.ang + side * 0.95;
-                const bx = z.x + Math.cos(baseA) * r * 0.75;
-                const by = z.y + Math.sin(baseA) * r * 0.75;
-                const ea = z.ang + side * 0.25 + sw;
-                const ex = bx + Math.cos(ea) * armLen;
-                const ey = by + Math.sin(ea) * armLen;
-                g.lineStyle(Math.max(6, r * 0.5) + 3, INK, 1);
-                g.lineBetween(bx, by, ex, ey);
-                g.lineStyle(Math.max(6, r * 0.5) - 1, shade, 1);
-                g.lineBetween(bx, by, ex, ey);
-                g.fillStyle(body, 1);
-                g.fillCircle(ex, ey, Math.max(3.5, r * 0.26));
-                g.lineStyle(2, INK, 1);
-                g.strokeCircle(ex, ey, Math.max(3.5, r * 0.26));
+            const attacking = z.atk > 0 || (z.type === 'boss' && z.windup > 0);
+            let frame;
+            if (attacking) {
+                const a = m.meta.anims.attack;
+                const prog = z.type === 'boss' && z.windup > 0 ? 1 - z.windup / 650 : 1 - z.atk / ATTACK_MS;
+                frame = modelFrame(m.meta, 'attack', z.ang, Math.min(a.frames - 1, prog * a.frames));
+            } else {
+                const still = noMotion() ? 0 : z.t * m.fps * (z.charge > 0 ? 2.2 : 1);
+                frame = modelFrame(m.meta, 'walk', z.ang, still);
             }
-
-            // Body
-            const sx = 1 + wob * 0.4;
-            const sy = 1 - wob * 0.4;
-            g.fillStyle(body, 1);
-            g.fillEllipse(z.x, z.y, r * 2 * sx, r * 2 * sy);
-            g.lineStyle(3, INK, 1);
-            g.strokeEllipse(z.x, z.y, r * 2 * sx, r * 2 * sy);
-            if (!flash) {
-                g.fillStyle(0xffffff, 0.18);
-                g.fillCircle(z.x - r * 0.35, z.y - r * 0.4, r * 0.35);
-            }
-
-            // Type details
-            if (z.type === 'brute' || z.type === 'boss') {
-                // Stitches across the head
-                g.lineStyle(2, INK, 0.8);
-                const s0x = z.x - sa * r * 0.5 - ca * r * 0.45;
-                const s0y = z.y + ca * r * 0.5 - sa * r * 0.45;
-                const s1x = z.x + sa * r * 0.5 - ca * r * 0.45;
-                const s1y = z.y - ca * r * 0.5 - sa * r * 0.45;
-                g.lineBetween(s0x, s0y, s1x, s1y);
-                for (let i = 0; i <= 4; i++) {
-                    const t = i / 4;
-                    const mx = s0x + (s1x - s0x) * t;
-                    const my = s0y + (s1y - s0y) * t;
-                    g.lineBetween(mx - ca * 4, my - sa * 4, mx + ca * 4, my + sa * 4);
-                }
-            }
-            if (z.type === 'runner') {
-                // Little backwards cap
-                g.fillStyle(0xef4444, 1);
-                g.fillCircle(z.x - ca * r * 0.45, z.y - sa * r * 0.45, r * 0.55);
-                g.lineStyle(2, INK, 1);
-                g.strokeCircle(z.x - ca * r * 0.45, z.y - sa * r * 0.45, r * 0.55);
-            }
-            if (z.type === 'spitter') {
-                // Puffy cheeks
-                g.fillStyle(0xd8b4fe, 1);
-                g.fillCircle(z.x + ca * r * 0.45 - sa * r * 0.55, z.y + sa * r * 0.45 + ca * r * 0.55, r * 0.3);
-                g.fillCircle(z.x + ca * r * 0.45 + sa * r * 0.55, z.y + sa * r * 0.45 - ca * r * 0.55, r * 0.3);
-            }
-            if (z.type === 'boss') {
-                // Wonky paper crown
-                g.fillStyle(0xfacc15, 1);
-                g.lineStyle(3, INK, 1);
-                const cx = z.x - ca * r * 0.35;
-                const cy = z.y - sa * r * 0.35;
-                const pts = [];
-                for (let i = 0; i < 7; i++) {
-                    const a = z.ang + Math.PI / 2 + (i / 6) * Math.PI;
-                    const rr = i % 2 === 0 ? r * 0.55 : r * 0.32;
-                    pts.push({ x: cx + Math.cos(a) * rr, y: cy + Math.sin(a) * rr });
-                }
-                g.fillPoints(pts, true);
-                g.strokePoints(pts, true);
-            }
-
-            // Eyes looking at the player
-            const ex = z.x + ca * r * 0.42;
-            const ey = z.y + sa * r * 0.42;
-            const eo = r * 0.36;
-            const er = Math.max(3, r * 0.26);
-            for (const side of [-1, 1]) {
-                const x = ex - sa * eo * side;
-                const y = ey + ca * eo * side;
-                const big = side === 1 && z.type !== 'runner' ? 1.15 : 1;
-                g.fillStyle(0xffffff, 1);
-                g.fillCircle(x, y, er * big);
-                g.lineStyle(2, INK, 1);
-                g.strokeCircle(x, y, er * big);
-                g.fillStyle(INK, 1);
-                g.fillCircle(x + ca * er * 0.35, y + sa * er * 0.35, er * 0.45);
-            }
+            this.placeModel(sprite, z.type, r, z.x, z.y, frame);
+            if (flash) sprite.setTintFill(0xffffff);
+            else if (z.type === 'boss' && z.charge > 0) sprite.setTint(0xffb4b4);
+            else sprite.clearTint();
 
             if (z.type === 'boss' && z.windup > 0) {
-                g.lineStyle(4, 0xffe066, 0.5 + 0.5 * Math.sin(time * 0.04));
-                g.strokeCircle(z.x, z.y, r + 10);
+                fx.lineStyle(4, 0xffe066, 0.5 + 0.5 * Math.sin(time * 0.04));
+                fx.strokeEllipse(z.x, z.y + r * 0.45, r * 2.6, r * 1.3);
             }
 
             // Health bar for tough ones
             if ((z.type === 'brute' || z.type === 'boss') && z.hp < z.maxHp) {
                 const bw = r * 1.8;
-                g.fillStyle(INK, 0.8);
-                g.fillRect(z.x - bw / 2 - 1, z.y - r - 14, bw + 2, 7);
-                g.fillStyle(0xa3e635, 1);
-                g.fillRect(z.x - bw / 2, z.y - r - 13, bw * Math.max(0, z.hp / z.maxHp), 5);
+                const top = z.y + r * 0.45 - r * m.height * 0.62 - 10;
+                fx.fillStyle(INK, 0.8);
+                fx.fillRect(z.x - bw / 2 - 1, top, bw + 2, 7);
+                fx.fillStyle(0xa3e635, 1);
+                fx.fillRect(z.x - bw / 2, top + 1, bw * Math.max(0, z.hp / z.maxHp), 5);
             }
         }
 
-        drawPlayer(g, time) {
+        drawPlayer(g, fx, time) {
             const p = this.player;
-            if (p.invuln > 0 && Math.floor(time / 70) % 2 === 0) return;
+            const sprite = this.playerSprite;
+            if (p.invuln > 0 && Math.floor(time / 70) % 2 === 0) { sprite.setVisible(false); return; }
+            const r = PLAYER_R;
             const ca = Math.cos(p.aim);
             const sa = Math.sin(p.aim);
-            const r = PLAYER_R;
-            const kick = (p.recoil || 0) * 4;
 
-            g.fillStyle(0x000000, 0.28);
-            g.fillEllipse(p.x + 3, p.y + r * 0.6, r * 2.1, r * 0.9);
+            g.fillStyle(0x000000, 0.3);
+            g.fillEllipse(p.x + 2, p.y + r * 0.45, r * 2.1, r * 0.9);
 
-            // Feet shuffle
-            if (p.moving && !noMotion()) {
-                const s = Math.sin(p.step * 2) * 4;
-                g.fillStyle(0x374151, 1);
-                g.fillCircle(p.x - sa * 6 + ca * s, p.y + ca * 6 + sa * s, 4);
-                g.fillCircle(p.x + sa * 6 - ca * s, p.y - ca * 6 - sa * s, 4);
+            const m = MODELS.player;
+            const frame = p.moving && !noMotion()
+                ? modelFrame(m.meta, 'run', p.aim, p.step * 2 * m.fps * 1.6)
+                : modelFrame(m.meta, 'idle', p.aim, noMotion() ? 0 : time / 600);
+            const kick = (p.recoil || 0) * 3;
+            this.placeModel(sprite, 'player', r, p.x - ca * kick, p.y - sa * kick, frame);
+
+            // Muzzle glow in the current weapon colour
+            if (p.recoil > 0.2) {
+                const w = WEAPONS[this.weapon];
+                fx.fillStyle(w.color, 0.75 * p.recoil);
+                fx.fillCircle(p.x + ca * (r + 10), p.y + sa * (r + 10) - 10, 5 + p.recoil * 4);
             }
-
-            // Blaster
-            const w = WEAPONS[this.weapon];
-            const gx = p.x + ca * (r + 6 - kick);
-            const gy = p.y + sa * (r + 6 - kick);
-            g.lineStyle(11, INK, 1);
-            g.lineBetween(p.x + ca * 4, p.y + sa * 4, gx + ca * 6, gy + sa * 6);
-            g.lineStyle(7, w.color, 1);
-            g.lineBetween(p.x + ca * 4, p.y + sa * 4, gx + ca * 6, gy + sa * 6);
-
-            // Body (hoodie)
-            g.fillStyle(0x60a5fa, 1);
-            g.fillCircle(p.x, p.y, r);
-            g.lineStyle(3, INK, 1);
-            g.strokeCircle(p.x, p.y, r);
-            // Head
-            const hx = p.x + ca * 2;
-            const hy = p.y + sa * 2;
-            g.fillStyle(0xffd9a8, 1);
-            g.fillCircle(hx, hy, r * 0.62);
-            g.lineStyle(2, INK, 1);
-            g.strokeCircle(hx, hy, r * 0.62);
-            // Cap with brim toward the aim
-            g.fillStyle(0xf97316, 1);
-            g.fillCircle(hx - ca * 2, hy - sa * 2, r * 0.5);
-            g.fillStyle(0xea580c, 1);
-            g.fillCircle(hx + ca * r * 0.45, hy + sa * r * 0.45, r * 0.28);
 
             // Aim reticle (mouse users see the custom cursor instead)
             if (TOUCH_DEVICE || !mouse.inside) {
                 const rx = p.x + ca * 70;
                 const ry = p.y + sa * 70;
-                g.lineStyle(2, 0xffffff, 0.35);
-                g.strokeCircle(rx, ry, 7);
+                fx.lineStyle(2, 0xffffff, 0.35);
+                fx.strokeCircle(rx, ry, 7);
             }
         }
 
@@ -1245,6 +1199,8 @@ import Phaser from 'phaser';
         draw(time) {
             const g = this.graphics;
             g.clear();
+            const fx = this.fxGraphics;
+            fx.clear();
 
             this.drawPickups(g, time);
 
@@ -1258,11 +1214,21 @@ import Phaser from 'phaser';
                 }
             }
 
-            const sorted = this.zombies.slice().sort((a, b) => a.y - b.y);
-            for (const z of sorted) this.drawZombie(g, z, time);
+            const pool = this.zombieSprites;
+            for (let i = 0; i < this.zombies.length; i++) {
+                if (!pool[i]) pool[i] = this.add.sprite(0, 0, 'm-shambler', 0);
+                this.drawZombie(g, fx, this.zombies[i], time, pool[i]);
+            }
+            for (let i = this.zombies.length; i < pool.length; i++) pool[i].setVisible(false);
 
-            if (this.state !== 'over' && this.state !== 'dying') this.drawPlayer(g, time);
+            if (this.state !== 'over' && this.state !== 'dying') this.drawPlayer(g, fx, time);
+            else this.playerSprite.setVisible(false);
 
+            this.drawEffects(fx);
+        }
+
+        // Shots, goo, particles, ghosts, sticks and the player's health bar (above the models).
+        drawEffects(g) {
             // Player shots
             for (const b of this.bullets) {
                 if (b.blast) {
@@ -1312,7 +1278,6 @@ import Phaser from 'phaser';
                 g.fillCircle(x - 3.5 * s, y - 5 * s, 1.8 * s);
                 g.fillCircle(x + 3.5 * s, y - 5 * s, 1.8 * s);
             }
-
             this.drawStick(g, sticks.move, 0xffffff);
             this.drawStick(g, sticks.aim, 0xffe066);
 

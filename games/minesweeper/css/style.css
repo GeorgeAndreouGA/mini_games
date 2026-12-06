@@ -110,6 +110,12 @@ body::before {
     font-size: 1.2rem;
     font-weight: 800;
     font-variant-numeric: tabular-nums;
+    gap: 32px;
+}
+
+.mine-counter + .timer {
+    padding-left: 32px;
+    border-left: 3px solid rgba(17, 17, 17, 0.18);
 }
 
 .mine-counter {
@@ -123,7 +129,6 @@ body::before {
 .grid-wrapper {
     overflow: auto;
     max-width: 100%;
-    max-height: 75vh;
     border-radius: var(--card-radius);
     border: var(--panel-border);
     box-shadow: var(--panel-shadow);
@@ -239,6 +244,7 @@ body::before {
 }
 
 .overlay-message {
+    overflow-wrap: break-word;
     font-family: 'Bangers', 'Inter', cursive;
     font-size: 2rem;
     font-weight: 400;
@@ -309,10 +315,6 @@ body::before {
         max-width: 100%;
     }
 
-    .grid-wrapper {
-        max-height: calc(100dvh - 200px);
-    }
-
     .mobile-hint {
         display: block;
     }
@@ -365,11 +367,51 @@ body::before {
     }
     .grid-wrapper {
         max-width: calc(100vw - 40px);
-        max-height: calc(100vh - 230px);
     }
     .status-bar,
     .how-to-play {
         max-width: calc(100vw - 40px);
         width: auto;
     }
+}
+
+/* Phone landscape (and any short, wide window): board left, sized by height;
+   header, status and hint stacked on the right. Keep this block last.
+   js/game.js mirrors --side-w / --board-w when it sizes the cells. */
+@media (orientation: landscape) and (max-height: 500px) {
+    body {
+        --side-w: clamp(220px, 30vw, 300px);
+        /* 1.5 = 24 columns / 16 rows */
+        --board-w: min(calc((100dvh - 28px) * 1.5), calc(100vw - var(--side-w) - 38px));
+        min-height: 100dvh;
+        padding: 0;
+    }
+    .container {
+        display: grid;
+        grid-template-columns: var(--board-w) minmax(0, 1fr);
+        grid-template-rows: auto auto auto 1fr;
+        grid-template-areas:
+            "board back"
+            "board title"
+            "board hud"
+            "board controls";
+        column-gap: 14px;
+        row-gap: 8px;
+        align-items: start;
+        max-width: none;
+        min-height: 100dvh;
+        padding: 8px 12px;
+    }
+    .grid-wrapper { grid-area: board; align-self: center; justify-self: center; max-width: var(--board-w); }
+    .back-link { grid-area: back; position: static; justify-self: start; margin: 0; font-size: 0.9rem;
+                 padding: 0.2rem 0.6rem; border-width: 3px; box-shadow: 3px 3px 0 var(--ink); }
+    .title { grid-area: title; justify-self: center; font-size: 1.6rem; margin: 0; }
+    .status-bar { grid-area: hud; margin: 0; width: 100%; max-width: none; gap: 12px;
+                  padding: 8px 14px; font-size: 1.05rem; border-width: 3px; box-shadow: 3px 3px 0 var(--ink); }
+    .mine-counter + .timer { padding-left: 12px; }
+    .mobile-hint { grid-area: controls; align-self: end; margin: 0 0 6px; }
+    .how-to-play { display: none; }
+    .overlay-content { padding: 0.9rem 1.4rem; border-width: 3px; box-shadow: 4px 4px 0 var(--ink); }
+    .overlay-message { font-size: 1.4rem; margin-bottom: 4px; }
+    .overlay-time { margin-bottom: 10px; }
 }

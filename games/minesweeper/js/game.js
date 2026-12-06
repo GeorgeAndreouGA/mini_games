@@ -3,9 +3,13 @@ import Phaser from 'phaser';
 (() => {
     'use strict';
 
-    const COLS = 24;
-    const ROWS = 16;
+    // The board is 24×16 on wide screens and 16×24 (same cells, transposed)
+    // on portrait phones so cells stay large enough to tap.
+    const LONG_SIDE = 24;
+    const SHORT_SIDE = 16;
     const MINE_COUNT = 60;
+    const MIN_CELL = 14;
+    const MAX_CELL = 56;
     const TOUCH_HOLD_DELAY_MS = window.matchMedia('(max-width: 640px)').matches ? 260 : 300;
     const TOUCH_CANCEL_MOVE_PX = window.matchMedia('(max-width: 640px)').matches ? 11 : 13;
     const TOUCH_CANCEL_MOVE_SQ = TOUCH_CANCEL_MOVE_PX * TOUCH_CANCEL_MOVE_PX;
@@ -22,6 +26,16 @@ import Phaser from 'phaser';
     };
 
     const stageEl = document.getElementById('game-stage');
+    const wrapperEl = document.getElementById('grid-wrapper');
+    const containerEl = wrapperEl.parentElement;
+
+    const LANDSCAPE_MQ = window.matchMedia('(orientation: landscape) and (max-height: 500px)');
+
+    function wantPortraitBoard() {
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        return vh > vw && vw <= 700;
+    }
     const mineCounterEl = document.getElementById('mine-counter');
     const timerEl = document.getElementById('timer');
     const overlayEl = document.getElementById('overlay');
@@ -45,8 +59,10 @@ import Phaser from 'phaser';
             this.flagsPlaced = 0;
             this.seconds = 0;
             this.revealedCount = 0;
-            this.totalSafe = COLS * ROWS - MINE_COUNT;
+            this.totalSafe = LONG_SIDE * SHORT_SIDE - MINE_COUNT;
             this.cellSize = 32;
+            this.cols = LONG_SIDE;
+            this.rows = SHORT_SIDE;
         }
 
         create() {
@@ -67,27 +83,55 @@ import Phaser from 'phaser';
         }
 
         computeCellSize() {
-            const vw = window.innerWidth;
-            const vh = window.innerHeight;
-            const isMobile = vw <= 600;
-
-            if (isMobile) {
-                const usableWidth = Math.max(300, vw - 24);
-                const size = Math.floor(usableWidth / COLS);
-                return Math.max(24, size);
+            const border = wrapperEl.offsetWidth - wrapperEl.clientWidth || 8;
+            if (LANDSCAPE_MQ.matches) {
+                // Mirrors --side-w / --board-w in the CSS landscape block.
+                const vw = window.innerWidth;
+                const vh = window.innerHeight;
+                const sideW = Math.min(300, Math.max(220, vw * 0.3));
+                const boardW = Math.min((vh - 28) * 1.5, vw - sideW - 38) - border;
+                const boardH = vh - 28 - border;
+                const fit = Math.floor(Math.min(boardW / this.cols, boardH / this.rows));
+                return Phaser.Math.Clamp(fit, MIN_CELL, MAX_CELL);
             }
+            const availW = containerEl.clientWidth - border;
+            const top = wrapperEl.getBoundingClientRect().top + window.scrollY;
+            const availH = window.innerHeight - top - border - 14;
+            const size = Math.floor(Math.min(availW / this.cols, availH / this.rows));
+            return Phaser.Math.Clamp(size, MIN_CELL, MAX_CELL);
+        }
 
-            const usableWidth = Math.max(700, vw - 64);
-            const usableHeight = Math.max(420, vh - 240);
-            const size = Math.floor(Math.min(usableWidth / COLS, usableHeight / ROWS));
-            return Phaser.Math.Clamp(size, 26, 56);
+        applyOrientation() {
+            const portrait = wantPortraitBoard();
+            const cols = portrait ? SHORT_SIDE : LONG_SIDE;
+            const rows = portrait ? LONG_SIDE : SHORT_SIDE;
+            if (cols === this.cols && rows === this.rows) return;
+
+            // Transpose the board in place of the old one. Neighbours stay
+            // neighbours, so a game in progress carries on unchanged.
+            const old = this.board;
+            this.cols = cols;
+            this.rows = rows;
+            if (!old.length) return;
+            const next = [];
+            for (let r = 0; r < rows; r++) {
+                const row = [];
+                for (let c = 0; c < cols; c++) {
+                    const cell = old[c][r];
+                    cell.row = r;
+                    cell.col = c;
+                    row.push(cell);
+                }
+                next.push(row);
+            }
+            this.board = next;
         }
 
         initBoardData() {
             this.board = [];
-            for (let r = 0; r < ROWS; r++) {
+            for (let r = 0; r < this.rows; r++) {
                 const row = [];
-                for (let c = 0; c < COLS; c++) {
+                for (let c = 0; c < this.cols; c++) {
                     row.push({
                         row: r,
                         col: c,
@@ -106,8 +150,8 @@ import Phaser from 'phaser';
 
         buildBoardVisual() {
             this.cellSize = this.computeCellSize();
-            const width = COLS * this.cellSize;
-            const height = ROWS * this.cellSize;
+            const width = this.cols * this.cellSize;
+            const height = this.rows * this.cellSize;
 
             if (this.scale.width !== width || this.scale.height !== height) {
                 this.scale.resize(width, height);
@@ -120,8 +164,8 @@ import Phaser from 'phaser';
             this.boardLayer = this.add.container(0, 0);
             const stroke = Math.max(2, Math.floor(this.cellSize * 0.08));
 
-            for (let r = 0; r < ROWS; r++) {
-                for (let c = 0; c < COLS; c++) {
+            for (let r = 0; r < this.rows; r++) {
+                for (let c = 0; c < this.cols; c++) {
                     const cell = this.board[r][c];
                     const x = c * this.cellSize;
                     const y = r * this.cellSize;
@@ -151,13 +195,14 @@ import Phaser from 'phaser';
 
         relayout() {
             this.cancelTouchHold(false);
+            this.applyOrientation();
             this.buildBoardVisual();
             this.refreshAllCells();
         }
 
         refreshAllCells() {
-            for (let r = 0; r < ROWS; r++) {
-                for (let c = 0; c < COLS; c++) {
+            for (let r = 0; r < this.rows; r++) {
+                for (let c = 0; c < this.cols; c++) {
                     this.refreshCell(this.board[r][c]);
                 }
             }
@@ -234,7 +279,7 @@ import Phaser from 'phaser';
                     if (dr === 0 && dc === 0) continue;
                     const nr = row + dr;
                     const nc = col + dc;
-                    if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS) {
+                    if (nr >= 0 && nr < this.rows && nc >= 0 && nc < this.cols) {
                         fn(nr, nc);
                     }
                 }
@@ -248,18 +293,18 @@ import Phaser from 'phaser';
                 for (let dc = -1; dc <= 1; dc++) {
                     const nr = safeRow + dr;
                     const nc = safeCol + dc;
-                    if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS) {
-                        safeCells.add(nr * COLS + nc);
+                    if (nr >= 0 && nr < this.rows && nc >= 0 && nc < this.cols) {
+                        safeCells.add(nr * this.cols + nc);
                     }
                 }
             }
 
             let placed = 0;
             while (placed < MINE_COUNT) {
-                const row = Math.floor(Math.random() * ROWS);
-                const col = Math.floor(Math.random() * COLS);
+                const row = Math.floor(Math.random() * this.rows);
+                const col = Math.floor(Math.random() * this.cols);
                 const cell = this.board[row][col];
-                const flat = row * COLS + col;
+                const flat = row * this.cols + col;
 
                 if (!cell.mine && !safeCells.has(flat)) {
                     cell.mine = true;
@@ -267,8 +312,8 @@ import Phaser from 'phaser';
                 }
             }
 
-            for (let r = 0; r < ROWS; r++) {
-                for (let c = 0; c < COLS; c++) {
+            for (let r = 0; r < this.rows; r++) {
+                for (let c = 0; c < this.cols; c++) {
                     const cell = this.board[r][c];
                     if (cell.mine) continue;
                     let count = 0;
@@ -328,6 +373,35 @@ import Phaser from 'phaser';
             this.checkWin();
         }
 
+        // Clicking a revealed number whose flags are all placed clears the
+        // rest of its neighbours.
+        handleChord(cell) {
+            if (this.gameOver || !cell.revealed || cell.mine || cell.adjacent === 0) return;
+
+            let flags = 0;
+            const hidden = [];
+            this.forNeighbors(cell.row, cell.col, (nr, nc) => {
+                const n = this.board[nr][nc];
+                if (n.flagged) flags += 1;
+                else if (!n.revealed) hidden.push(n);
+            });
+            if (flags !== cell.adjacent || hidden.length === 0) return;
+
+            if (window.minesSound && window.minesSound.play) {
+                window.minesSound.play('click');
+            }
+
+            const hitMine = hidden.find((n) => n.mine);
+            if (hitMine) {
+                this.loseGame(hitMine);
+                return;
+            }
+            for (const n of hidden) {
+                this.revealFlood(n.row, n.col);
+            }
+            this.checkWin();
+        }
+
         handleFlag(cell) {
             if (this.gameOver || cell.revealed) return;
 
@@ -348,8 +422,8 @@ import Phaser from 'phaser';
             this.gameOver = true;
             this.stopTimer();
 
-            for (let r = 0; r < ROWS; r++) {
-                for (let c = 0; c < COLS; c++) {
+            for (let r = 0; r < this.rows; r++) {
+                for (let c = 0; c < this.cols; c++) {
                     const cell = this.board[r][c];
                     if (cell.mine && !cell.flagged) {
                         cell.flagged = true;
@@ -367,8 +441,8 @@ import Phaser from 'phaser';
             this.gameOver = true;
             this.stopTimer();
 
-            for (let r = 0; r < ROWS; r++) {
-                for (let c = 0; c < COLS; c++) {
+            for (let r = 0; r < this.rows; r++) {
+                for (let c = 0; c < this.cols; c++) {
                     const cell = this.board[r][c];
                     if (cell.mine) {
                         cell.revealed = true;
@@ -445,6 +519,11 @@ import Phaser from 'phaser';
                 return;
             }
 
+            if (cell.revealed) {
+                this.handleChord(cell);
+                return;
+            }
+
             if (pointer.pointerType === 'touch') {
                 this.beginTouchHold(pointer, gameObject, cell);
                 return;
@@ -507,6 +586,8 @@ import Phaser from 'phaser';
             this.updateMineCounter();
             overlayEl.classList.remove('active');
 
+            this.board = [];
+            this.applyOrientation();
             this.initBoardData();
             this.buildBoardVisual();
             this.refreshAllCells();
@@ -517,8 +598,8 @@ import Phaser from 'phaser';
     const game = new Phaser.Game({
         type: Phaser.AUTO,
         parent: stageEl,
-        width: COLS * initialCellSize,
-        height: ROWS * initialCellSize,
+        width: LONG_SIDE * initialCellSize,
+        height: SHORT_SIDE * initialCellSize,
         backgroundColor: '#ffffff',
         antialias: true,
         input: {

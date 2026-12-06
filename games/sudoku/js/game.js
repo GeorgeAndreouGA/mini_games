@@ -130,6 +130,12 @@ import {
         computeCssCell() {
             const vw = window.innerWidth;
             const vh = window.innerHeight;
+            if (window.matchMedia('(orientation: landscape) and (max-height: 500px)').matches) {
+                // Phone landscape: board fills the height on the left, controls sit on the right.
+                const byH = Math.floor((vh - 24) / 9);
+                const byW = Math.floor((vw * 0.52) / 9);
+                return Phaser.Math.Clamp(Math.min(byH, byW), 24, 56);
+            }
             if (vw <= 760) {
                 const byW = Math.floor((Math.min(vw - 28, 520)) / 9);
                 const byH = Math.floor((vh - 330) / 9);

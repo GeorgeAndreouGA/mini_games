@@ -660,3 +660,123 @@ body::before {
         display: none;
     }
 }
+
+/* ===== Phone landscape: board left (sized by height), controls right ===== */
+@media (orientation: landscape) and (max-height: 500px) {
+    body {
+        padding: 8px 10px;
+        min-height: 100dvh;
+    }
+
+    .container {
+        max-width: none;
+        display: grid;
+        grid-template-columns: auto minmax(0, 460px);
+        grid-template-rows: auto auto 1fr;
+        grid-template-areas:
+            "board back"
+            "board status"
+            "board side";
+        column-gap: 12px;
+        row-gap: 8px;
+        align-items: start;
+        justify-content: center;
+    }
+
+    .title,
+    .mobile-hint,
+    .desktop-hint,
+    .how-to-play {
+        display: none;
+    }
+
+    .back-link {
+        grid-area: back;
+        justify-self: start;
+        position: static;
+        margin: 0;
+        font-size: 0.85rem;
+        padding: 0.3rem 0.6rem;
+        box-shadow: 3px 3px 0 var(--ink);
+        white-space: nowrap;
+    }
+
+    .status-bar {
+        grid-area: status;
+        margin: 0;
+        padding: 4px 10px;
+        gap: 8px;
+        font-size: 0.9rem;
+        max-width: none;
+        min-width: 0;
+        box-shadow: 3px 3px 0 var(--ink);
+    }
+
+    #difficulty-label {
+        font-size: 0.85rem;
+        padding: 0 0.5rem;
+    }
+
+    .status-btn {
+        width: 32px;
+        height: 32px;
+        font-size: 1rem;
+    }
+
+    .play-area {
+        display: contents;
+    }
+
+    .board-wrapper {
+        grid-area: board;
+        align-self: center;
+    }
+
+    .side-panel {
+        grid-area: side;
+        width: 100%;
+        max-width: 460px;
+        gap: 8px;
+    }
+
+    .tools {
+        grid-template-columns: repeat(6, 1fr);
+        gap: 6px;
+    }
+
+    .tool-btn {
+        padding: 4px 2px;
+        font-size: 0.62rem;
+        box-shadow: 2px 2px 0 var(--ink);
+    }
+
+    .tool-icon {
+        font-size: 1rem;
+    }
+
+    .numpad {
+        grid-template-columns: repeat(5, 1fr);
+        gap: 6px;
+    }
+
+    .num-btn {
+        aspect-ratio: auto;
+        height: 48px;
+        font-size: 1.5rem;
+        box-shadow: 2px 2px 0 var(--ink);
+    }
+
+    .num-btn small {
+        right: 3px;
+        bottom: 1px;
+        font-size: 0.55rem;
+    }
+
+    .difficulty-buttons {
+        flex-direction: row;
+    }
+
+    .overlay-content {
+        padding: 18px 24px;
+    }
+}

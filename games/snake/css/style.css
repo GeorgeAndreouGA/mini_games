@@ -693,3 +693,145 @@ body.force-reduced-motion #snake-star-layer {
     max-width: min(calc(100vw - 28px), calc((100vh - 165px) * var(--grid-aspect, 1)));
   }
 }
+
+/* ===== Phone landscape (and any short, wide window) =====
+   Landscape recipe from the bug-fix plan (piloted on Breakout). Two columns:
+   the board on the left, sized by the screen height, and the header, combo
+   bar and D-pad stacked on the right. Hints and How to Play are hidden. */
+@media (orientation: landscape) and (max-height: 500px) {
+  body {
+    --side-w: clamp(220px, 30vw, 300px);
+    --board-w: min(calc((100dvh - 28px) * var(--grid-aspect, 1.7)), calc(100vw - var(--side-w) - 38px));
+    min-height: 100dvh;
+    padding: 0;
+  }
+
+  body.has-touch {
+    padding: 0;
+  }
+
+  .game-container {
+    display: grid;
+    grid-template-columns: var(--board-w) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas:
+      "board header"
+      "board combo"
+      "board controls";
+    column-gap: 14px;
+    row-gap: 8px;
+    align-items: start;
+    max-width: none;
+    min-height: 100dvh;
+    padding: 8px max(12px, env(safe-area-inset-right, 0px)) 8px max(12px, env(safe-area-inset-left, 0px));
+  }
+
+  .canvas-wrapper {
+    grid-area: board;
+    align-self: center;
+    width: var(--board-w);
+    max-width: none;
+  }
+
+  .game-header {
+    grid-area: header;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+  }
+
+  .back-link {
+    font-size: 0.9rem;
+    padding: 0.2rem 0.6rem;
+    border-width: 3px;
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+
+  .score-area {
+    margin-left: 0;
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    padding: 3px 6px;
+    border-width: 3px;
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+
+  .score-label {
+    font-size: 0.95rem;
+    /* Scores on the first row, the buttons on the second */
+    flex: 1 1 40%;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .combo-bar-wrap {
+    grid-area: combo;
+    max-width: none;
+    margin: 0;
+  }
+
+  body.has-touch .combo-bar-wrap.hidden {
+    display: flex;
+    visibility: hidden;
+  }
+
+  body.has-touch .touch-controls,
+  .controls-hint {
+    grid-area: controls;
+    align-self: end;
+    justify-self: stretch;
+    margin: 0 0 6px;
+  }
+
+  body.has-touch .touch-controls {
+    gap: 8px;
+    padding: 8px;
+    border: 3px solid var(--ink);
+    border-radius: 14px;
+    background: rgba(245, 240, 232, 0.9);
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+
+  body.has-touch .touch-row {
+    gap: 8px;
+    width: 100%;
+  }
+
+  body.has-touch .touch-btn {
+    flex: 1 1 0;
+    width: auto;
+    max-width: 90px;
+    height: 58px;
+    font-size: 24px;
+  }
+
+  body.has-touch .controls-hint,
+  .how-to-play {
+    display: none;
+  }
+
+  .overlay-content {
+    padding: 0.7rem 1rem;
+    border-width: 3px;
+    box-shadow: 4px 4px 0 var(--ink);
+  }
+
+  .overlay-content h1 {
+    font-size: 1.6rem;
+    margin-bottom: 6px;
+  }
+
+  .overlay-content .start-prompt,
+  .final-score {
+    font-size: 0.95rem;
+    margin-bottom: 6px;
+    overflow-wrap: break-word;
+  }
+
+  .btn-play-again {
+    font-size: 1rem;
+    padding: 6px 18px;
+  }
+}

@@ -4,7 +4,8 @@ import Phaser from "phaser";
   "use strict";
 
   const coarsePointer = window.matchMedia("(hover: none), (pointer: coarse)").matches;
-  const narrowViewport = window.matchMedia("(max-width: 760px)").matches;
+  // Short landscape phones (e.g. 844x390) count as narrow too, so they get the phone grid
+  const narrowViewport = window.matchMedia("(max-width: 760px), (orientation: landscape) and (max-height: 500px)").matches;
   const portraitViewport = window.innerHeight >= window.innerWidth;
   const hasTouchInput = ("ontouchstart" in window) || navigator.maxTouchPoints > 0 || coarsePointer;
 

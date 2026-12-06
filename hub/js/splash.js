@@ -202,6 +202,8 @@
     '  text-transform: uppercase;',
     '  pointer-events: none;',
     '  user-select: none;',
+    '  white-space: nowrap;',
+    '  max-width: calc(100vw - 2rem);',
     '}',
 
     '#splash.touch-like #splash-skip {',

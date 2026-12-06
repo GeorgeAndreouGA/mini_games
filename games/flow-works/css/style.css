@@ -430,6 +430,71 @@ body::before {
     .overlay-content { padding: 1rem; }
 }
 
+/* ===== Phone landscape: board on the left sized by height, HUD on the right ===== */
+@media (orientation: landscape) and (max-height: 500px) {
+    body { padding: 8px; align-items: center; min-height: 100dvh; }
+
+    .container {
+        --board: min(calc(100dvh - 16px), calc(100vw - 16px - 12px - 240px));
+        max-width: none;
+        display: grid;
+        grid-template-columns: var(--board) minmax(0, 1fr);
+        grid-template-rows: auto auto auto auto 1fr;
+        grid-template-areas:
+            "board back"
+            "board title"
+            "board hud"
+            "board tools"
+            "board valve";
+        column-gap: 12px;
+        align-items: start;
+    }
+
+    .canvas-wrapper {
+        grid-area: board;
+        width: var(--board);
+        height: var(--board);
+        box-shadow: 4px 4px 0 var(--ink);
+    }
+
+    .back-link {
+        grid-area: back;
+        position: static;
+        justify-self: start;
+        margin: 0 0 6px;
+        font-size: 0.88rem;
+        padding: 0.22rem 0.62rem;
+        box-shadow: 3px 3px 0 var(--ink);
+    }
+
+    .title { grid-area: title; font-size: 1.5rem; margin: 0 0 6px; }
+
+    .hud {
+        grid-area: hud;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+        margin-bottom: 10px;
+    }
+
+    .hud-item { min-height: 42px; padding: 0.25rem; box-shadow: 3px 3px 0 var(--ink); }
+    .hud-value { font-size: 1rem; }
+    .hud-value.drops { font-size: 0.85rem; }
+
+    .toolbar { grid-area: tools; }
+    .tool-btn { min-height: 44px; }
+    .icon-btn { min-width: 44px; min-height: 44px; }
+
+    .valve-bar { grid-area: valve; margin-bottom: 0; }
+
+    .controls-hint,
+    .how-to-play { display: none; }
+
+    .overlay-content { padding: 0.8rem 1rem; }
+    .overlay-message { font-size: 1.4rem; }
+    .overlay-subtext { font-size: 0.88rem; margin: 4px 0 10px; }
+    .overlay-btn { padding: 8px 16px; font-size: 1rem; }
+}
+
 @media (hover: none) and (pointer: coarse) {
     .desktop-hint { display: none; }
     .mobile-hint { display: inline; }

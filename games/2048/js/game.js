@@ -499,6 +499,11 @@ import Phaser from 'phaser';
     keepPlaying() {
       this.keepGoing = true;
       overlayWin.classList.add('hidden');
+      // The winning move may also have filled the board with no merges left.
+      if (this.isGameOver()) {
+        finalScoreEl.textContent = String(this.score);
+        overlayGameOver.classList.remove('hidden');
+      }
     }
 
     newGame() {

@@ -1,0 +1,12 @@
+{
+  "name": "model-bake",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Offline tool: renders rigged Sketchfab 3D models into sprite atlases for the Phaser games",
+  "scripts": {
+    "bake": "node bake.cjs"
+  },
+  "dependencies": {
+    "three": "0.170.0"
+  }
+}

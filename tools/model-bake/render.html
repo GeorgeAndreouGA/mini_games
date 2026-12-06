@@ -1,0 +1,167 @@
+<!DOCTYPE html><html><head><style>body{margin:0}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const hemi = new THREE.HemisphereLight(0xdfe8ff, 0x3a3328, 1.4); scene.add(hemi);
+const key = new THREE.DirectionalLight(0xfff1dd, 2.6); key.position.set(-3, 6, 4); scene.add(key);
+const rim = new THREE.DirectionalLight(0xbfd6ff, 1.2); rim.position.set(3, 3, -4); scene.add(rim);
+const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 100);
+
+// Bounds of the visible meshes only, so hidden props (ground plates etc.) don't skew sizes.
+function visibleBox() { const bx = new THREE.Box3(); gltfScene.updateMatrixWorld(true); gltfScene.traverse(o => { if (o.isMesh && o.visible) bx.union(new THREE.Box3().setFromObject(o, true)); }); return bx; }
+let root = null, mixer = null, clips = [], gltfScene = null, info = {};
+window.load = async (opts) => {
+  const loader = new GLTFLoader();
+  const draco = new DRACOLoader(); draco.setDecoderPath('/node_modules/three/examples/jsm/libs/draco/gltf/'); loader.setDRACOLoader(draco);
+  const g = await loader.loadAsync(opts.url);
+  if (root) scene.remove(root);
+  gltfScene = g.scene; clips = g.animations;
+  root = new THREE.Group(); const inner = new THREE.Group(); inner.add(gltfScene); root.add(inner);
+  if (opts.rot) inner.rotation.set(opts.rot[0]||0, opts.rot[1]||0, opts.rot[2]||0);
+  scene.add(root);
+  gltfScene.traverse(o => { if (o.isMesh) { o.frustumCulled = false; if (opts.hide && opts.hide.some(h => o.name.includes(h))) o.visible = false; } });
+  mixer = new THREE.AnimationMixer(gltfScene);
+  // measure using first clip/pose (or rest)
+  const clip = opts.anim ? clips.find(c => c.name === opts.anim) : null;
+  if (clip) { mixer.clipAction(clip).play(); mixer.setTime(0); }
+  root.updateMatrixWorld(true);
+  // Measure visible meshes only, so hidden props (ground plates etc.) don't skew the size.
+  const box = visibleBox();
+  const size = box.getSize(new THREE.Vector3());
+  const h = opts.heightAxis === 'max' ? Math.max(size.x, size.y, size.z) : size.y;
+  const s = 1 / h;
+  inner.scale.setScalar(s);
+  root.updateMatrixWorld(true);
+  const b2 = visibleBox();
+  const c = b2.getCenter(new THREE.Vector3());
+  inner.position.set(-c.x, -b2.min.y, -c.z);
+  if (opts.center) inner.position.y = -c.y;
+  info = { clips: clips.map(c => c.name + ':' + c.duration.toFixed(2)), size: [size.x, size.y, size.z], meshes: [] };
+  gltfScene.traverse(o => { if (o.isMesh) info.meshes.push(o.name); });
+  return info;
+};
+// Pose and render a single frame into the given 2D ctx cell
+function findRootBone(opts) {
+  if (window._rb !== undefined) return window._rb;
+  let found = null;
+  gltfScene.traverse(o => { if (found) return; if (o.isBone && (opts.rootBone ? o.name === opts.rootBone : /hips|pelvis/i.test(o.name))) found = o; });
+  if (!found) gltfScene.traverse(o => { if (!found && o.isBone) found = o; });
+  window._rb = found; return found;
+}
+const _v = new THREE.Vector3();
+function pose(anim, t, yaw, opts) {
+  mixer.stopAllAction();
+  root.position.set(0, 0, 0);
+  root.rotation.y = yaw;
+  if (anim) { const clip = clips.find(c => c.name === anim); const a = mixer.clipAction(clip); a.reset().play();
+    let t0 = Infinity; for (const tr of clip.tracks) t0 = Math.min(t0, tr.times[0]); if (!isFinite(t0)) t0 = 0;
+    const span = clip.duration - t0;
+    if (opts.lockRoot) {
+      const rb = findRootBone(opts);
+      let base;
+      if (opts.baseAnim) { const bc = clips.find(c => c.name === opts.baseAnim); let b0 = Infinity; for (const tr of bc.tracks) b0 = Math.min(b0, tr.times[0]);
+        a.stop(); const ba = mixer.clipAction(bc); ba.reset().play(); mixer.setTime(b0); root.updateMatrixWorld(true); base = rb.getWorldPosition(new THREE.Vector3()); ba.stop(); a.reset().play(); }
+      else { mixer.setTime(t0); root.updateMatrixWorld(true); base = rb.getWorldPosition(new THREE.Vector3()); }
+      mixer.setTime(t0 + t * span); root.updateMatrixWorld(true); rb.getWorldPosition(_v);
+      root.position.set(-(_v.x - base.x), opts.lockRoot === 'xyz' ? -(_v.y - base.y) : 0, -(_v.z - base.z));
+    } else mixer.setTime(t0 + t * span);
+  } else mixer.setTime(0);
+  root.updateMatrixWorld(true);
+  if (opts.recenter) { const c = visibleBox().getCenter(new THREE.Vector3()); root.position.sub(c); root.updateMatrixWorld(true); }
+}
+function setCam(o) {
+  const pitch = o.pitch * Math.PI / 180, dist = 10;
+  const ty = o.targetY ?? 0.5;
+  camera.position.set(0, ty + Math.sin(pitch) * dist, Math.cos(pitch) * dist);
+  if (o.side) camera.position.set(Math.cos(pitch) * dist * (o.sideSign||1), ty + Math.sin(pitch)*dist, 0.0001);
+  camera.lookAt(0, ty, 0);
+  const half = o.view / 2;
+  camera.left = -half; camera.right = half; camera.top = half; camera.bottom = -half;
+  camera.updateProjectionMatrix();
+}
+// Render atlas: rows = list of {anim, frames, dirs:[yaw...]} ; each cell size px
+window.bake = (o) => {
+  const cell = o.cell, ss = o.ss || 2;
+  renderer.toneMappingExposure = o.exposure || 1.15;
+  renderer.setSize(cell * ss, cell * ss, false);
+  setCam(o);
+  const cells = [];
+  for (const row of o.rows) {
+    // dirs: N evenly spaced screen angles (0 = facing screen-right, clockwise because screen y points down).
+    // Camera looks from +Z, so screen angle a faces world (cos a, 0, sin a) -> yaw = atan2(cos a, sin a).
+    if (row.dirs) row.yaws = Array.from({ length: row.dirs }, (_, i) => { const a = i / row.dirs * Math.PI * 2; return Math.atan2(Math.cos(a), Math.sin(a)); });
+  }
+  for (const row of o.rows) for (const yaw of row.yaws) for (let f = 0; f < row.frames; f++) cells.push({ anim: row.anim, t: row.frames > 1 ? (row.range ? row.range[0] + (row.range[1] - row.range[0]) * f / row.frames : f / row.frames) : (row.t ?? 0), yaw, extra: row });
+  const cols = o.cols || Math.min(cells.length, Math.floor(o.maxW / cell));
+  const rowsN = Math.ceil(cells.length / cols);
+  const atlas = document.createElement('canvas'); atlas.width = cols * cell; atlas.height = rowsN * cell;
+  const ctx = atlas.getContext('2d');
+  const tmp = document.createElement('canvas'); tmp.width = tmp.height = cell; const tctx = tmp.getContext('2d');
+  cells.forEach((c, i) => {
+    pose(c.anim, c.t, c.yaw, o);
+    if (c.extra.hook) window[c.extra.hook]?.(c, root, gltfScene);
+    window.syncAttach();
+    renderer.render(scene, camera);
+    tctx.clearRect(0, 0, cell, cell);
+    tctx.imageSmoothingQuality = 'high';
+    tctx.drawImage(renderer.domElement, 0, 0, cell, cell);
+    const x = (i % cols) * cell, y = Math.floor(i / cols) * cell;
+    if (o.outline) {
+      // ink outline: draw silhouette offsets in dark colour
+      const sil = document.createElement('canvas'); sil.width = sil.height = cell; const sctx = sil.getContext('2d');
+      sctx.drawImage(tmp, 0, 0); sctx.globalCompositeOperation = 'source-in'; sctx.fillStyle = o.outlineColor || '#111'; sctx.fillRect(0, 0, cell, cell);
+      const w = o.outline;
+      for (let a = 0; a < 16; a++) { const an = a / 16 * Math.PI * 2; ctx.drawImage(sil, x + Math.cos(an) * w, y + Math.sin(an) * w); }
+    }
+    ctx.drawImage(tmp, x, y);
+  });
+  // Where the model's feet (world origin) land inside a cell, as a fraction of the cell.
+  const pitch = o.pitch * Math.PI / 180;
+  const originY = 0.5 + ((o.targetY ?? 0.5) * Math.cos(pitch)) / o.view;
+  const anims = {}; let start = 0;
+  for (const row of o.rows) { anims[row.name || row.anim] = { start, frames: row.frames, dirs: row.yaws.length }; start += row.frames * row.yaws.length; }
+  return { url: atlas.toDataURL(o.format || 'image/webp', o.quality || 0.9), meta: { cell, cols, rows: rowsN, count: cells.length, originY: +originY.toFixed(4), unitPx: +(cell / o.view).toFixed(2), anims } };
+};
+
+const attachments = [];
+window.attach = async (a) => {
+  const loader = new GLTFLoader();
+  const g = await loader.loadAsync(a.url);
+  const obj = g.scene;
+  obj.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
+  const box = new THREE.Box3().setFromObject(obj, true); const sz = box.getSize(new THREE.Vector3()); const c = box.getCenter(new THREE.Vector3());
+  const holder = new THREE.Group(); const mid = new THREE.Group(); mid.add(obj); holder.add(mid);
+  const sc = a.size / Math.max(sz.x, sz.y, sz.z); obj.scale.setScalar(sc); obj.position.copy(c).multiplyScalar(-sc);
+  mid.position.fromArray(a.pos || [0,0,0]); mid.rotation.fromArray(a.rot || [0,0,0]);
+  if (a.basis) { const m = new THREE.Matrix4().makeBasis(new THREE.Vector3(...a.basis[0]), new THREE.Vector3(...a.basis[1]), new THREE.Vector3(...a.basis[2])); mid.quaternion.setFromRotationMatrix(m); }
+  scene.add(holder);
+  let bone = null; gltfScene.traverse(o => { if (o.name === a.bone) bone = o; });
+  attachments.push({ holder, bone, a });
+  return { size: [sz.x, sz.y, sz.z], bone: !!bone };
+};
+const _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3();
+window.syncAttach = () => {
+  for (const at of attachments) {
+    at.bone.updateWorldMatrix(true, false);
+    at.bone.matrixWorld.decompose(_p, _q, _s);
+    at.holder.position.copy(_p); at.holder.quaternion.copy(_q);
+  }
+};
+window._debugBone = (name) => { let bn; gltfScene.traverse(o => { if (o.name === name) bn = o; }); bn.updateWorldMatrix(true,false);
+  const e = bn.matrixWorld.elements; const n = v => { const l = Math.hypot(...v); return v.map(x => +(x / l).toFixed(2)); };
+  const p = new THREE.Vector3().setFromMatrixPosition(bn.matrixWorld);
+  return { x: n([e[0],e[1],e[2]]), y: n([e[4],e[5],e[6]]), z: n([e[8],e[9],e[10]]), pos: [p.x,p.y,p.z].map(v=>+v.toFixed(3)) }; };
+window.ready = true;
+</script></body></html>

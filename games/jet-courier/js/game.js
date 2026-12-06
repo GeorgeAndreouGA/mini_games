@@ -1,4 +1,7 @@
 import Phaser from 'phaser';
+import courierMeta from '../assets/models/courier.json';
+import droneMeta from '../assets/models/drone.json';
+import rocketMeta from '../assets/models/rocket.json';
 
 (() => {
     'use strict';
@@ -54,6 +57,19 @@ import Phaser from 'phaser';
         { top: 0x0f172a, bot: 0x1e3a8a, far: 0x334155, near: 0x1e293b }
     ];
     const SKY_SPAN = 900; // metres per palette stage
+
+    // 3D models pre-rendered into sprite atlases by tools/model-bake (Sketchfab sources
+    // are credited in each .json). `size` is the on-screen size, in game pixels, of the
+    // model's tallest (courier) or longest (drone, rocket) side.
+    const MODELS = {
+        courier: { meta: courierMeta, size: 72 },
+        drone: { meta: droneMeta, size: 62 },
+        rocket: { meta: rocketMeta, size: 60 }
+    };
+    function modelFrame(meta, anim, f) {
+        const a = meta.anims[anim];
+        return a.start + ((Math.floor(f) % a.frames) + a.frames) % a.frames;
+    }
 
     function rand(lo, hi) { return lo + Math.random() * (hi - lo); }
     function randInt(lo, hi) { return Math.floor(rand(lo, hi + 1)); }
@@ -127,6 +143,13 @@ import Phaser from 'phaser';
             this.bestDist = lsGetNum(LS_BEST_DIST);
         }
 
+        preload() {
+            for (const key of Object.keys(MODELS)) {
+                const c = MODELS[key].meta.cell;
+                this.load.spritesheet('m-' + key, 'assets/models/' + key + '.webp?v=1', { frameWidth: c, frameHeight: c });
+            }
+        }
+
         create() {
             activeScene = this;
             this.clock = 0;
@@ -147,6 +170,11 @@ import Phaser from 'phaser';
             this.near = this.add.tileSprite(0, FLOOR - 130, W, 130, 'jet-near').setOrigin(0, 0).setDepth(2).setAlpha(0.85);
 
             this.g = this.add.graphics().setDepth(3);
+            // 3D model sprites sit between the street layer and the shield/particle layers.
+            this.courierSprite = this.add.sprite(0, 0, 'm-courier', 0).setDepth(3.5).setVisible(false);
+            this.pools = { drone: [], rocket: [] };
+            this.poolUsed = { drone: 0, rocket: 0 };
+            this.over = this.add.graphics().setDepth(3.8);
             this.fx = this.add.graphics().setDepth(4);
 
             this.banner = this.add.text(W / 2, 92, '', {
@@ -728,6 +756,9 @@ import Phaser from 'phaser';
 
             const g = this.g;
             g.clear();
+            this.over.clear();
+            this.poolUsed.drone = 0;
+            this.poolUsed.rocket = 0;
 
             // street
             g.fillStyle(0x374151, 1);
@@ -796,6 +827,11 @@ import Phaser from 'phaser';
             }
 
             // particles (screen-space)
+            for (const k of ['drone', 'rocket']) {
+                const pool = this.pools[k];
+                for (let i = this.poolUsed[k]; i < pool.length; i++) pool[i].setVisible(false);
+            }
+
             const f = this.fx;
             f.clear();
             for (const q of this.particles) {
@@ -858,53 +894,33 @@ import Phaser from 'phaser';
             }
         }
 
+        // Next free sprite from a per-model pool (unused ones are hidden after drawing).
+        modelSprite(key, frame, x, y) {
+            const pool = this.pools[key];
+            const i = this.poolUsed[key]++;
+            if (!pool[i]) pool[i] = this.add.sprite(0, 0, 'm-' + key, 0).setDepth(3.5);
+            const m = MODELS[key];
+            return pool[i].setTexture('m-' + key, frame).setPosition(x, y)
+                .setScale(m.size / m.meta.unitPx).setVisible(true);
+        }
+
         drawDrone(g, x, y, still) {
-            // rotor arm + blades
-            g.lineStyle(3, INK, 1);
-            g.lineBetween(x - 20, y - 14, x + 20, y - 14);
-            const bw = still ? 14 : 4 + Math.abs(Math.sin(this.clock * 40)) * 12;
-            for (const sx of [-20, 20]) {
-                g.fillStyle(0xd1d5db, 1);
-                g.fillEllipse(x + sx, y - 17, bw * 2, 4);
-                g.lineStyle(2, INK, 1);
-                g.strokeEllipse(x + sx, y - 17, bw * 2, 4);
-            }
-            // body
-            g.fillStyle(0xef4444, 1);
-            g.fillRoundedRect(x - 17, y - 12, 34, 24, 8);
-            g.lineStyle(3, INK, 1);
-            g.strokeRoundedRect(x - 17, y - 12, 34, 24, 8);
-            // eye looks left toward the player
-            g.fillStyle(WHITE, 1);
-            g.fillCircle(x - 5, y, 7);
-            g.lineStyle(2, INK, 1);
-            g.strokeCircle(x - 5, y, 7);
-            g.fillStyle(INK, 1);
-            g.fillCircle(x - 8, y, 3);
-            // spikes
-            g.fillStyle(0x9ca3af, 1);
-            g.fillTriangle(x - 6, y + 12, x + 6, y + 12, x, y + 21);
-            g.lineStyle(2, INK, 1);
-            g.strokeTriangle(x - 6, y + 12, x + 6, y + 12, x, y + 21);
+            // Buster Drone hovering, rotors spinning; frames ping-pong through its flight loop.
+            const n = MODELS.drone.meta.anims.hover.frames;
+            const t = still ? 0 : Math.floor(this.clock * 12 + x * 0.05) % (n * 2 - 2);
+            const f = t < n ? t : n * 2 - 2 - t;
+            const bob = still ? 0 : Math.sin(this.clock * 9 + x) * 1.5;
+            this.modelSprite('drone', modelFrame(MODELS.drone.meta, 'hover', f), x, y + bob);
         }
 
         drawRocket(g, x, y) {
-            g.fillStyle(0xfde047, 0.9);
-            g.fillTriangle(x + 20, y - 6, x + 20, y + 6, x + 44 + Math.random() * 10, y);
-            g.fillStyle(WHITE, 1);
-            g.fillRoundedRect(x - 16, y - 8, 36, 16, 6);
-            g.lineStyle(3, INK, 1);
-            g.strokeRoundedRect(x - 16, y - 8, 36, 16, 6);
-            g.fillStyle(0xef4444, 1);
-            g.fillTriangle(x - 16, y - 8, x - 16, y + 8, x - 28, y);
-            g.lineStyle(3, INK, 1);
-            g.strokeTriangle(x - 16, y - 8, x - 16, y + 8, x - 28, y);
-            g.fillStyle(0xef4444, 1);
-            g.fillTriangle(x + 12, y - 8, x + 20, y - 8, x + 22, y - 16);
-            g.fillTriangle(x + 12, y + 8, x + 20, y + 8, x + 22, y + 16);
-            g.lineStyle(2, INK, 1);
-            g.strokeTriangle(x + 12, y - 8, x + 20, y - 8, x + 22, y - 16);
-            g.strokeTriangle(x + 12, y + 8, x + 20, y + 8, x + 22, y + 16);
+            // exhaust flame behind the 3D missile (nose points left, toward the player)
+            g.fillStyle(0xfb923c, 0.9);
+            g.fillTriangle(x + 24, y - 7, x + 24, y + 7, x + 52 + Math.random() * 12, y);
+            g.fillStyle(0xfde047, 1);
+            g.fillTriangle(x + 24, y - 4, x + 24, y + 4, x + 40 + Math.random() * 6, y);
+            const f = Math.floor(this.clock * 20) % MODELS.rocket.meta.anims.fly.frames;
+            this.modelSprite('rocket', modelFrame(MODELS.rocket.meta, 'fly', f), x - 2, y);
         }
 
         drawWarning(g, x, y, locked) {
@@ -949,105 +965,45 @@ import Phaser from 'phaser';
 
         drawCourier(g, x, y) {
             const p = this.player;
+            const sprite = this.courierSprite;
             const dying = this.state === 'dying' || this.state === 'over';
             const blink = this.invuln > 0 && Math.floor(this.clock * 14) % 2 === 0;
-            if (blink) return;
+            if (blink) { sprite.setVisible(false); return; }
             const ang = dying ? p.spin : clamp(p.vy / 2200, -0.18, 0.22);
             const c = Math.cos(ang);
             const s = Math.sin(ang);
-            const K = 1.3;
-            const P = (lx, ly) => ({ x: x + (lx * c - ly * s) * K, y: y + (lx * s + ly * c) * K });
+            const P = (lx, ly) => ({ x: x + lx * c - ly * s, y: y + lx * s + ly * c });
 
-            // flame
+            // jetpack flame from the pack's nozzle, behind the model
             if (this.thrusting && this.state === 'play') {
-                const fl = motionOff() ? 18 : 14 + Math.random() * 10;
-                const n1 = P(-17, 14);
-                const n2 = P(-9, 14);
-                const tip = P(-13, 14 + fl);
+                const fl = motionOff() ? 22 : 16 + Math.random() * 12;
+                const n1 = P(-22, 6);
+                const n2 = P(-11, 6);
+                const tip = P(-17, 6 + fl);
                 g.fillStyle(0xfb923c, 1);
                 g.fillTriangle(n1.x, n1.y, n2.x, n2.y, tip.x, tip.y);
-                const tip2 = P(-13, 14 + fl * 0.6);
+                const tip2 = P(-17, 6 + fl * 0.6);
                 g.fillStyle(0xfde047, 1);
-                g.fillTriangle(P(-15, 14).x, P(-15, 14).y, P(-11, 14).x, P(-11, 14).y, tip2.x, tip2.y);
+                g.fillTriangle(P(-20, 6).x, P(-20, 6).y, P(-14, 6).x, P(-14, 6).y, tip2.x, tip2.y);
             }
 
-            // jetpack
-            const jp = [P(-21, -10), P(-7, -10), P(-7, 14), P(-21, 14)];
-            g.fillStyle(0x9ca3af, 1);
-            g.fillPoints(jp, true);
-            g.lineStyle(2.5, INK, 1);
-            g.strokePoints(jp, true);
-            const tank = P(-14, -4);
-            g.fillStyle(0xfb923c, 1);
-            g.fillCircle(tank.x, tank.y, 4 * K);
-
-            // legs (running when on the floor)
-            const run = p.onFloor && this.state !== 'dying' ? Math.sin(p.run) : 0.35;
-            for (const side of [-1, 1]) {
-                const kneeSwing = side * run * 6;
-                const hip = P(-1, 10);
-                const foot = P(kneeSwing, 20);
-                g.lineStyle(6, INK, 1);
-                g.lineBetween(hip.x, hip.y, foot.x, foot.y);
-                g.lineStyle(3.5, 0x1e3a8a, 1);
-                g.lineBetween(hip.x, hip.y, foot.x, foot.y);
-                g.fillStyle(INK, 1);
-                g.fillCircle(foot.x + 2, foot.y, 3.5 * K);
-            }
-
-            // body (courier jacket)
-            const body = [P(-9, -10), P(9, -10), P(10, 11), P(-9, 11)];
-            g.fillStyle(0xf97316, 1);
-            g.fillPoints(body, true);
-            g.lineStyle(2.5, INK, 1);
-            g.strokePoints(body, true);
-            // strap + parcel under arm
-            const s1 = P(-8, -9);
-            const s2 = P(8, 10);
-            g.lineStyle(3, 0x7c2d12, 1);
-            g.lineBetween(s1.x, s1.y, s2.x, s2.y);
-            const parcel = [P(4, 0), P(16, 0), P(16, 11), P(4, 11)];
-            g.fillStyle(0xd9a066, 1);
-            g.fillPoints(parcel, true);
-            g.lineStyle(2, INK, 1);
-            g.strokePoints(parcel, true);
-            const pt1 = P(10, 0);
-            const pt2 = P(10, 11);
-            g.lineStyle(2, 0xef4444, 1);
-            g.lineBetween(pt1.x, pt1.y, pt2.x, pt2.y);
-
-            // head
-            const head = P(1, -20);
-            g.fillStyle(0xfcd9b6, 1);
-            g.fillCircle(head.x, head.y, 10 * K);
-            g.lineStyle(2.5, INK, 1);
-            g.strokeCircle(head.x, head.y, 10 * K);
-            // cap
-            const cap = [P(-10, -22), P(10, -22), P(8, -30), P(-6, -31)];
-            g.fillStyle(0x0369a1, 1);
-            g.fillPoints(cap, true);
-            g.lineStyle(2.5, INK, 1);
-            g.strokePoints(cap, true);
-            const brim1 = P(8, -22);
-            const brim2 = P(17, -21);
-            g.lineStyle(4, INK, 1);
-            g.lineBetween(brim1.x, brim1.y, brim2.x, brim2.y);
-            // goggles / eye
-            const eye = P(6, -18);
-            if (dying) {
-                g.lineStyle(2, INK, 1);
-                g.lineBetween(eye.x - 3, eye.y - 3, eye.x + 3, eye.y + 3);
-                g.lineBetween(eye.x - 3, eye.y + 3, eye.x + 3, eye.y - 3);
-            } else {
-                g.fillStyle(WHITE, 1);
-                g.fillCircle(eye.x, eye.y, 4 * K);
-                g.lineStyle(2, INK, 1);
-                g.strokeCircle(eye.x, eye.y, 4 * K);
-                g.fillStyle(INK, 1);
-                g.fillCircle(eye.x + 2, eye.y, 2 * K);
-            }
+            const meta = MODELS.courier.meta;
+            let frame;
+            if (dying) frame = modelFrame(meta, 'hit', Math.min(3, this.deathTime * 6));
+            else if (p.onFloor) frame = modelFrame(meta, 'run', motionOff() ? 0 : p.run * 1.3);
+            else if (this.thrusting || p.vy < 0) frame = modelFrame(meta, 'fly', motionOff() ? 0 : this.clock * 10);
+            else frame = modelFrame(meta, 'fall', Math.min(3, p.vy / 140));
+            // Feet sit FOOT below the centre; the model turns around its middle.
+            const feet = P(0, FOOT);
+            sprite.setTexture('m-courier', frame)
+                .setOrigin(0.5, meta.originY)
+                .setScale(MODELS.courier.size / meta.unitPx)
+                .setRotation(ang)
+                .setPosition(feet.x, feet.y)
+                .setVisible(true);
 
             // shield bubble
+            g = this.over;
             if (this.shield) {
                 const pulse = motionOff() ? 0 : Math.sin(this.clock * 6) * 2;
                 g.fillStyle(0x7dd3fc, 0.18);

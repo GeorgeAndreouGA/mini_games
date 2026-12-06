@@ -1,0 +1,4 @@
+{"model":"fat-zombie","out":"games/shamble-town/assets/models/brute","load":{"anim":"run"},
+ "bake":{"cell":128,"pitch":50,"targetY":0.5,"view":1.25,"lockRoot":true,"outline":1.5,"cols":16,"exposure":1.4,"rows":[
+  {"name":"walk","anim":"run","frames":8,"dirs":16},
+  {"name":"attack","anim":"attack1","frames":5,"range":[0.2,0.7],"dirs":16}]}}

@@ -327,3 +327,20 @@ For games without a build step (Tic-Tac-Toe, hub), serve the directory directly 
 ```bash
 npx serve games/tic-tac-toe
 ```
+
+### 3D character models (Shamble Town, Jet Courier)
+
+The characters in **Shamble Town** (survivor, shamblers, runners, brutes, hazmat spitters, the boss) and **Jet Courier** (the courier with his jetpack, drones, rockets) are rigged 3D models from [Sketchfab](https://sketchfab.com). They are pre-rendered offline into sprite atlases, so the games stay plain 2D Phaser and run smoothly on phones:
+
+- Shamble Town: every character in 16 facing directions from a 50° top-down camera, with walk/run and attack animation frames.
+- Jet Courier: side-on (3/4) frames for run, fly, fall and crash; a hovering drone loop; the missile.
+
+The atlases (`games/*/assets/models/*.webp`) and their frame metadata (`*.json`, bundled into `game.js`) are committed. To change a model, camera or animation, edit `tools/model-bake/models.json` / `tools/model-bake/jobs/*.json` and re-bake:
+
+```bash
+cd tools/model-bake
+npm ci
+SKETCHFAB_TOKEN=... node bake.cjs            # or: node bake.cjs st-boss jc-drone
+```
+
+`bake.cjs` downloads the GLBs into `tools/model-bake/.models/` (gitignored), renders them with three.js in headless Chromium (Playwright) and writes the atlases. Model credits (name, author, Sketchfab link) are in `tools/model-bake/models.json` and in each atlas's `.json`.

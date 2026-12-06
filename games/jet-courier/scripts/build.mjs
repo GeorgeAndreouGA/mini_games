@@ -1,5 +1,5 @@
 import { build } from 'esbuild';
-import { copyFileSync, mkdirSync, rmSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 
 const root = process.cwd();
@@ -21,6 +21,14 @@ for (const file of staticFiles) {
   const dest = resolve(dist, file);
   mkdirSync(dirname(dest), { recursive: true });
   copyFileSync(resolve(root, file), dest);
+}
+
+// Pre-rendered 3D model atlases (made by tools/model-bake). The .json metadata is
+// bundled into game.js, so only the images ship as files.
+const modelDir = resolve(root, 'assets/models');
+mkdirSync(resolve(dist, 'assets/models'), { recursive: true });
+for (const file of readdirSync(modelDir).filter((f) => f.endsWith('.webp'))) {
+  copyFileSync(resolve(modelDir, file), resolve(dist, 'assets/models', file));
 }
 
 await build({

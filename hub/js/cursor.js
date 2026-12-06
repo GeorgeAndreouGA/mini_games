@@ -208,6 +208,17 @@
         '<path d="M6 34 L10 24 L16 30 Z" fill="#fde7c4" stroke="#111" stroke-width="2.5" stroke-linejoin="round"/>' +
         '<path d="M6 34 L7.6 30 L10 32.4 Z" fill="#111"/>' +
         '</svg>'
+    },
+
+    /* ---- Shamble Town: goo-blaster crosshair ---- */
+    'ash': {
+      w: 36, h: 36, hx: 18, hy: 18,
+      svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" width="36" height="36">' +
+        '<circle cx="18" cy="18" r="11" fill="none" stroke="#111" stroke-width="5"/>' +
+        '<circle cx="18" cy="18" r="11" fill="none" stroke="#86c26a" stroke-width="2.5"/>' +
+        '<path d="M18 2 L18 10 M18 26 L18 34 M2 18 L10 18 M26 18 L34 18" stroke="#111" stroke-width="3.5" stroke-linecap="round"/>' +
+        '<circle cx="18" cy="18" r="2.6" fill="#ff6b81" stroke="#111" stroke-width="1.2"/>' +
+        '</svg>'
     }
   };
 
@@ -221,7 +232,8 @@
     'gold':    { chars: ['\u2736', '\u2605', '\u25CB'],            color: '#b45309'           },
     'cyan':    { chars: ['\u25AA', '\u25AC', '\u25FC'],            color: '#0e7490'           },
     'blue':    { chars: ['\u25A0', '\u25AA', '\u25AA'],            color: '#2563eb'           },
-    'lime':    { chars: ['\u2022', '\u2014', '|'],                 color: '#4d7c0f'           }
+    'lime':    { chars: ['\u2022', '\u2014', '|'],                 color: '#4d7c0f'           },
+    'ash':     { chars: ['\u2022', '\u25CF', '\u00B7'],            color: '#4d7c0f'           }
   };
 
   /* ── Module State ─────────────────────────────────────────────────────── */

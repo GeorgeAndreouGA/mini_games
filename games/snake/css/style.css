@@ -142,6 +142,16 @@ body {
   opacity: 0.38;
 }
 
+/* Touch screens: 44px minimum touch targets for the header buttons */
+body.has-touch .icon-btn,
+body.has-touch #snake-settings-btn.ss-inline {
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 /* ── Canvas wrapper (keeps overlays positioned) ───────────── */
 .canvas-wrapper {
   position: relative;
@@ -438,14 +448,22 @@ body.has-touch .touch-btn:active {
     justify-content: center;
   }
 
+  /* --board-avail-h is measured in game.js (fitBoard): the screen height
+     left after the header, combo bar and D-pad, so all of them fit at once. */
   .canvas-wrapper {
-    width: min(calc(100vw - 2px), calc((100dvh - 84px - env(safe-area-inset-bottom, 0px)) * var(--grid-aspect, 1)));
+    width: min(calc(100vw - 2px), calc(var(--board-avail-h, calc(100dvh - 84px - env(safe-area-inset-bottom, 0px))) * var(--grid-aspect, 1)));
     max-width: none;
   }
 
   .combo-bar-wrap,
   .how-to-play {
-    max-width: min(calc(100vw - 2px), calc((100dvh - 84px - env(safe-area-inset-bottom, 0px)) * var(--grid-aspect, 1)));
+    max-width: min(calc(100vw - 2px), calc(var(--board-avail-h, calc(100dvh - 84px - env(safe-area-inset-bottom, 0px))) * var(--grid-aspect, 1)));
+  }
+
+  /* Keep the combo bar's space reserved so the board doesn't jump when it appears */
+  body.has-touch .combo-bar-wrap.hidden {
+    display: flex;
+    visibility: hidden;
   }
 
   .controls-hint {
@@ -464,7 +482,7 @@ body.has-touch .touch-btn:active {
   }
 
   body.has-touch .how-to-play {
-    order: 60;
+    order: 80;
   }
 
   body.has-touch .touch-controls {
@@ -487,7 +505,7 @@ body.has-touch .touch-btn:active {
 
   body.has-touch .touch-btn {
     width: clamp(86px, 23vw, 108px);
-    height: clamp(70px, 19vw, 90px);
+    height: clamp(56px, min(19vw, 9.5dvh), 90px);
     font-size: clamp(26px, 6.5vw, 34px);
   }
 }

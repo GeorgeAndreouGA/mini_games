@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="color-scheme" content="light">
+    <title>Shamble Town</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%233d5a35'/%3E%3Ccircle cx='16' cy='17' r='11' fill='%2386c26a' stroke='%23111' stroke-width='2.5'/%3E%3Ccircle cx='12' cy='15' r='3.5' fill='%23fff' stroke='%23111' stroke-width='1.5'/%3E%3Ccircle cx='21' cy='15' r='4.2' fill='%23fff' stroke='%23111' stroke-width='1.5'/%3E%3Ccircle cx='12.5' cy='15.5' r='1.5' fill='%23111'/%3E%3Ccircle cx='21.5' cy='15.5' r='1.8' fill='%23111'/%3E%3Cpath d='M11 23 q5 -3 10 0' stroke='%23111' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css?v=1">
+</head>
+<body class="comic-game shamble-game">
+    <div class="container">
+        <div class="top-bar">
+            <a href="../../" class="back-link">&larr; Back to Hub</a>
+            <button id="pauseBtn" class="icon-btn" aria-label="Pause" disabled>&#10074;&#10074;</button>
+        </div>
+        <h1 class="title">Shamble Town</h1>
+
+        <div class="hud">
+            <div class="hud-item">
+                <span class="hud-label">Score</span>
+                <span id="score" class="hud-value">0</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">Best</span>
+                <span id="best" class="hud-value">0</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">Wave</span>
+                <span id="wave" class="hud-value">1</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">Health</span>
+                <span id="health" class="hud-value health">100</span>
+            </div>
+        </div>
+        <div class="canvas-wrapper">
+            <div id="game-stage" class="game-stage" aria-label="Shamble Town arena"></div>
+            <div id="upgradePanel" class="upgrade-panel hidden" role="dialog" aria-labelledby="upgradeTitle">
+                <div class="upgrade-content">
+                    <p id="upgradeTitle" class="upgrade-title">Pick an upgrade</p>
+                    <div id="upgradeChoices" class="upgrade-choices"></div>
+                </div>
+            </div>
+            <div id="overlay" class="overlay">
+                <div class="overlay-content">
+                    <p id="overlayMessage" class="overlay-message">Shamble Town</p>
+                    <p id="overlaySubtext" class="overlay-subtext">
+                        <span class="desktop-hint">The zombies are coming for the town square! Press SPACE or click to start</span>
+                        <span class="mobile-hint">The zombies are coming for the town square! Tap to start</span>
+                    </p>
+                    <button id="overlayBtn" class="overlay-btn" style="display:none;">Play Again</button>
+                </div>
+            </div>
+        </div>
+        <p class="controls-hint">
+            <span class="desktop-hint">WASD move &middot; mouse aim, hold click to fire (or arrow keys) &middot; Q / E or wheel swap weapon &middot; P pause</span>
+            <span class="mobile-hint">Left thumb: move &middot; Right thumb: aim &amp; fire (just hold to auto-aim)</span>
+        </p>
+
+        <div class="touch-controls" id="touch-controls">
+            <div class="touch-row">
+                <button class="touch-btn touch-btn-weapon" id="btn-weapon" aria-label="Switch weapon" disabled>&#x1F7E1;</button>
+            </div>
+        </div>
+        <details class="how-to-play">
+            <summary>How to Play</summary>
+            <ul>
+                <li>Move with <strong>WASD</strong>. Aim with the <strong>mouse</strong> and hold the button to fire, or aim and fire with the <strong>arrow keys</strong>. Holding <strong>SPACE</strong> fires too.</li>
+                <li>On touch screens, drag anywhere on the <strong>left half</strong> of the arena to move and on the <strong>right half</strong> to aim and fire. Just hold the right side without dragging to auto-aim at the closest zombie.</li>
+                <li>Zombies shamble in from every side. Splat them with goo until they <strong>poof</strong> into friendly ghosts. Don't let them touch you!</li>
+                <li>Watch out for speedy <strong>runners</strong>, big stitched <strong>brutes</strong>, purple <strong>spitters</strong> that lob goo, and a crowned <strong>boss</strong> every 5th wave that charges at you.</li>
+                <li>After each wave, pick <strong>1 of 3 upgrades</strong>: new weapons (Splat Scatter, Goo Gatling, Pumpkin Lobber), more damage, faster fire, piercing shots and more.</li>
+                <li>Switch weapons with <strong>Q / E</strong>, <strong>1&ndash;4</strong> or the mouse wheel. On touch, use the weapon button under the arena.</li>
+                <li>Grab <strong>hearts</strong> to heal and <strong>coins</strong> for bonus points. Press <strong>P</strong> or <strong>ESC</strong> to pause.</li>
+            </ul>
+        </details>
+    </div>
+    <script src="js/shamble-cursor.js?v=1"></script>
+    <script src="js/shamble-ambient.js?v=1"></script>
+    <script src="js/shamble-sound.js?v=1"></script>
+    <script src="js/game.js?v=1"></script>
+    <script src="js/shamble-settings.js?v=1"></script>
+</body>
+</html>

@@ -505,6 +505,29 @@ body[data-hover="indigo"] { background-color: #d0c4ff; }
   animation: pixel-blink 0.9s steps(3, end) infinite;
 }
 
+/* ash — Shamble Town: coloured shadow + zombie shuffle */
+.game-card[data-color="ash"] {
+  background:
+    radial-gradient(circle, rgba(30,41,59,0.16) 30%, transparent 30%) 0 0 / 8px 8px,
+    #94a3b8;
+}
+.game-card[data-color="ash"]:is(:hover, .is-touch-active) {
+  box-shadow: 8px 10px 0 #334155;
+}
+.game-card[data-color="ash"]:is(:hover, .is-touch-active) .card-btn {
+  background: #334155;
+  border-color: #334155;
+}
+.game-card[data-color="ash"]:is(:hover, .is-touch-active) .card-emoji {
+  animation: shamble-shuffle 1.1s ease-in-out infinite;
+}
+@keyframes shamble-shuffle {
+  0%, 100% { transform: translateX(0) rotate(0deg); }
+  25%      { transform: translateX(-5px) rotate(-8deg); }
+  50%      { transform: translateX(0) rotate(0deg) translateY(-2px); }
+  75%      { transform: translateX(5px) rotate(8deg); }
+}
+
 /* ===== Footer ===== */
 .footer {
   text-align: center;

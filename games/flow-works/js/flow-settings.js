@@ -119,15 +119,10 @@
     '}',
     '.ms-toggle button + button { border-left:2px solid rgba(0,0,0,0.14); }',
     '.ms-toggle button.active { background:#111; color:var(--accent); }',
-    '@media (max-width:560px) {',
-    '  #flow-settings-panel { width:calc(100vw - 2rem); left:1rem; }',
-    '  #flow-settings-btn { bottom:1rem; left:1rem; width:44px; height:44px; }',
+    '@media (max-width:560px), (pointer:coarse), (orientation:landscape) and (max-height:500px) {',
+    '  #flow-settings-btn { position:absolute; top:0.75rem; right:0.75rem; bottom:auto; left:auto; width:44px; height:44px; }',
     '  #flow-settings-btn svg { width:20px; height:20px; }',
-    '}',
-    '@media (orientation:landscape) and (max-height:500px) {',
-    '  #flow-settings-btn { left:auto; right:1rem; bottom:1rem; width:44px; height:44px; }',
-    '  #flow-settings-btn svg { width:20px; height:20px; }',
-    '  #flow-settings-panel { left:auto; right:1rem; bottom:4.2rem; max-height:calc(100dvh - 5.2rem); overflow-y:auto; transform-origin:bottom right; }',
+    '  #flow-settings-panel { position:absolute; top:4rem; right:0.75rem; bottom:auto; left:auto; width:280px; max-width:calc(100vw - 1.5rem); transform-origin:top right; }',
     '}',
     '@media (prefers-reduced-motion:reduce) {',
     '  #flow-settings-panel, #flow-settings-btn { transition:none !important; }',
@@ -260,7 +255,7 @@
   });
 
   document.addEventListener('click', function (e) {
-    if (e.target === btn || panel.contains(e.target)) return;
+    if (btn.contains(e.target) || panel.contains(e.target)) return;
     if (panel.classList.contains('open')) {
       panel.classList.remove('open');
       btn.setAttribute('aria-expanded', 'false');

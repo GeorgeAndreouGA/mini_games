@@ -119,10 +119,11 @@
     '}',
     '.ms-toggle button + button { border-left:2px solid rgba(0,0,0,0.14); }',
     '.ms-toggle button.active { background:#111; color:var(--accent); }',
-    // Phones: the board fills the screen, so the button moves to the empty
-    // top-right corner beside "Back to Hub" and the panel drops down from it.
-    '@media (max-width:600px) {',
-    '  #pixel-settings-panel { position:absolute; width:calc(100vw - 1rem); left:auto; right:0.5rem; bottom:auto; top:3.4rem; transform-origin:top right; }',
+    // Phones, tablets and short screens: the board fills the screen, so the
+    // button moves to the empty top-right corner beside "Back to Hub" and
+    // the panel drops down from it. Desktop keeps bottom-left.
+    '@media (max-width:600px), (pointer:coarse), (orientation:landscape) and (max-height:500px) {',
+    '  #pixel-settings-panel { position:absolute; width:280px; max-width:calc(100vw - 1rem); left:auto; right:0.5rem; bottom:auto; top:3.4rem; transform-origin:top right; }',
     '  #pixel-settings-btn { position:absolute; bottom:auto; left:auto; top:8px; right:8px; width:40px; height:40px; box-shadow:3px 3px 0 #111; }',
     '  #pixel-settings-btn svg { width:20px; height:20px; }',
     '}',
@@ -257,7 +258,7 @@
   });
 
   document.addEventListener('click', function (e) {
-    if (e.target === btn || panel.contains(e.target)) return;
+    if (btn.contains(e.target) || panel.contains(e.target)) return;
     if (panel.classList.contains('open')) {
       panel.classList.remove('open');
       btn.setAttribute('aria-expanded', 'false');

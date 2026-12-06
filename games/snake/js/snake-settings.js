@@ -419,7 +419,7 @@
   });
 
   document.addEventListener('click', function (e) {
-    if (isOpen && !panel.contains(e.target) && e.target !== btn) closePanel();
+    if (isOpen && !panel.contains(e.target) && !btn.contains(e.target)) closePanel();
   });
 
   document.addEventListener('keydown', function (e) {

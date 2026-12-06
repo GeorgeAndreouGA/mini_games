@@ -5,7 +5,8 @@ import Phaser from 'phaser';
 
     const stageEl = document.getElementById('game-stage');
     const TOUCH_DEVICE = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
-    const NARROW = window.innerWidth < 700;
+    // Portrait table only on narrow portrait screens; a landscape phone gets the wide table.
+    const NARROW = window.innerWidth < 700 && window.innerWidth <= window.innerHeight;
 
     const movesEl = document.getElementById('moves');
     const timeEl = document.getElementById('time');
@@ -936,6 +937,8 @@ import Phaser from 'phaser';
     });
 
     if (TOUCH_DEVICE) document.body.classList.add('has-touch');
+    // Lets the CSS size the board by height (phone landscape) for whichever table geometry was dealt.
+    document.body.style.setProperty('--board-ratio', String(W / H));
 
     function boot() {
         const game = new Phaser.Game({

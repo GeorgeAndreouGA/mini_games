@@ -244,6 +244,26 @@ body::before {
     background: #ffec99;
 }
 
+.picker-toggle {
+    display: none;
+    font-family: 'Bangers', 'Inter', cursive;
+    letter-spacing: 0.06em;
+    font-size: 1rem;
+    color: var(--ink);
+    background: #fff9db;
+    border: 3px solid var(--ink);
+    border-radius: 0.5rem;
+    box-shadow: 3px 3px 0 var(--ink);
+    padding: 6px 10px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.picker-toggle[aria-expanded="true"] {
+    background: var(--ink);
+    color: #ffffff;
+}
+
 /* ===== Toolbar ===== */
 .toolbar {
     display: flex;
@@ -492,7 +512,37 @@ body::before {
     }
 
     .picker {
-        padding: 10px;
+        padding: 8px;
+        margin-bottom: 10px;
+    }
+
+    /* The puzzle list folds away while playing; the size tabs stay. */
+    .size-tabs {
+        margin-bottom: 0;
+        gap: 6px;
+    }
+
+    .size-tab {
+        font-size: 1rem;
+        padding: 5px 4px;
+    }
+
+    .picker-toggle {
+        display: block;
+        flex: 0 0 auto;
+    }
+
+    .picker .puzzle-list {
+        display: none;
+    }
+
+    .picker.open .puzzle-list {
+        display: flex;
+        margin-top: 8px;
+    }
+
+    .toolbar {
+        margin-bottom: 10px;
     }
 
     .puzzle-chip {
@@ -508,7 +558,7 @@ body::before {
     }
 
     body {
-        padding: 8px;
+        padding: 8px 4px;
     }
 
     .back-link {

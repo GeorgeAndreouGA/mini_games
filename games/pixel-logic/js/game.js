@@ -41,6 +41,8 @@ import { gridClues, lineClue, sameClue, generatePuzzle } from './pixel-solver.mj
     const mistakesEl = document.getElementById('mistakes');
     const bestEl = document.getElementById('best');
     const listEl = document.getElementById('puzzle-list');
+    const pickerEl = document.getElementById('picker');
+    const pickerToggle = document.getElementById('picker-toggle');
     const sizeTabs = Array.prototype.slice.call(document.querySelectorAll('.size-tab'));
     const modeFillBtn = document.getElementById('mode-fill');
     const modeMarkBtn = document.getElementById('mode-mark');
@@ -392,7 +394,8 @@ import { gridClues, lineClue, sameClue, generatePuzzle } from './pixel-solver.mj
             const vw = window.innerWidth;
             const vh = window.innerHeight;
             const mobile = vw <= 600;
-            const availW = mobile ? Math.max(260, vw - 28) : Math.min(860, vw - 64);
+            // Phones: body side padding (2 x 4px) + board border (2 x 4px) + 2px slack.
+            const availW = mobile ? Math.max(260, vw - 18) : Math.min(860, vw - 64);
             const availH = mobile ? Infinity : Math.max(300, vh - 400);
             const unitsW = n + rowSlots * SLOT_K + 0.5;
             const unitsH = n + colSlots * SLOT_K + 0.5;
@@ -409,7 +412,7 @@ import { gridClues, lineClue, sameClue, generatePuzzle } from './pixel-solver.mj
                 gridY,
                 width: gridX + n * cell + 3,
                 height: gridY + n * cell + 3,
-                fontSize: Math.max(10, Math.round(cell * 0.5))
+                fontSize: mobile ? Math.max(11, Math.round(cell * 0.56)) : Math.max(10, Math.round(cell * 0.5))
             };
         }
 
@@ -1011,6 +1014,12 @@ import { gridClues, lineClue, sameClue, generatePuzzle } from './pixel-solver.mj
     let selectedSize = 5;
     let pickerTimer = null;
 
+    function setPickerOpen(open) {
+        const was = pickerEl.classList.contains('open');
+        pickerEl.classList.toggle('open', open);
+        pickerToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
     function renderPickerSoon() {
         clearTimeout(pickerTimer);
         pickerTimer = setTimeout(renderPicker, 150);
@@ -1054,6 +1063,7 @@ import { gridClues, lineClue, sameClue, generatePuzzle } from './pixel-solver.mj
             const sub = inProgress ? 'in progress' : solved ? `✓ ${fmtTime(saved.best)}` : 'new';
             listEl.appendChild(chip(label, sub, classes, () => {
                 if (scene && currentId !== q.id) scene.loadPuzzle(bundledModel(q));
+                setPickerOpen(false);
             }));
         });
 
@@ -1069,15 +1079,38 @@ import { gridClues, lineClue, sameClue, generatePuzzle } from './pixel-solver.mj
             } else {
                 scene.loadPuzzle(modelById(rid));
             }
+            setPickerOpen(false);
         }));
+    }
+
+    // Picking a size loads a puzzle of that size straight away: the one
+    // already in progress, else the first unsolved one, else a random one.
+    function firstPuzzleOfSize(size) {
+        const list = PUZZLES.filter((q) => q.size === size);
+        const started = list.find((q) => progress[q.id] && progress[q.id].g && !progress[q.id].solved && progress[q.id].best == null);
+        if (started) return bundledModel(started);
+        const fresh = list.find((q) => !(progress[q.id] && progress[q.id].best != null));
+        if (fresh) return bundledModel(fresh);
+        return modelById(`rand${size}`);
     }
 
     sizeTabs.forEach((t) => {
         t.addEventListener('click', () => {
-            selectedSize = parseInt(t.dataset.size, 10);
+            const size = parseInt(t.dataset.size, 10);
+            selectedSize = size;
             play('click');
+            const scene = activeScene;
+            if (scene && scene.puzzle && scene.puzzle.size !== size) {
+                scene.loadPuzzle(firstPuzzleOfSize(size));
+            }
             renderPicker();
         });
+    });
+
+    // On phones the puzzle list folds away so the board gets the room.
+    pickerToggle.addEventListener('click', () => {
+        play('click');
+        setPickerOpen(!pickerEl.classList.contains('open'));
     });
 
     function syncCheckBtn() {

@@ -925,5 +925,17 @@ import Phaser from 'phaser';
         scene: [FlowScene]
     });
 
+    // Phaser only re-measures its parent on window resize, and on a fast
+    // rotate-and-back it can keep the old (larger) size. Watch the board frame
+    // itself and refresh the scale whenever its size changes.
+    const refreshScale = () => {
+        if (game.scale && game.isBooted) game.scale.refresh();
+    };
+    if (typeof ResizeObserver === 'function') {
+        new ResizeObserver(refreshScale).observe(el.stage);
+    }
+    window.addEventListener('orientationchange', () => setTimeout(refreshScale, 150));
+    game.events.once('ready', refreshScale);
+
     window.__flowPhaserGame = game;
 })();

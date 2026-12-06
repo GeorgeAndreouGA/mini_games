@@ -101,7 +101,7 @@ import Phaser from 'phaser';
             this.clock = 0;
             this.resetGame();
             bestEl.textContent = this.best;
-            showOverlay('Press SPACE or tap to start', 'Hop from planet to planet. Don\'t drift into the void!', false);
+            showOverlay(TOUCH_DEVICE ? 'Tap to start' : 'Press SPACE or click to start', 'Hop from planet to planet. Don\'t drift into the void!', false);
         }
 
         /* ---------- setup ---------- */

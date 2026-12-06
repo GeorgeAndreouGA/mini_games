@@ -519,3 +519,62 @@ body::before {
         max-width: min(var(--avail-w), 900px);
     }
 }
+
+/* Phone landscape (and any short, wide window): square board on the left,
+   sized by height; title, stats, difficulty and New Game on the right. */
+@media (orientation: landscape) and (max-height: 500px) {
+    body {
+        --side-w: clamp(220px, 30vw, 300px);
+        /* Board is square (ratio 1). */
+        --board-w: min(calc(100dvh - 28px), calc(100vw - var(--side-w) - 38px));
+        min-height: 100dvh;
+    }
+    .container {
+        display: grid;
+        grid-template-columns: var(--board-w) minmax(0, 1fr);
+        grid-template-rows: 44px auto auto auto auto 1fr;
+        grid-template-areas:
+            "board ."
+            "board title"
+            "board hud"
+            "board diff"
+            "board btn"
+            "board .";
+        column-gap: 14px;
+        row-gap: 8px;
+        align-items: start;
+        max-width: none;
+        min-height: 100dvh;
+        margin: 0;
+        padding: 8px 12px;
+    }
+    /* Back link sits at the top of the right column, beside the gear. */
+    .back-link {
+        position: absolute;
+        top: 0.75rem;
+        left: calc(12px + var(--board-w) + 14px);
+        margin: 0;
+        font-size: 0.9rem;
+        padding: 0.2rem 0.6rem;
+        border-width: 3px;
+        box-shadow: 3px 3px 0 var(--ink);
+    }
+    .game-stage {
+        grid-area: board;
+        align-self: center;
+        width: var(--board-w);
+        max-width: none;
+        border-width: 3px;
+        box-shadow: 4px 4px 0 var(--ink);
+    }
+    .title { grid-area: title; justify-self: center; font-size: 1.6rem; margin: 0; }
+    .stats-bar { grid-area: hud; gap: 8px; margin: 0; }
+    .stat { font-size: 0.9rem; padding: 0.3rem 0.55rem; border-width: 3px; box-shadow: 3px 3px 0 var(--ink); white-space: nowrap; }
+    .difficulty-bar { grid-area: diff; margin: 0; gap: 6px; }
+    .diff-btn { padding: 0.35rem 0.7rem; min-height: 40px; }
+    .container > .btn { grid-area: btn; justify-self: center; margin: 4px 0 0; min-height: 44px; }
+    .how-to-play { display: none; }
+    .overlay-content { padding: 1rem 1.5rem; }
+    .win-title { font-size: 1.7rem; margin-bottom: 0.4rem; }
+    .win-text { font-size: 1rem; margin-bottom: 0.8rem; }
+}

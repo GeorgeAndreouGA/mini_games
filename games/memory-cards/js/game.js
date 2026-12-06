@@ -103,20 +103,54 @@ import Phaser from 'phaser';
             this.newGame();
         }
 
+        computeLayout() {
+            const cfg = DIFFICULTIES[this.currentDifficulty];
+            const width = this.scale.width;
+            const height = this.scale.height;
+            const margin = Math.round(width * 0.06);
+            const gap = Math.max(8, Math.round(width * 0.014));
+            const availableW = width - margin * 2;
+            const availableH = height - margin * 2;
+            const cardW = Math.floor((availableW - gap * (cfg.cols - 1)) / cfg.cols);
+            const cardH = Math.floor((availableH - gap * (cfg.rows - 1)) / cfg.rows);
+            const boardW = cardW * cfg.cols + gap * (cfg.cols - 1);
+            const boardH = cardH * cfg.rows + gap * (cfg.rows - 1);
+            const startX = Math.round((width - boardW) / 2 + cardW / 2);
+            const startY = Math.round((height - boardH) / 2 + cardH / 2);
+
+            return (index) => ({
+                x: startX + (index % cfg.cols) * (cardW + gap),
+                y: startY + Math.floor(index / cfg.cols) * (cardH + gap),
+                w: cardW,
+                h: cardH
+            });
+        }
+
+        // Re-fit the current deal to a new canvas size without losing progress.
         relayout() {
-            this.newGame();
+            if (!this.board) return;
+            const slot = this.computeLayout();
+            this.cards.forEach((card, index) => {
+                this.tweens.killTweensOf(card.container);
+                card.container.destroy();
+                Object.assign(card, slot(index));
+                this.buildCardVisuals(card, -1);
+            });
         }
 
         newGame() {
             const cfg = DIFFICULTIES[this.currentDifficulty];
-            const width = this.scale.width;
-            const height = this.scale.height;
 
             this.moves = 0;
             this.pairsFound = 0;
             this.totalPairs = cfg.pairs;
             this.locked = false;
             this.flippedCards = [];
+
+            // Drop any pending flip-back / win callbacks and running tweens
+            // from the previous deal so they can't touch the new board.
+            this.time.removeAllEvents();
+            this.tweens.killAll();
 
             movesEl.textContent = '0';
             pairsEl.textContent = '0';
@@ -126,32 +160,21 @@ import Phaser from 'phaser';
             this.board.removeAll(true);
             this.cards.length = 0;
 
-            const margin = Math.round(width * 0.06);
-            const gap = Math.max(8, Math.round(width * 0.014));
-            const availableW = width - margin * 2;
-            const availableH = height - margin * 2;
-            const cardW = Math.floor((availableW - gap * (cfg.cols - 1)) / cfg.cols);
-            const cardH = Math.floor((availableH - gap * (cfg.rows - 1)) / cfg.rows);
-
-            const boardW = cardW * cfg.cols + gap * (cfg.cols - 1);
-            const boardH = cardH * cfg.rows + gap * (cfg.rows - 1);
-            const startX = Math.round((width - boardW) / 2 + cardW / 2);
-            const startY = Math.round((height - boardH) / 2 + cardH / 2);
-
+            const slot = this.computeLayout();
             const deck = shuffle([...getEmojis(cfg.pairs), ...getEmojis(cfg.pairs)]);
 
             deck.forEach((emoji, index) => {
-                const col = index % cfg.cols;
-                const row = Math.floor(index / cfg.cols);
-                const x = startX + col * (cardW + gap);
-                const y = startY + row * (cardH + gap);
-
-                const card = this.createCard(x, y, cardW, cardH, emoji, index);
+                const card = { emoji, matched: false, flipped: false, ...slot(index) };
+                this.buildCardVisuals(card, index);
                 this.cards.push(card);
             });
         }
 
-        createCard(x, y, w, h, emoji, index) {
+        // Builds (or rebuilds) a card's display objects from its state.
+        // dealIndex >= 0 plays the deal-in animation; -1 shows it at once.
+        buildCardVisuals(card, dealIndex) {
+            const { x, y, w, h, emoji } = card;
+            const showFront = card.flipped || card.matched;
             const container = this.add.container(x, y);
 
             const back = this.add.rectangle(0, 0, w, h, 0xffffff);
@@ -164,35 +187,25 @@ import Phaser from 'phaser';
                 color: '#555555'
             }).setOrigin(0.5, 0.5);
 
-            const front = this.add.rectangle(0, 0, w, h, 0xf3e8ff);
+            const front = this.add.rectangle(0, 0, w, h, card.matched ? 0xe8ffe8 : 0xf3e8ff);
             front.setStrokeStyle(4, 0x111111, 1);
-            front.visible = false;
+            front.visible = showFront;
+            back.visible = !showFront;
+            backText.visible = !showFront;
 
             const frontText = this.add.text(0, 0, emoji, {
                 fontFamily: 'Inter, sans-serif',
                 fontSize: Math.floor(Math.min(w, h) * 0.45) + 'px'
             }).setOrigin(0.5, 0.5);
-            frontText.visible = false;
+            frontText.visible = showFront;
+            if (card.matched) frontText.setAlpha(0.7);
 
             container.add([back, backText, front, frontText]);
             container.setSize(w, h);
 
-            const card = {
-                container,
-                back,
-                backText,
-                front,
-                frontText,
-                emoji,
-                x,
-                y,
-                w,
-                h,
-                matched: false,
-                flipped: false
-            };
+            Object.assign(card, { container, back, backText, front, frontText });
 
-            if (reduceMotion()) {
+            if (dealIndex < 0 || reduceMotion()) {
                 container.alpha = 1;
             } else {
                 container.alpha = 0;
@@ -203,7 +216,7 @@ import Phaser from 'phaser';
                     y,
                     duration: 220,
                     ease: 'Cubic.out',
-                    delay: index * 35
+                    delay: dealIndex * 35
                 });
             }
 
@@ -328,6 +341,7 @@ import Phaser from 'phaser';
     });
 
     function resizeGame() {
+        if (!game.isBooted) return;
         const size = getStageSize();
         if (game.scale.width === size && game.scale.height === size) return;
         game.scale.resize(size, size);
@@ -338,7 +352,8 @@ import Phaser from 'phaser';
     window.addEventListener('orientationchange', () => {
         window.setTimeout(resizeGame, 80);
     });
-    requestAnimationFrame(resizeGame);
+    // Phaser boots asynchronously; resizing before then throws.
+    game.events.once('ready', resizeGame);
 
     newGameBtn.addEventListener('click', () => {
         if (activeScene) activeScene.newGame();

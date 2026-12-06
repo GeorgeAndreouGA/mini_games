@@ -120,9 +120,15 @@
     '.bs-toggle button + button { border-left:2px solid rgba(0,0,0,0.14); }',
     '.bs-toggle button.active { background:#111; color:var(--accent); }',
     '@media (max-width:560px) {',
-    '  #debris-settings-panel { width:calc(100vw - 2rem); left:1rem; }',
-    '  #debris-settings-btn { bottom:1rem; left:1rem; width:44px; height:44px; }',
+    '  #debris-settings-panel { width:calc(100vw - 2rem); }',
+    '}',
+    /* Phones, tablets and short screens: gear top-right beside the pause
+       button (the top bar leaves room for it), panel opens downward. */
+    '@media (max-width:560px), (pointer:coarse), (orientation:landscape) and (max-height:500px) {',
+    '  #debris-settings-btn { position:absolute; top:0.75rem; right:0.75rem; bottom:auto; left:auto; width:44px; height:44px; }',
     '  #debris-settings-btn svg { width:20px; height:20px; }',
+    '  #debris-settings-panel { position:absolute; top:4rem; right:0.75rem; bottom:auto; left:auto; max-width:calc(100vw - 1.5rem); transform-origin:top right; }',
+    '  .debris-game .top-bar { padding-right:56px; }',
     '}',
     '@media (prefers-reduced-motion:reduce) {',
     '  #debris-settings-panel, #debris-settings-btn { transition:none !important; }',

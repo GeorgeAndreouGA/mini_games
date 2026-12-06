@@ -29,6 +29,8 @@ import Phaser from 'phaser';
     const wrapperEl = document.getElementById('grid-wrapper');
     const containerEl = wrapperEl.parentElement;
 
+    const LANDSCAPE_MQ = window.matchMedia('(orientation: landscape) and (max-height: 500px)');
+
     function wantPortraitBoard() {
         const vw = window.innerWidth;
         const vh = window.innerHeight;
@@ -82,6 +84,16 @@ import Phaser from 'phaser';
 
         computeCellSize() {
             const border = wrapperEl.offsetWidth - wrapperEl.clientWidth || 8;
+            if (LANDSCAPE_MQ.matches) {
+                // Mirrors --side-w / --board-w in the CSS landscape block.
+                const vw = window.innerWidth;
+                const vh = window.innerHeight;
+                const sideW = Math.min(300, Math.max(220, vw * 0.3));
+                const boardW = Math.min((vh - 28) * 1.5, vw - sideW - 38) - border;
+                const boardH = vh - 28 - border;
+                const fit = Math.floor(Math.min(boardW / this.cols, boardH / this.rows));
+                return Phaser.Math.Clamp(fit, MIN_CELL, MAX_CELL);
+            }
             const availW = containerEl.clientWidth - border;
             const top = wrapperEl.getBoundingClientRect().top + window.scrollY;
             const availH = window.innerHeight - top - border - 14;

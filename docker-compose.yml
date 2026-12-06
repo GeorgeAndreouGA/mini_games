@@ -28,6 +28,7 @@ services:
       - solitaire
       - sudoku
       - pixel-logic
+      - jet-courier
     user: "101:101"
     cap_drop:
       - ALL
@@ -363,6 +364,27 @@ services:
 
   pixel-logic:
     build: ./games/pixel-logic
+    restart: unless-stopped
+    networks:
+      - frontend
+    user: "101:101"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx:uid=101,gid=101,mode=0700
+      - /var/run:uid=101,gid=101,mode=0700
+      - /tmp:uid=101,gid=101,mode=0700
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 128M
+
+  jet-courier:
+    build: ./games/jet-courier
     restart: unless-stopped
     networks:
       - frontend

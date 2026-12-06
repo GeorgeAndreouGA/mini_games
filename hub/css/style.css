@@ -505,6 +505,28 @@ body[data-hover="indigo"] { background-color: #d0c4ff; }
   animation: pixel-blink 0.9s steps(3, end) infinite;
 }
 
+/* sky — Jet Courier: coloured shadow + jetpack zoom */
+.game-card[data-color="sky"] {
+  background:
+    radial-gradient(circle, rgba(0,70,120,0.14) 30%, transparent 30%) 0 0 / 8px 8px,
+    #7dd3fc;
+}
+.game-card[data-color="sky"]:is(:hover, .is-touch-active) {
+  box-shadow: 8px 10px 0 #0369a1;
+}
+.game-card[data-color="sky"]:is(:hover, .is-touch-active) .card-btn {
+  background: #0369a1;
+  border-color: #0369a1;
+}
+.game-card[data-color="sky"]:is(:hover, .is-touch-active) .card-emoji {
+  animation: jet-zoom 0.7s ease-in-out infinite;
+}
+@keyframes jet-zoom {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  30%      { transform: translate(6px, -8px) rotate(-8deg); }
+  60%      { transform: translate(-3px, -3px) rotate(4deg); }
+}
+
 /* ===== Footer ===== */
 .footer {
   text-align: center;

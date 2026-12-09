@@ -16,8 +16,14 @@ import { meta } from './jet-meta.js';
     const overlaySub = document.getElementById('overlaySubtext');
     const overlayBtn = document.getElementById('overlayBtn');
 
-    const W = 800;
+    // A touch phone is played sideways with the board filling the whole screen, so its world
+    // is as wide as the screen's shape (a 20:9 phone sees ~1000 units, not 800). Everything
+    // else keeps the 16:9, 800x450 world. Widths are kept to whole art pixels.
+    const PHONE = TOUCH_DEVICE && Math.min(window.innerWidth, window.innerHeight) <= 500;
+    // 18 px = the page margin and board frame that css/landscape.css leaves around the board.
+    const SCREEN_ASPECT = PHONE ? (Math.max(window.innerWidth, window.innerHeight) - 18) / (Math.min(window.innerWidth, window.innerHeight) - 18) : 16 / 9;
     const H = 450;
+    const W = Math.round(Math.min(Math.max(H * SCREEN_ASPECT, 800), 1100) / 4) * 4;
 
     const LS_BEST = 'jet:best';
     const LS_BEST_DIST = 'jet:bestDistance';
@@ -138,7 +144,7 @@ import { meta } from './jet-meta.js';
 
             // Pixel-art scenery and sprites (see jet-scenery.js). Stage textures (sky, three
             // skyline layers, sun or moon) are swapped when the run moves from day to night.
-            const sc = buildScenery(this);
+            const sc = buildScenery(this, W);
             this.scenery = sc;
             this.sky = this.add.image(0, 0, 'jc-sky0').setOrigin(0, 0).setScale(PX).setDepth(0);
             this.starsA = this.add.image(0, 0, 'jc-stars-a').setOrigin(0, 0).setScale(PX).setDepth(0.04).setVisible(false);
@@ -1330,6 +1336,12 @@ import { meta } from './jet-meta.js';
     }
 
     if (TOUCH_DEVICE) document.body.classList.add('has-touch');
+    // Phone: body.phone lays the board out over the whole screen (css/landscape.css), and
+    // --board-aspect tells the CSS how wide the world is.
+    if (PHONE) {
+        document.body.classList.add('phone');
+        document.documentElement.style.setProperty('--board-aspect', String(W / H));
+    }
 
     /* ---------- input: thrust is held by any of keyboard, pointer or the BOOST button ---------- */
 
@@ -1438,6 +1450,14 @@ import { meta } from './jet-meta.js';
 
     bindHoldBtn('btn-boost', () => { held.button = true; tapQueued = true; withScene((s) => s.action()); }, () => { held.button = false; });
     bindHoldBtn('btn-pause', () => withScene((s) => s.togglePause()));
+
+    // landscape-guard.js: a phone held upright is covered by a "turn your phone" card, so pause the run.
+    window.addEventListener('landscape-guard', function (e) {
+        if (e.detail && e.detail.blocked) {
+            releaseAll();
+            withScene((s) => s.pause());
+        }
+    });
 
     document.addEventListener('visibilitychange', function () {
         if (document.hidden) {

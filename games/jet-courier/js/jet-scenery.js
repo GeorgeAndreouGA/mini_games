@@ -399,7 +399,7 @@ function buildWalkers(scene) {
 
 /* ---------- scenery ---------- */
 
-const SKY_W = 400;
+let SKY_W = 400; // art pixels; widened on wide phone screens (see buildScenery)
 const FLOOR_ART = 200; // game FLOOR (400) in art pixels
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
@@ -436,7 +436,7 @@ function buildSky(scene, st, i) {
 function buildStars(scene) {
     const rng = mulberry(77);
     const stars = [];
-    for (let k = 0; k < 70; k++) stars.push({ x: Math.floor(rng() * SKY_W), y: Math.floor(rng() * 150), big: rng() < 0.12, tw: rng() < 0.3 });
+    for (let k = 0, n = Math.round(70 * SKY_W / 400); k < n; k++) stars.push({ x: Math.floor(rng() * SKY_W), y: Math.floor(rng() * 150), big: rng() < 0.12, tw: rng() < 0.3 });
     ['a', 'b'].forEach((v) => canvasTex(scene, 'jc-stars-' + v, SKY_W, 160, (c) => {
         for (const s of stars) {
             if (s.tw && ((v === 'a') === (s.x % 2 === 0))) continue; // twinkling stars alternate
@@ -559,7 +559,8 @@ function buildRoad(scene) {
     });
 }
 
-export function buildScenery(scene) {
+export function buildScenery(scene, worldW) {
+    if (worldW) SKY_W = Math.max(400, Math.round(worldW / PX));
     canvasTex(scene, 'jc-px', 1, 1, (c) => R(c, '#ffffff', 0, 0, 1, 1));
     buildCourier(scene);
     buildEnemies(scene);

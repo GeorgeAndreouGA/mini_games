@@ -11,7 +11,9 @@ mkdirSync(dist, { recursive: true });
 const staticFiles = [
   'index.html',
   'css/style.css',
+  'css/landscape.css',
   'js/jet-ambient.js',
+  'js/landscape-guard.js',
   'js/jet-cursor.js',
   'js/jet-settings.js',
   'js/jet-sound.js'

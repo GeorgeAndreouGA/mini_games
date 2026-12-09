@@ -12,6 +12,9 @@ import bossMeta from '../assets/models/boss.json';
     const stageEl = document.getElementById('game-stage');
     const TOUCH_DEVICE = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
     const SIMPLE_RENDER = TOUCH_DEVICE;
+    // A phone is played sideways, so it gets a wide arena that fills the landscape screen
+    // (see body.phone in css/style.css). Tablets and desktops keep the 3:2 arena.
+    const PHONE = TOUCH_DEVICE && Math.min(window.innerWidth, window.innerHeight) <= 500;
 
     const scoreEl = document.getElementById('score');
     const bestEl = document.getElementById('best');
@@ -27,8 +30,8 @@ import bossMeta from '../assets/models/boss.json';
     const upgradeChoices = document.getElementById('upgradeChoices');
     const weaponBtn = document.getElementById('btn-weapon');
 
-    const W = TOUCH_DEVICE ? 780 : 900;
-    const H = TOUCH_DEVICE ? 520 : 600;
+    const W = PHONE ? 960 : TOUCH_DEVICE ? 780 : 900;
+    const H = PHONE ? 440 : TOUCH_DEVICE ? 520 : 600;
     const TAU = Math.PI * 2;
 
     const BEST_KEY = 'shamble:best';
@@ -1379,6 +1382,10 @@ import bossMeta from '../assets/models/boss.json';
     }
 
     if (TOUCH_DEVICE) document.body.classList.add('has-touch');
+    if (PHONE) {
+        document.body.classList.add('phone');
+        document.documentElement.style.setProperty('--arena-aspect', String(W / H));
+    }
 
     function isInteractiveTarget(target) {
         if (!target || !(target instanceof Element)) return false;
@@ -1438,6 +1445,15 @@ import bossMeta from '../assets/models/boss.json';
     window.addEventListener('blur', function () {
         resetInputs();
         withScene((s) => s.pause());
+    });
+
+    // landscape-guard.js: a phone held upright covers the game with a "turn your phone" card,
+    // so pause (the player taps to resume after turning back).
+    window.addEventListener('landscape-guard', function (e) {
+        if (e.detail && e.detail.blocked) {
+            resetInputs();
+            withScene((s) => s.pause());
+        }
     });
 
     document.addEventListener('visibilitychange', function () {

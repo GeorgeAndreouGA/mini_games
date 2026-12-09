@@ -7,7 +7,7 @@
     <title>Jet Courier</title>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M9 22 L12 31 L15 22 Z' fill='%23fb923c' stroke='%23111' stroke-width='1.5'/%3E%3Crect x='6' y='9' width='9' height='13' rx='2' fill='%239ca3af' stroke='%23111' stroke-width='2'/%3E%3Crect x='14' y='12' width='14' height='12' rx='2' fill='%23d9a066' stroke='%23111' stroke-width='2'/%3E%3Crect x='19.5' y='12' width='3' height='12' fill='%23ef4444'/%3E%3Ccircle cx='17' cy='6' r='4' fill='%237dd3fc' stroke='%23111' stroke-width='2'/%3E%3C/svg%3E">
     <link rel="preload" href="assets/fonts/PressStart2P-Regular.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="css/style.css?v=2">
+    <link rel="stylesheet" href="css/style.css?v=3">
 </head>
 <body class="retro-game jet-game">
     <div class="container">
@@ -37,7 +37,29 @@
                     <button id="overlayBtn" class="overlay-btn" style="display:none;">Fly Again</button>
                 </div>
             </div>
+            <div id="slots" class="overlay slots hidden jet-ui" role="dialog" aria-label="Lucky spin">
+                <div class="overlay-content">
+                    <p class="overlay-message">Lucky Spin</p>
+                    <div class="reels">
+                        <canvas class="reel" width="24" height="24"></canvas>
+                        <canvas class="reel" width="24" height="24"></canvas>
+                        <canvas class="reel" width="24" height="24"></canvas>
+                    </div>
+                    <p id="slotMsg" class="overlay-subtext"></p>
+                    <button id="slotBtn" class="overlay-btn jet-ui">Spin</button>
+                </div>
+            </div>
         </div>
+
+        <section class="meta-panel jet-ui" id="metaPanel" aria-label="Missions">
+            <div class="meta-head">
+                <span class="meta-chip"><span class="meta-key">Rank</span> <b id="metaRank">ROOKIE</b></span>
+                <span class="meta-chip"><canvas class="ico" data-ico="star" width="14" height="14"></canvas> <b id="metaStars">0</b></span>
+                <span class="meta-chip"><canvas class="ico" data-ico="coin0" width="14" height="14"></canvas> <b id="metaBank">0</b></span>
+                <button id="hangarBtn" class="meta-btn jet-ui">Hangar</button>
+            </div>
+            <ul id="missions" class="missions"></ul>
+        </section>
         <p class="controls-hint">
             <span class="desktop-hint">Hold SPACE, &uarr; or the mouse button to fly &middot; release to drop &middot; P to pause</span>
             <span class="mobile-hint">Press and hold the screen or BOOST to fly</span>
@@ -58,14 +80,25 @@
                 <li>A flashing <strong>!</strong> on the right edge means a stray <strong>rocket</strong> is locking on to your height. Move away before it turns red!</li>
                 <li>Grab <strong>coins</strong> (+2 each). Every <strong>500 m</strong> you complete a delivery for a +50 bonus.</li>
                 <li>Power-ups: the blue <strong>shield</strong> saves you from one hit, and the pink <strong>magnet</strong> pulls in nearby coins for a few seconds.</li>
+                <li><strong>Laser walls</strong> warn with flashing red lines, then fire for a moment. Be in the gap when they go off!</li>
+                <li>Smash a <strong>ride crate</strong> for a surprise ride. The <strong>scooter</strong> drives on the road: tap to hop, hold to hop higher, and it takes a hit for you. The <strong>flip belt</strong> flips gravity every time you tap, so you run on the road or the cables.</li>
+                <li>A purple <strong>lucky token</strong> gives you a slot spin after the run. Finish <strong>missions</strong> for stars, coins and a better rank, then spend coins in the <strong>Hangar</strong>.</li>
                 <li>Score = metres flown + coins + delivery bonuses. The city speeds up the further you go. Press <strong>P</strong> to pause.</li>
             </ul>
         </details>
     </div>
+    <div id="hangar" class="hangar hidden jet-ui" role="dialog" aria-label="Hangar">
+        <div class="hangar-box">
+            <h2 class="hangar-title">Hangar</h2>
+            <p class="hangar-bank"><canvas class="ico" data-ico="coin0" width="14" height="14"></canvas> <b id="hangarBank">0</b> coins</p>
+            <ul id="hangarList" class="hangar-list"></ul>
+            <button id="hangarClose" class="overlay-btn jet-ui">Close</button>
+        </div>
+    </div>
     <script src="js/jet-cursor.js?v=1"></script>
     <script src="js/jet-ambient.js?v=1"></script>
     <script src="js/jet-sound.js?v=1"></script>
-    <script src="js/game.js?v=4"></script>
+    <script src="js/game.js?v=5"></script>
     <script src="js/jet-settings.js?v=1"></script>
 </body>
 </html>

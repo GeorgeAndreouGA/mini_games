@@ -163,6 +163,9 @@ function courierBody(c, face) {
     R(c, P.peach, 12, 12, 2, 2);
 }
 
+// Scooter with the courier riding it: origin is the midpoint between the wheels, on the ground.
+export const SCOOTER = { w: 40, h: 38, ox: 17.5 / 40, oy: 34 / 38 };
+
 const RUN_LEGS = [
     [[5, 3], [10, 6]],
     [[7, 6], [9, 4]],
@@ -297,6 +300,101 @@ function buildPickups(scene) {
         R(c, mark, 8, 4, 2, 7);
         R(c, mark, 8, 13, 2, 2);
     }));
+}
+
+
+// Draw a small pixel glyph from '#' rows.
+function glyph(c, rows, x, y, col) {
+    c.fillStyle = col;
+    rows.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === '#') c.fillRect(x + i, y + j, 1, 1); });
+}
+const STAR5 = ['..#..', '.###.', '#####', '.###.', '.#.#.'];
+const BOLT = ['...##', '..##.', '.###.', '.####', '...#.', '..#..', '.#...'];
+
+function buildRides(scene) {
+    // ride crate: wooden box with a "?" panel; the ride inside is a surprise
+    sprite(scene, 'jc-crate', 26, 26, (c) => {
+        c.translate(2, 2);
+        R(c, '#c8863f', 0, 0, 22, 22);
+        R(c, '#e0a860', 0, 0, 22, 2);
+        R(c, '#8a5a28', 0, 20, 22, 2);
+        R(c, '#8a5a28', 0, 0, 2, 22); R(c, '#8a5a28', 20, 0, 2, 22);
+        R(c, P.blue, 5, 4, 12, 14);
+        R(c, '#1f6fb5', 5, 16, 12, 2);
+        glyph(c, ['.###.', '#...#', '....#', '..##.', '..#..', '.....', '..#..'], 8, 6, P.white);
+    });
+    // lucky token: purple coin with a star, for the bonus spin
+    sprite(scene, 'jc-token', 20, 20, (c) => {
+        c.translate(1, 1);
+        disc(c, '#7a2ee0', 8, 8, 8);
+        disc(c, '#b46cff', 8, 8, 6);
+        glyph(c, STAR5, 6, 6, P.white);
+    });
+    sprite(scene, 'jc-star', 14, 14, (c) => {
+        c.translate(1, 1);
+        glyph(c, STAR5, 3, 3, P.yellow);
+        R(c, P.orange, 4, 7, 3, 1);
+    });
+    sprite(scene, 'jc-bolt', 14, 14, (c) => {
+        c.translate(1, 1);
+        glyph(c, BOLT, 3, 2, P.yellow);
+    });
+
+    // scooter with rider: 0/1 spin the wheels, 2 is the in-air pose
+    [0, 1, 2].forEach((i) => sprite(scene, 'jc-sc' + i, SCOOTER.w, SCOOTER.h, (c) => {
+        c.translate(4, 3);
+        // body, deck and front stem
+        R(c, P.blue, 3, 22, 21, 3);
+        R(c, P.white, 3, 22, 21, 1);
+        R(c, '#1f6fb5', 3, 24, 21, 1);
+        R(c, P.blue, 0, 20, 5, 4);
+        R(c, P.lgray, 22, 12, 2, 11);
+        R(c, P.dgray, 20, 11, 5, 2);
+        R(c, P.yellow, 24, 20, 2, 3);
+        // wheels
+        for (const wx of [6, 21]) {
+            disc(c, '#3a3e5c', wx, 27, 4);
+            disc(c, P.lgray, wx, 27, 1);
+            if (i === 1) R(c, P.lgray, wx - 3, 27, 7, 1);
+            else R(c, P.lgray, wx, 24, 1, 7);
+        }
+        // rider: back, head, parcel and bent legs resting on the deck
+        courierBody(c);
+        R(c, '#2f6fdb', 7, 19, 7, 3);
+        R(c, P.wood, 12, 21, 4, 2);
+    }));
+}
+
+function buildLasers(scene) {
+    // wall emitters the laser beams shoot out of; the second frame is lit
+    [0, 1].forEach((i) => sprite(scene, 'jc-lcap' + i, 14, 30, (c) => {
+        c.translate(1, 1);
+        R(c, '#5a5f7a', 0, 0, 10, 26);
+        R(c, '#8a8fa6', 0, 0, 10, 2);
+        R(c, '#3a3e5c', 8, 0, 2, 26);
+        R(c, i ? P.red : '#7a0030', 2, 8, 6, 10);
+        R(c, i ? P.white : P.red, 4, 11, 2, 4);
+        R(c, P.yellow, 1, 4, 1, 1); R(c, P.yellow, 1, 21, 1, 1);
+    }));
+}
+
+const WALKERS = [
+    { shirt: '#ff77a8', hair: '#5a2d1a', pants: '#1d2b53' },
+    { shirt: '#00a152', hair: '#14112b', pants: '#5f574f' },
+    { shirt: '#8a4dff', hair: '#e0a860', pants: '#1d2b53' }
+];
+function buildWalkers(scene) {
+    WALKERS.forEach((w, k) => [0, 1, 2].forEach((f) => sprite(scene, 'jc-w' + k + f, 14, 20, (c) => {
+        c.translate(2, 2);
+        R(c, P.peach, 2, 2, 4, 4);
+        R(c, w.hair, 2, 1, 4, 2);
+        R(c, w.shirt, 1, 6, 6, 6);
+        R(c, w.pants, f === 1 ? 2 : 1, 12, 2, 5);
+        R(c, w.pants, f === 1 ? 4 : 5, 12, 2, 5);
+        R(c, P.wood, f === 1 ? 2 : 1, 16, 3, 1);
+        R(c, P.wood, f === 1 ? 4 : 5, 16, 3, 1);
+        if (f === 2) { R(c, w.shirt, 7, 2, 2, 5); R(c, P.peach, 7, 1, 2, 2); } else R(c, w.shirt, 0, 7, 1, 4);
+    })));
 }
 
 /* ---------- scenery ---------- */
@@ -466,6 +564,9 @@ export function buildScenery(scene) {
     buildCourier(scene);
     buildEnemies(scene);
     buildPickups(scene);
+    buildRides(scene);
+    buildLasers(scene);
+    buildWalkers(scene);
     buildStars(scene);
     buildClouds(scene);
     STAGES.forEach((st, i) => buildSky(scene, st, i));

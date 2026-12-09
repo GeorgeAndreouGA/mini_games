@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { buildScenery, STAGES, COURIER, NUM, PX } from './jet-scenery.js';
+import { buildScenery, STAGES, COURIER, SCOOTER, NUM, PX } from './jet-scenery.js';
+import { meta } from './jet-meta.js';
 
 (() => {
     'use strict';
@@ -116,6 +117,8 @@ import { buildScenery, STAGES, COURIER, NUM, PX } from './jet-scenery.js';
     ];
 
     let activeScene = null;
+    let tapQueued = false; // a press that may be shorter than one frame
+    meta.init({ onMission: (m) => { if (activeScene) activeScene.onMission(m); } });
 
     class CourierScene extends Phaser.Scene {
         constructor() {
@@ -174,14 +177,19 @@ import { buildScenery, STAGES, COURIER, NUM, PX } from './jet-scenery.js';
             this.g = this.add.graphics().setDepth(3);
             this.courierSprite = this.add.sprite(0, 0, 'jc-c-run0', 0).setDepth(3.5).setScale(PX).setVisible(false);
             this.flameSprite = this.add.image(0, 0, 'jc-flame0').setDepth(3.45).setScale(PX).setOrigin(0.5, 0).setVisible(false);
-            this.pools = { drone: [], rocket: [], rflame: [], coin: [], emit: [], pu: [], warn: [] };
-            this.poolUsed = { drone: 0, rocket: 0, rflame: 0, coin: 0, emit: 0, pu: 0, warn: 0 };
+            this.pools = { drone: [], rocket: [], rflame: [], coin: [], emit: [], pu: [], warn: [], crate: [], token: [], walker: [], lcapL: [], lcapR: [] };
+            this.poolUsed = { drone: 0, rocket: 0, rflame: 0, coin: 0, emit: 0, pu: 0, warn: 0, crate: 0, token: 0, walker: 0, lcapL: 0, lcapR: 0 };
+            this.laserG = this.add.graphics().setDepth(4.3);
             this.over = this.add.graphics().setDepth(3.8);
             this.fx = this.add.graphics().setDepth(4);
             this.flash = this.add.rectangle(W / 2, H / 2, W, H, 0xffffff).setDepth(5.5).setAlpha(0);
             this.flashT = 0;
 
             this.banner = pixText(this, W / 2, 96, '', '#ffec27', 2).setDepth(6).setAlpha(0);
+            this.toastText = pixText(this, W / 2, 150, '', '#ffffff', 1).setDepth(6).setAlpha(0);
+            this.toastT = 0;
+            this.rideLabel = pixText(this, 0, 0, '', '#ffffff', 1).setDepth(4.1).setVisible(false);
+            meta.ready(this.textures);
 
             this.floaters = [];
             this.resetGame();
@@ -203,13 +211,25 @@ import { buildScenery, STAGES, COURIER, NUM, PX } from './jet-scenery.js';
             this.coinList = [];
             this.rockets = [];
             this.powerups = [];
+            this.crates = [];
+            this.tokenItems = [];
+            this.lasers = [];
+            this.walkers = [];
+            this.ride = null;
+            this.tokensGot = 0;
+            this.prevThrust = false;
+            this.jumpBuf = 0;
             this.particles = [];
             this.floaters.forEach((f) => f.text.destroy());
             this.floaters = [];
             this.nextSpawn = W + 260;
             this.rocketTimer = 12;
             this.powerTimer = rand(18, 26);
-            this.shield = false;
+            this.rideTimer = rand(18, 26) * (meta.has('radar') ? 0.7 : 1);
+            this.tokenTimer = rand(30, 50);
+            this.laserTimer = rand(5, 9);
+            this.magnetMax = meta.has('magnet') ? MAGNET_TIME * 1.6 : MAGNET_TIME;
+            this.shield = meta.has('shield');
             this.magnet = 0;
             this.invuln = 0;
             this.shake = 0;
@@ -227,6 +247,7 @@ import { buildScenery, STAGES, COURIER, NUM, PX } from './jet-scenery.js';
         difficulty() { return clamp(this.metres() / 2600, 0, 1); }
 
         action() {
+            if (meta.isOpen() || this.state === 'spin') return;
             if (this.state === 'ready') {
                 this.start();
             } else if (this.state === 'over') {
@@ -237,6 +258,8 @@ import { buildScenery, STAGES, COURIER, NUM, PX } from './jet-scenery.js';
         start() {
             this.state = 'play';
             hideOverlay();
+            meta.startRun();
+            tapQueued = false;
             playSound('click');
             const s = sound();
             if (s && s.startMusic) s.startMusic();
@@ -267,6 +290,8 @@ import { buildScenery, STAGES, COURIER, NUM, PX } from './jet-scenery.js';
         spawnChunk() {
             const d = this.difficulty();
             const x0 = this.nextSpawn;
+            if (this.ride && this.ride.type === 'scooter') this.spawnCoinRow(x0 + 40, FLOOR - 26 - rand(0, 40), 5 + randInt(0, 3));
+            else if (this.ride) this.spawnCoinRow(x0, Math.random() < 0.5 ? FLOOR - 24 : CEIL + 36, 6);
             const roll = Math.random();
             let len = 0;
 
@@ -363,6 +388,7 @@ import { buildScenery, STAGES, COURIER, NUM, PX } from './jet-scenery.js';
             else if (this.state === 'ready') {
                 this.player.run += dt * 6;
             }
+            this.stepWalkers(dt);
             this.stepParticles(dt);
             this.render();
         }
@@ -370,34 +396,42 @@ import { buildScenery, STAGES, COURIER, NUM, PX } from './jet-scenery.js';
         step(dt) {
             const p = this.player;
             const d = this.difficulty();
-            const thrust = inputHeld();
+            const held = inputHeld();
+            const pressed = tapQueued || (held && !this.prevThrust);
+            tapQueued = false;
+            this.prevThrust = held;
+            if (pressed) this.jumpBuf = 0.14;
+            else this.jumpBuf = Math.max(0, this.jumpBuf - dt);
+            const ride = this.ride;
+            const thrust = held && !ride; // the jetpack only fires when not riding something
             if (thrust !== this.thrusting) {
                 this.thrusting = thrust;
                 setThrustSound(thrust);
             }
 
-            this.speed = lerp(START_SPEED, MAX_SPEED, d);
+            this.speed = lerp(START_SPEED, MAX_SPEED, d) * (ride && ride.type === 'scooter' ? 1.08 : 1);
             this.wx += this.speed * dt;
 
-            p.vy += GRAVITY * dt;
-            if (thrust) p.vy -= THRUST * dt;
-            p.vy = clamp(p.vy, MAX_UP, MAX_DOWN);
-            p.y += p.vy * dt;
-            if (p.y > FLOOR - FOOT) {
-                p.y = FLOOR - FOOT;
-                if (p.vy > 200) playSound('land');
-                p.vy = 0;
-                p.onFloor = true;
+            if (ride) {
+                this.stepRide(dt, held, pressed);
             } else {
-                p.onFloor = false;
-            }
-            if (p.y < CEIL + HEAD - 14) {
-                p.y = CEIL + HEAD - 14;
-                if (p.vy < 0) p.vy = 0;
-            }
-            if (p.onFloor) p.run += dt * this.speed / 22;
-
-            if (thrust && !motionOff()) {
+                p.vy += GRAVITY * dt;
+                if (thrust) p.vy -= THRUST * dt;
+                p.vy = clamp(p.vy, MAX_UP, MAX_DOWN);
+                p.y += p.vy * dt;
+                if (p.y > FLOOR - FOOT) {
+                    p.y = FLOOR - FOOT;
+                    if (p.vy > 200) playSound('land');
+                    p.vy = 0;
+                    p.onFloor = true;
+                } else {
+                    p.onFloor = false;
+                }
+                if (p.y < CEIL + HEAD - 14) {
+                    p.y = CEIL + HEAD - 14;
+                    if (p.vy < 0) p.vy = 0;
+                }
+                if (p.onFloor) p.run += dt * this.speed / 22;
             }
 
             // spawning
@@ -416,6 +450,27 @@ import { buildScenery, STAGES, COURIER, NUM, PX } from './jet-scenery.js';
             if (this.powerTimer <= 0) {
                 this.powerups.push({ x: this.wx + W + 40, baseY: rand(CEIL + 70, FLOOR - 70), kind: Math.random() < 0.55 ? 'shield' : 'magnet', ph: 0, y: 0 });
                 this.powerTimer = rand(22, 32);
+            }
+            if (this.metres() > 300) {
+                if (!this.ride) {
+                    this.rideTimer -= dt;
+                    if (this.rideTimer <= 0) {
+                        this.crates.push({ x: this.wx + W + 40, baseY: rand(CEIL + 80, FLOOR - 60), ph: 0, y: 0 });
+                        this.rideTimer = rand(26, 38) * (meta.has('radar') ? 0.7 : 1);
+                    }
+                }
+                this.tokenTimer -= dt;
+                if (this.tokenTimer <= 0) {
+                    this.tokenItems.push({ x: this.wx + W + 40, baseY: rand(CEIL + 70, FLOOR - 70), ph: 0, y: 0 });
+                    this.tokenTimer = rand(45, 70);
+                }
+            }
+            if (this.metres() > 450) {
+                this.laserTimer -= dt;
+                if (this.laserTimer <= 0 && !this.lasers.length && !this.rockets.some((r) => r.phase !== 'fly')) {
+                    this.spawnLaser(d);
+                    this.laserTimer = lerp(16, 8, d) + rand(0, 5);
+                }
             }
 
             // hazards
@@ -455,6 +510,26 @@ import { buildScenery, STAGES, COURIER, NUM, PX } from './jet-scenery.js';
             }
             this.rockets = this.rockets.filter((r) => r.x > -80 && !r.dead);
 
+            // laser walls (screen-space): flashing warning, then a short burst of beam
+            for (const L of this.lasers) {
+                L.t += dt;
+                if (L.phase === 'warn') {
+                    if (L.t > L.warn) {
+                        L.phase = 'fire';
+                        L.t = 0;
+                        playSound('laserFire');
+                        if (!motionOff()) this.shake = Math.max(this.shake, 0.15);
+                    }
+                } else if (L.phase === 'fire') {
+                    if (L.sweep) for (const b of L.bands) b.y = clamp(b.y + L.sweep * dt, CEIL + 24, FLOOR - 24);
+                    for (const b of L.bands) {
+                        if (Math.abs(hy - b.y) < b.th / 2 + hitR - 2) this.hit({ type: 'laser' });
+                    }
+                    if (L.t > L.fire) { L.phase = 'done'; meta.add('lasers', 1); }
+                }
+            }
+            this.lasers = this.lasers.filter((L) => L.phase !== 'done');
+
             // coins
             const magnetOn = this.magnet > 0;
             for (const c of this.coinList) {
@@ -472,6 +547,7 @@ import { buildScenery, STAGES, COURIER, NUM, PX } from './jet-scenery.js';
                 if (Math.hypot(c.x - px, c.y - p.y) < PLAYER_R + COIN_R + 2) {
                     c.got = true;
                     this.coins++;
+                    meta.add('coins', 1);
                     this.coinStreak++;
                     this.coinStreakT = 0.5;
                     playSound('coin', this.coinStreak);
@@ -492,15 +568,38 @@ import { buildScenery, STAGES, COURIER, NUM, PX } from './jet-scenery.js';
                     u.got = true;
                     if (u.kind === 'shield') {
                         this.shield = true;
+                        meta.add('shields', 1);
                         this.floatText(PLAYER_X, p.y - 30, 'SHIELD!', '#29adff');
                     } else {
-                        this.magnet = MAGNET_TIME;
+                        this.magnet = this.magnetMax;
+                        meta.add('magnets', 1);
                         this.floatText(PLAYER_X, p.y - 30, 'MAGNET!', '#ff77a8');
                     }
                     playSound('power');
                 }
             }
             this.powerups = this.powerups.filter((u) => !u.got && u.x > this.wx - 60);
+            for (const c of this.crates) {
+                c.ph += dt * 2.2;
+                c.y = c.baseY + Math.sin(c.ph) * 18;
+                if (!this.ride && Math.hypot(c.x - px, c.y - p.y) < PLAYER_R + 20) {
+                    c.got = true;
+                    this.startRide(pick(['scooter', 'scooter', 'belt']));
+                }
+            }
+            this.crates = this.crates.filter((c) => !c.got && c.x > this.wx - 60);
+            for (const t of this.tokenItems) {
+                t.ph += dt * 3;
+                t.y = t.baseY + Math.sin(t.ph) * 22;
+                if (Math.hypot(t.x - px, t.y - p.y) < PLAYER_R + 18) {
+                    t.got = true;
+                    this.tokensGot++;
+                    meta.add('tokens', 1);
+                    this.floatText(PLAYER_X, p.y - 30, 'LUCKY TOKEN!', '#b46cff');
+                    playSound('token');
+                }
+            }
+            this.tokenItems = this.tokenItems.filter((t) => !t.got && t.x > this.wx - 60);
             if (this.magnet > 0) this.magnet = Math.max(0, this.magnet - dt);
             if (this.invuln > 0) this.invuln = Math.max(0, this.invuln - dt);
 
@@ -509,16 +608,31 @@ import { buildScenery, STAGES, COURIER, NUM, PX } from './jet-scenery.js';
             const due = Math.floor(m / DELIVERY_EVERY);
             if (due > this.deliveries) {
                 this.deliveries = due;
+                meta.add('deliveries', 1);
                 this.bonus += DELIVERY_BONUS;
                 this.showBanner('DELIVERY ' + due + '! +' + DELIVERY_BONUS);
                 playSound('delivery');
             }
 
+            meta.set('dist', m);
             this.updateHud();
         }
 
         hit(src) {
             if (this.state !== 'play' || this.invuln > 0) return;
+            const ride = this.ride;
+            if (ride && ride.type === 'scooter') {
+                ride.hp -= 1;
+                if (src && src.type === 'drone') src.dead = true;
+                if (ride.hp <= 0) this.endRide(true);
+                else {
+                    this.invuln = 1.0;
+                    this.burst(PLAYER_X, this.player.y, NUM.orange, 16);
+                    playSound('shieldPop');
+                    if (!motionOff()) this.shake = 0.25;
+                }
+                return;
+            }
             if (this.shield) {
                 this.shield = false;
                 this.invuln = 1.2;
@@ -533,6 +647,7 @@ import { buildScenery, STAGES, COURIER, NUM, PX } from './jet-scenery.js';
 
         die() {
             this.state = 'dying';
+            this.ride = null;
             this.thrusting = false;
             setThrustSound(false);
             const s = sound();
@@ -583,17 +698,26 @@ import { buildScenery, STAGES, COURIER, NUM, PX } from './jet-scenery.js';
                 lsSet(LS_BEST_DIST, m);
             }
             this.updateHud();
+            meta.endRun(this.coins);
             if (newBest) playSound('best');
             else playSound('lose');
-            showOverlay(
+            const summary = () => showOverlay(
                 newBest ? 'New best: ' + this.score + '!' : 'Crash landing!',
-                m + ' m flown, ' + this.coins + ' coins, ' + this.deliveries + ' deliveries. Best distance: ' + this.bestDist + ' m',
+                m + ' m flown, ' + this.coins + ' coins banked, ' + this.deliveries + ' deliveries. Best distance: ' + this.bestDist + ' m',
                 true
             );
+            if (this.tokensGot > 0) {
+                this.state = 'spin';
+                this.time.delayedCall(900, () => meta.spin(this.tokensGot, () => {
+                    this.state = 'over';
+                    this.overAt = this.time.now;
+                    summary();
+                }));
+            } else summary();
         }
 
         calcScore() {
-            return this.metres() + this.coins * 2 + this.bonus;
+            return this.metres() + this.coins * (meta.has('gold') ? 3 : 2) + this.bonus;
         }
 
         updateHud() {
@@ -601,6 +725,141 @@ import { buildScenery, STAGES, COURIER, NUM, PX } from './jet-scenery.js';
             scoreEl.textContent = this.score;
             distEl.textContent = this.metres() + ' m';
             bestEl.textContent = Math.max(this.best, this.state === 'play' ? this.score : 0);
+        }
+
+        /* ---------- rides, lasers, missions ---------- */
+
+        startRide(type) {
+            this.ride = type === 'scooter'
+                ? { type, hp: meta.has('armor') ? 2 : 1, acc: 0 }
+                : { type, t: 14, gdir: 1, acc: 0 };
+            this.thrusting = false;
+            setThrustSound(false);
+            this.exhaust.emitting = false;
+            this.smoke.emitting = false;
+            this.jumpBuf = 0;
+            meta.add('rides', 1);
+            playSound('crate');
+            this.showBanner(type === 'scooter' ? 'SCOOTER!' : 'FLIP BELT!');
+            this.burst(PLAYER_X, this.player.y, NUM.yellow, 14);
+        }
+
+        endRide(broke) {
+            if (!this.ride) return;
+            this.ride = null;
+            this.player.vy = broke ? -320 : 0;
+            this.rideTimer = rand(24, 34) * (meta.has('radar') ? 0.7 : 1);
+            if (broke) {
+                this.invuln = 1.4;
+                this.burst(PLAYER_X, this.player.y + 10, NUM.orange, 26);
+                this.sparks.explode(motionOff() ? 8 : 24, PLAYER_X, this.player.y + 10);
+                playSound('rideBreak');
+                if (!motionOff()) this.shake = 0.3;
+            }
+        }
+
+        stepRide(dt, held, pressed) {
+            const p = this.player;
+            const ride = this.ride;
+            const m = this.speed * dt / PX_PER_M;
+            ride.acc += m;
+            const whole = Math.floor(ride.acc);
+            if (whole > 0) {
+                ride.acc -= whole;
+                meta.add(ride.type === 'scooter' ? 'scooterM' : 'beltM', whole);
+            }
+            if (ride.type === 'scooter') {
+                // heavy gravity, tap to hop, hold to hop higher
+                const g = held && p.vy < 0 ? 1700 : 3200;
+                p.vy = Math.min(p.vy + g * dt, 900);
+                if (this.jumpBuf > 0 && p.onFloor) {
+                    p.vy = -760;
+                    p.onFloor = false;
+                    this.jumpBuf = 0;
+                    playSound('hop');
+                }
+                p.y += p.vy * dt;
+                if (p.y >= FLOOR - FOOT) {
+                    if (!p.onFloor && p.vy > 250) {
+                        playSound('land');
+                        if (!motionOff()) this.sparkle(PLAYER_X, FLOOR, NUM.lgray, 4);
+                    }
+                    p.y = FLOOR - FOOT;
+                    p.vy = 0;
+                    p.onFloor = true;
+                } else p.onFloor = false;
+                if (p.y < CEIL + HEAD - 14) {
+                    p.y = CEIL + HEAD - 14;
+                    if (p.vy < 0) p.vy = 0;
+                }
+                if (p.onFloor) p.run += dt * this.speed / 14;
+            } else {
+                // flip belt: every tap turns gravity around, so the courier runs on the road or the cables
+                ride.t -= dt;
+                if (pressed) {
+                    ride.gdir *= -1;
+                    p.vy = ride.gdir * 160;
+                    p.onFloor = false;
+                    playSound('flip');
+                    if (!motionOff()) this.sparkle(PLAYER_X, p.y, NUM.cyan, 8);
+                }
+                p.vy = clamp(p.vy + 2300 * ride.gdir * dt, -MAX_DOWN, MAX_DOWN);
+                p.y += p.vy * dt;
+                const floorY = FLOOR - FOOT;
+                const ceilY = CEIL + FOOT + 2;
+                const was = p.onFloor;
+                p.onFloor = false;
+                if (p.y >= floorY) {
+                    p.y = floorY;
+                    if (p.vy > 0) p.vy = 0;
+                    if (ride.gdir > 0) p.onFloor = true;
+                } else if (p.y <= ceilY) {
+                    p.y = ceilY;
+                    if (p.vy < 0) p.vy = 0;
+                    if (ride.gdir < 0) p.onFloor = true;
+                }
+                if (p.onFloor && !was) playSound('land');
+                if (p.onFloor) p.run += dt * this.speed / 22;
+                if (ride.t <= 0) this.endRide(false);
+            }
+        }
+
+        spawnLaser(d) {
+            const kind = pick(d < 0.2 ? ['single', 'double'] : ['single', 'double', 'triple', 'sweep']);
+            const th = 22;
+            const lo = CEIL + 50;
+            const hi = FLOOR - 50;
+            let bands;
+            let sweep = 0;
+            if (kind === 'double') {
+                const y = rand(lo, hi - 150);
+                bands = [{ y, th }, { y: y + 150, th }];
+            } else if (kind === 'triple') {
+                const y = rand(lo, hi - 260);
+                bands = [{ y, th }, { y: y + 130, th }, { y: y + 260, th }];
+            } else if (kind === 'sweep') {
+                sweep = (Math.random() < 0.5 ? -1 : 1) * rand(70, 110);
+                bands = [{ y: sweep > 0 ? rand(lo, lo + 90) : rand(hi - 90, hi), th }];
+            } else bands = [{ y: rand(lo, hi), th }];
+            this.lasers.push({ phase: 'warn', t: 0, warn: lerp(1.6, 1.15, d), fire: kind === 'sweep' ? 1.3 : 0.8, bands, sweep });
+            playSound('laserWarn');
+        }
+
+        onMission(m) {
+            this.toastText.setText('MISSION DONE! +' + m.reward + ' COINS').setColor('#ffec27').setAlpha(1);
+            this.toastT = 2.6;
+        }
+
+        stepWalkers(dt) {
+            const w = this.walkers;
+            while (w.length < 5) {
+                w.push({
+                    x: this.wx + (w.length < 3 ? rand(0, W) : W + rand(0, 300)),
+                    dir: Math.random() < 0.5 ? -1 : 1, spd: rand(14, 26), kind: randInt(0, 2), ph: rand(0, 6)
+                });
+            }
+            for (const c of w) c.x += c.dir * c.spd * dt;
+            this.walkers = w.filter((c) => c.x > this.wx - 120);
         }
 
         /* ---------- effects ---------- */
@@ -642,6 +901,10 @@ import { buildScenery, STAGES, COURIER, NUM, PX } from './jet-scenery.js';
                 return true;
             });
             if (this.shake > 0) this.shake = Math.max(0, this.shake - dt);
+            if (this.toastT > 0) {
+                this.toastT -= dt;
+                this.toastText.setAlpha(clamp(this.toastT / 0.5, 0, 1));
+            }
             if (this.bannerT > 0) {
                 this.bannerT -= dt;
                 this.banner.setAlpha(clamp(this.bannerT / 0.4, 0, 1));
@@ -773,6 +1036,24 @@ import { buildScenery, STAGES, COURIER, NUM, PX } from './jet-scenery.js';
                 this.poolSprite('pu', 'jc-pu-' + u.kind, x, u.y, 3.2);
             }
 
+            for (const c of this.crates) {
+                const x = c.x - this.wx;
+                if (x > -30 && x < W + 30) this.poolSprite('crate', 'jc-crate', x, c.y, 3.2);
+            }
+            for (const t of this.tokenItems) {
+                const x = t.x - this.wx;
+                if (x > -30 && x < W + 30) this.poolSprite('token', 'jc-token', x, t.y, 3.2);
+            }
+
+            // sidewalk commuters, walking along the shopfronts and waving at the courier
+            for (const c of this.walkers) {
+                const x = c.x - this.wx;
+                if (x < -30 || x > W + 30) continue;
+                const wave = this.player.y < FLOOR - 90 && Math.abs(x - PLAYER_X) < 90;
+                const f = wave ? 2 : (still ? 0 : Math.floor(this.clock * 5 + c.ph) % 2);
+                this.poolSprite('walker', 'jc-w' + c.kind + f, x, FLOOR + 8, 2.3).setOrigin(0.5, 19 / 20).setFlipX(c.dir < 0);
+            }
+
             // hazards
             for (const h of this.hazards) {
                 const x = h.x - this.wx;
@@ -791,6 +1072,7 @@ import { buildScenery, STAGES, COURIER, NUM, PX } from './jet-scenery.js';
                 else this.drawWarning(W - 34, r.y, r.phase === 'lock');
             }
 
+            this.drawLasers(still);
             for (const key in this.pools) {
                 const pool = this.pools[key];
                 for (let i = this.poolUsed[key]; i < pool.length; i++) pool[i].setVisible(false);
@@ -820,13 +1102,27 @@ import { buildScenery, STAGES, COURIER, NUM, PX } from './jet-scenery.js';
                 this.flash.setAlpha(Math.min(0.9, this.flashT * 4));
             } else this.flash.setAlpha(0);
 
-            // magnet timer bar
+            // timer bars: magnet, and the ride (belt time or scooter hits)
+            let barY = H - 32;
             if (this.magnet > 0 && this.state === 'play') {
                 f.fillStyle(INK, 1);
-                f.fillRect(12, H - 32, 132, 18);
+                f.fillRect(12, barY, 132, 18);
                 f.fillStyle(NUM.pink, 1);
-                f.fillRect(16, H - 28, Math.round(124 * (this.magnet / MAGNET_TIME) / PX) * PX, 10);
+                f.fillRect(16, barY + 4, Math.round(124 * (this.magnet / this.magnetMax) / PX) * PX, 10);
+                barY -= 26;
             }
+            if (this.ride && this.state === 'play') {
+                f.fillStyle(INK, 1);
+                f.fillRect(12, barY, 132, 18);
+                if (this.ride.type === 'belt') {
+                    f.fillStyle(NUM.cyan, 1);
+                    f.fillRect(16, barY + 4, Math.round(124 * (this.ride.t / 14) / PX) * PX, 10);
+                } else {
+                    f.fillStyle(NUM.red, 1);
+                    for (let i = 0; i < this.ride.hp; i++) f.fillRect(16 + i * 30, barY + 4, 26, 10);
+                }
+                this.rideLabel.setText(this.ride.type === 'belt' ? 'FLIP BELT' : 'SCOOTER').setPosition(158 + (this.ride.type === 'belt' ? 66 : 50), barY + 9).setVisible(true);
+            } else this.rideLabel.setVisible(false);
         }
 
         // Next free sprite from a per-kind pool (unused ones are hidden after drawing).
@@ -835,6 +1131,36 @@ import { buildScenery, STAGES, COURIER, NUM, PX } from './jet-scenery.js';
             const i = this.poolUsed[key]++;
             if (!pool[i]) pool[i] = this.add.image(0, 0, tex).setScale(PX);
             return pool[i].setTexture(tex).setPosition(x, y).setDepth(depth).setVisible(true);
+        }
+
+        drawLasers(still) {
+            const lg = this.laserG;
+            lg.clear();
+            const blink = still || Math.floor(this.clock * 12) % 2 === 0;
+            for (const L of this.lasers) {
+                const lit = L.phase === 'fire' || blink;
+                for (const b of L.bands) {
+                    const y = Math.round(b.y / PX) * PX;
+                    if (L.phase === 'warn') {
+                        if (blink) {
+                            lg.fillStyle(NUM.red, 1);
+                            for (let x = 24; x < W - 24; x += 16) lg.fillRect(x, y - 1, 8, 2);
+                        }
+                    } else {
+                        const j = still ? 0 : (Math.floor(this.clock * 30) % 3) * 2;
+                        lg.fillStyle(NUM.red, 1);
+                        lg.fillRect(14, y - b.th / 2 - j / 2, W - 28, b.th + j);
+                        lg.fillStyle(NUM.orange, 1);
+                        lg.fillRect(14, y - b.th / 4, W - 28, b.th / 2);
+                        lg.fillStyle(NUM.white, 1);
+                        lg.fillRect(14, y - 2, W - 28, 4);
+                        lg.fillStyle(NUM.pink, 1);
+                        for (let x = 20 + ((Math.floor(this.clock * 20) * 12) % 36); x < W - 20; x += 36) lg.fillRect(x, y - b.th / 2 - 6, 4, 4);
+                    }
+                    this.poolSprite('lcapL', 'jc-lcap' + (lit ? 1 : 0), 8, y, 4.4);
+                    this.poolSprite('lcapR', 'jc-lcap' + (lit ? 1 : 0), W - 8, y, 4.4).setFlipX(true);
+                }
+            }
         }
 
         drawRod(g, x, cy, len, ang, still) {
@@ -900,7 +1226,10 @@ import { buildScenery, STAGES, COURIER, NUM, PX } from './jet-scenery.js';
             if (blink) { sprite.setVisible(false); this.exhaust.emitting = false; this.smoke.emitting = false; return; }
             // tilt in 15 degree steps, like a sprite with a few drawn angles
             const STEP = Math.PI / 12;
-            const raw = dying ? p.spin : clamp(p.vy / 2200, -0.18, 0.22);
+            const ride = !dying ? this.ride : null;
+            const belt = ride && ride.type === 'belt';
+            const sgn = belt ? ride.gdir : 1;
+            const raw = dying ? p.spin : belt ? 0 : clamp(p.vy / 2200, -0.18, 0.22);
             const ang = Math.round(raw / STEP) * STEP;
             const c = Math.cos(ang);
             const s = Math.sin(ang);
@@ -919,14 +1248,19 @@ import { buildScenery, STAGES, COURIER, NUM, PX } from './jet-scenery.js';
             }
 
             let key;
-            if (dying) key = 'jc-c-hit' + (Math.floor(this.clock * 8) % 2);
+            let org = COURIER;
+            if (ride && ride.type === 'scooter') {
+                key = 'jc-sc' + (p.onFloor ? (motionOff() ? 0 : Math.floor(p.run * 0.8) % 2) : 2);
+                org = SCOOTER;
+            } else if (dying) key = 'jc-c-hit' + (Math.floor(this.clock * 8) % 2);
             else if (p.onFloor) key = 'jc-c-run' + (motionOff() ? 0 : Math.floor(p.run * 0.6) % 4);
             else if (this.thrusting || p.vy < 0) key = 'jc-c-fly' + (motionOff() ? 0 : Math.floor(this.clock * 14) % 2);
             else key = 'jc-c-fall';
             // Feet sit FOOT below the centre; the sprite turns around its boots.
-            const feet = P(0, FOOT);
+            const feet = P(0, FOOT * sgn);
             sprite.setTexture(key)
-                .setOrigin(COURIER.ox, COURIER.oy)
+                .setOrigin(org.ox, org.oy)
+                .setScale(PX, PX * sgn)
                 .setRotation(ang)
                 .setPosition(feet.x, feet.y)
                 .setVisible(true);
@@ -943,6 +1277,13 @@ import { buildScenery, STAGES, COURIER, NUM, PX } from './jet-scenery.js';
                 g.beginPath();
                 g.arc(x - 2, y - 4, 40 + pulse, Math.PI * 1.1, Math.PI * 1.45, false);
                 g.strokePath();
+            }
+            if (belt) {
+                for (let i = 0; i < 6; i++) {
+                    const a = (i / 6) * Math.PI * 2 + (motionOff() ? 0 : this.clock * 3);
+                    g.fillStyle(i % 2 ? NUM.cyan : NUM.pink, 1);
+                    g.fillRect(Math.round((x + Math.cos(a) * 30) / PX) * PX - 2, Math.round((y + Math.sin(a) * 30) / PX) * PX - 2, 4, 4);
+                }
             }
             if (this.magnet > 0 && this.state === 'play') {
                 g.fillStyle(NUM.pink, 1);
@@ -1010,6 +1351,7 @@ import { buildScenery, STAGES, COURIER, NUM, PX } from './jet-scenery.js';
             target.closest('.how-to-play') ||
             target.closest('.back-link') ||
             target.closest('.touch-controls') ||
+            target.closest('.jet-ui') ||
             target.closest('#jet-settings-panel') ||
             target.closest('#jet-settings-btn')
         );
@@ -1018,10 +1360,14 @@ import { buildScenery, STAGES, COURIER, NUM, PX } from './jet-scenery.js';
     const THRUST_KEYS = new Set(['Space', 'ArrowUp', 'KeyW']);
 
     document.addEventListener('keydown', function (e) {
+        if (meta.isOpen()) {
+            if (e.key === 'Escape') meta.closeHangar();
+            return;
+        }
         if (THRUST_KEYS.has(e.code) || e.key === ' ') {
             e.preventDefault();
             held.key = true;
-            if (!e.repeat) withScene((s) => s.action());
+            if (!e.repeat) { tapQueued = true; withScene((s) => s.action()); }
             return;
         }
         if (e.repeat) return;
@@ -1040,6 +1386,7 @@ import { buildScenery, STAGES, COURIER, NUM, PX } from './jet-scenery.js';
     wrapper.addEventListener('mousedown', function (e) {
         if (e.button !== 0 || isInteractiveTarget(e.target)) return;
         held.pointer = true;
+        tapQueued = true;
         withScene((s) => s.action());
     });
     window.addEventListener('mouseup', function () { held.pointer = false; });
@@ -1048,6 +1395,7 @@ import { buildScenery, STAGES, COURIER, NUM, PX } from './jet-scenery.js';
         if (isInteractiveTarget(e.target)) return;
         e.preventDefault();
         for (const t of e.changedTouches) activeTouches.add(t.identifier);
+        tapQueued = true;
         withScene((s) => s.action());
     }, { passive: false });
     function touchEnd(e) {
@@ -1088,7 +1436,7 @@ import { buildScenery, STAGES, COURIER, NUM, PX } from './jet-scenery.js';
         btn.addEventListener('mouseleave', release);
     }
 
-    bindHoldBtn('btn-boost', () => { held.button = true; withScene((s) => s.action()); }, () => { held.button = false; });
+    bindHoldBtn('btn-boost', () => { held.button = true; tapQueued = true; withScene((s) => s.action()); }, () => { held.button = false; });
     bindHoldBtn('btn-pause', () => withScene((s) => s.togglePause()));
 
     document.addEventListener('visibilitychange', function () {

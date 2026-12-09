@@ -40,18 +40,42 @@
   ].join('\n');
   document.head.appendChild(style);
 
-  var CURSOR_SVG =
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 34" width="34" height="34">' +
-    '<path d="M17 3 C24 11 27 17 27 22 A10 10 0 0 1 7 22 C7 17 10 11 17 3 Z" fill="#fb923c" stroke="#111" stroke-width="2.5" stroke-linejoin="round"/>' +
-    '<path d="M17 13 C21 18 22 21 22 23 A5 5 0 0 1 12 23 C12 21 13 18 17 13 Z" fill="#ffe600"/>' +
-    '</svg>';
+  // Pixel-art flame cursor: an ASCII sprite turned into SVG rects (k ink, o orange, y yellow, w white).
+  var FLAME = [
+    '.....k.....',
+    '....kok....',
+    '...kook....',
+    '...koook...',
+    '..koooook..',
+    '..koooyok..',
+    '.kooooyook.',
+    '.koooyyook.',
+    '.kooyyyyok.',
+    '.kooyywyok.',
+    '.kooyyyyok.',
+    '..kooyyok..',
+    '...kkkkk...'
+  ];
+  var FLAME_COL = { k: '#14112b', o: '#ffa300', y: '#ffec27', w: '#fff1e8' };
+  var PIX = 2;
+  var CURSOR_SVG = (function () {
+    var rects = '';
+    for (var y = 0; y < FLAME.length; y++) {
+      for (var x = 0; x < FLAME[y].length; x++) {
+        var c = FLAME_COL[FLAME[y][x]];
+        if (c) rects += '<rect x="' + x * PIX + '" y="' + y * PIX + '" width="' + PIX + '" height="' + PIX + '" fill="' + c + '"/>';
+      }
+    }
+    var w = 11 * PIX, h = FLAME.length * PIX;
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '" shape-rendering="crispEdges">' + rects + '</svg>';
+  }());
 
-  var PARTICLE_CHARS = ['*', '+', '.', '*'];
-  var PARTICLE_COLOR = '#0369a1';
+  var PARTICLE_CHARS = ['\u25A0', '\u25AA', '\u25A0', '\u25AA'];
+  var PARTICLE_COLOR = ['#29adff', '#ffec27', '#ff77a8'];
   var particleIdx = 0;
 
   var mouseX = -300, mouseY = -300;
-  var HX = 17, HY = 17;
+  var HX = 11, HY = 13;
   var disabled = false;
 
   var lastPX = -999, lastPY = -999;
@@ -104,7 +128,7 @@
     var ey = y + Math.sin(angle) * dist - 12 - 5;
 
     p.textContent = PARTICLE_CHARS[ci];
-    p.style.color = PARTICLE_COLOR;
+    p.style.color = PARTICLE_COLOR[ci % PARTICLE_COLOR.length];
     p.style.fontSize = (9 + Math.random() * 5) + 'px';
 
     p.animate([

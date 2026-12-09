@@ -330,10 +330,9 @@ npx serve games/tic-tac-toe
 
 ### 3D character models (Shamble Town, Jet Courier)
 
-The characters in **Shamble Town** (survivor, shamblers, runners, brutes, hazmat spitters, the boss) and **Jet Courier** (the courier with his jetpack, drones, rockets) are rigged 3D models from [Sketchfab](https://sketchfab.com). They are pre-rendered offline into sprite atlases, so the games stay plain 2D Phaser and run smoothly on phones:
+The characters in **Shamble Town** (survivor, shamblers, runners, brutes, hazmat spitters, the boss) are rigged 3D models from [Sketchfab](https://sketchfab.com). They are pre-rendered offline into sprite atlases, so the game stays plain 2D Phaser and runs smoothly on phones. (**Jet Courier** no longer uses them: it has a hand-made 16-bit pixel-art look, drawn in code by `games/jet-courier/js/jet-scenery.js`, with the Press Start 2P font under the SIL Open Font License.)
 
 - Shamble Town: every character in 16 facing directions from a 50° top-down camera, with walk/run and attack animation frames.
-- Jet Courier: side-on (3/4) frames for run, fly, fall and crash; a hovering drone loop; the missile.
 
 The atlases (`games/*/assets/models/*.webp`) and their frame metadata (`*.json`, bundled into `game.js`) are committed. To change a model, camera or animation, edit `tools/model-bake/models.json` / `tools/model-bake/jobs/*.json` and re-bake:
 

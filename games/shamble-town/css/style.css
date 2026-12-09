@@ -689,3 +689,275 @@ body.has-touch .touch-btn.pressed {
         margin-left: 0;
     }
 }
+
+/* ===== Rotate prompt: phones are played sideways =====
+   Shown only on an upright phone (touch, narrow). landscape-guard.js pauses the game
+   while it is up and, where the browser allows, locks the screen to landscape. */
+.rotate-prompt {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 20000;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background-color: var(--space);
+    background-image: radial-gradient(circle, rgba(0, 0, 0, 0.18) 28%, transparent 28%);
+    background-size: 14px 14px;
+    touch-action: none;
+    overscroll-behavior: contain;
+}
+
+@media (orientation: portrait) and (pointer: coarse) and (max-width: 500px) {
+    .rotate-prompt { display: flex; }
+    body { overflow: hidden; }
+}
+
+.rotate-card {
+    width: 100%;
+    max-width: 320px;
+    text-align: center;
+    background: #ffffff;
+    border: var(--panel-border);
+    box-shadow: var(--panel-shadow);
+    border-radius: 0.75rem;
+    padding: 22px 18px 18px;
+}
+
+.rotate-phone {
+    width: 46px;
+    height: 80px;
+    margin: 6px auto 26px;
+    border: 4px solid var(--ink);
+    border-radius: 10px;
+    background: var(--canary);
+    box-shadow: 3px 3px 0 var(--ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transform-origin: 50% 50%;
+    animation: shamble-rotate-hint 2.6s ease-in-out infinite;
+}
+
+.rotate-screen {
+    width: 26px;
+    height: 56px;
+    border-radius: 4px;
+    background: var(--space);
+}
+
+@keyframes shamble-rotate-hint {
+    0%, 15%   { transform: rotate(0deg); }
+    50%, 75%  { transform: rotate(-90deg); }
+    100%      { transform: rotate(0deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rotate-phone { animation: none; transform: rotate(-90deg); }
+}
+
+.rotate-title {
+    font-family: 'Bangers', 'Inter', cursive;
+    font-size: 1.9rem;
+    letter-spacing: 0.06em;
+    line-height: 1.1;
+    margin-bottom: 8px;
+}
+
+.rotate-text {
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.4;
+    color: #333333;
+    margin-bottom: 14px;
+}
+
+.rotate-btn {
+    display: inline-block;
+    padding: 10px 26px;
+    margin-bottom: 14px;
+    font-family: 'Bangers', 'Inter', cursive;
+    font-size: 1.15rem;
+    letter-spacing: 0.08em;
+    color: var(--ink);
+    background: var(--accent);
+    border: 3px solid var(--ink);
+    border-radius: 0.45rem;
+    box-shadow: 3px 3px 0 var(--ink);
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.rotate-btn[hidden] { display: none; }
+
+.rotate-btn:active {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0 var(--ink);
+}
+
+.rotate-tip {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #555555;
+}
+
+/* ===== Phones, landscape: the arena fills the whole screen =====
+   game.js adds body.phone on a touch phone and sets --arena-aspect (a wide 960x440 arena),
+   so the board is as tall as the screen allows with the HUD and buttons floating over it. */
+@media (orientation: landscape) {
+    body.phone {
+        --pad: 4px;
+        --board-h: calc(100dvh - 2 * var(--pad) - 6px);
+        --board-w: min(calc(100vw - 2 * var(--pad)), calc(var(--board-h) * var(--arena-aspect, 2.18) + 6px));
+        --board-real-h: calc((var(--board-w) - 6px) / var(--arena-aspect, 2.18) + 6px);
+        --board-top: max(var(--pad), calc((100dvh - var(--board-real-h)) / 2));
+        --board-side: calc((100vw - var(--board-w)) / 2);
+        min-height: 100dvh;
+        background-size: 10px 10px;
+    }
+
+    body.phone .container {
+        max-width: none;
+        padding: 0 var(--pad) 16px;
+    }
+
+    body.phone .title,
+    body.phone .controls-hint {
+        display: none;
+    }
+
+    body.phone .canvas-wrapper {
+        width: var(--board-w);
+        max-width: var(--board-w);
+        margin-top: var(--board-top);
+        border-width: 3px;
+        box-shadow: none;
+    }
+
+    /* HUD floats over the top middle of the arena. */
+    body.phone .hud {
+        position: fixed;
+        top: calc(var(--board-top) + 5px);
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        width: auto;
+        max-width: none;
+        margin: 0;
+        gap: 4px;
+        z-index: 15;
+        pointer-events: none;
+    }
+
+    body.phone .hud-item {
+        flex-direction: row;
+        gap: 5px;
+        min-height: 0;
+        padding: 1px 7px;
+        border-width: 2px;
+        border-radius: 0.4rem;
+        box-shadow: none;
+        background: rgba(255, 255, 255, 0.82);
+    }
+
+    body.phone .hud-label { font-size: 0.7rem; }
+    body.phone .hud-value { font-size: 0.95rem; min-width: 0; }
+
+    /* Back link, settings gear and pause sit in the arena's top corners. */
+    body.phone .top-bar {
+        position: fixed;
+        top: calc(var(--board-top) + 5px);
+        left: calc(var(--board-side) + 8px);
+        right: calc(var(--board-side) + 8px);
+        z-index: 15;
+        pointer-events: none;
+    }
+
+    body.phone .top-bar > * { pointer-events: auto; }
+
+    body.phone .back-link {
+        font-size: 0.85rem;
+        padding: 0.15rem 0.55rem;
+        border-width: 3px;
+        box-shadow: 2px 2px 0 var(--ink);
+    }
+
+    body.phone .icon-btn {
+        width: 40px;
+        height: 34px;
+        border-width: 3px;
+        box-shadow: 2px 2px 0 var(--ink);
+    }
+
+    body.phone #shamble-settings-btn {
+        top: calc(var(--board-top) + 5px);
+        right: calc(var(--board-side) + 56px);
+        bottom: auto;
+        left: auto;
+        width: 34px;
+        height: 34px;
+        border-width: 3px;
+        box-shadow: 2px 2px 0 var(--ink);
+        z-index: 15;
+    }
+
+    body.phone #shamble-settings-btn svg { width: 18px; height: 18px; }
+
+    body.phone #shamble-settings-panel {
+        top: calc(var(--board-top) + 44px);
+        right: calc(var(--board-side) + 8px);
+        bottom: auto;
+        left: auto;
+        width: 250px;
+        max-height: calc(100dvh - var(--board-top) - 52px);
+        overflow-y: auto;
+        transform-origin: top right;
+    }
+
+    /* Weapon swap button: right edge, under the pause button (away from the thumbs). */
+    body.phone.has-touch .touch-controls {
+        position: fixed;
+        top: calc(var(--board-top) + 44px);
+        right: calc(var(--board-side) + 8px);
+        bottom: auto;
+        margin: 0;
+        z-index: 15;
+    }
+
+    body.phone .touch-btn-weapon {
+        flex-direction: row;
+        width: auto;
+        height: 38px;
+        min-width: 0;
+        padding: 0 9px;
+        font-size: 18px;
+        border-width: 3px;
+        border-radius: 10px;
+        box-shadow: 2px 2px 0 var(--ink);
+        opacity: 0.9;
+    }
+
+    body.phone .touch-btn-weapon::after {
+        font-size: 0.8rem;
+        margin-left: 5px;
+    }
+
+    /* Overlays and the upgrade picker are shorter, because the arena is. */
+    body.phone .overlay-content {
+        padding: 0.6rem 1.1rem 0.7rem;
+        max-width: 70%;
+    }
+    body.phone .overlay-message { font-size: 1.5rem; margin-bottom: 2px; }
+    body.phone .overlay-subtext { font-size: 0.8rem; margin-bottom: 8px; line-height: 1.3; }
+    body.phone .overlay-btn { padding: 6px 22px; font-size: 0.95rem; }
+
+    body.phone .upgrade-panel { padding: 6px 8px; }
+    body.phone .upgrade-content { max-width: 560px; }
+    body.phone .upgrade-title { font-size: 1.25rem; margin-bottom: 6px; }
+    body.phone .upgrade-choices { gap: 8px; }
+    body.phone .upgrade-card { padding: 7px 6px 8px; gap: 2px; box-shadow: 3px 3px 0 var(--ink); }
+    body.phone .upgrade-emoji { font-size: 1.5rem; }
+    body.phone .upgrade-name { font-size: 1rem; }
+    body.phone .upgrade-desc { font-size: 0.7rem; line-height: 1.2; }
+    body.phone .upgrade-key { display: none; }
+}

@@ -1,0 +1,245 @@
+/* Jet Courier on phones: landscape only. Loaded after style.css. */
+
+/* ===== Rotate prompt: phones are played sideways =====
+   Shown only on an upright phone (touch, narrow). landscape-guard.js pauses the run
+   while it is up and, where the browser allows, locks the screen to landscape. */
+.rotate-prompt {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 20000;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: var(--night);
+    touch-action: none;
+    overscroll-behavior: contain;
+}
+
+@media (orientation: portrait) and (pointer: coarse) and (max-width: 500px) {
+    .rotate-prompt { display: flex; }
+    body { overflow: hidden; }
+}
+
+.rotate-card {
+    width: 100%;
+    max-width: 330px;
+    margin: 4px;
+    text-align: center;
+    background: var(--navy);
+    box-shadow: var(--bevel);
+    padding: 26px 18px 22px;
+}
+
+/* A chunky pixel phone that flips between upright and sideways in steps. */
+.rotate-phone {
+    width: 40px;
+    height: 68px;
+    margin: 4px auto 28px;
+    background: var(--lgray);
+    box-shadow: inset -4px -4px 0 #7a7a8c, inset 4px 4px 0 #ffffff, 0 0 0 4px var(--ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: jet-rotate-hint 2.4s steps(1) infinite;
+}
+
+.rotate-screen {
+    width: 24px;
+    height: 46px;
+    background: var(--blue);
+    box-shadow: inset 4px 4px 0 #7fd0ff, inset -4px -4px 0 #1a76b8;
+}
+
+@keyframes jet-rotate-hint {
+    0%   { transform: rotate(0deg); }
+    30%  { transform: rotate(-45deg); }
+    45%  { transform: rotate(-90deg); }
+    85%  { transform: rotate(-45deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rotate-phone { animation: none; transform: rotate(-90deg); }
+}
+
+.rotate-title {
+    font-family: var(--px);
+    font-size: 0.95rem;
+    line-height: 1.6;
+    text-transform: uppercase;
+    color: var(--yellow);
+    text-shadow: 3px 3px 0 var(--ink);
+    margin-bottom: 14px;
+}
+
+.rotate-text {
+    font-family: var(--px);
+    font-size: 0.55rem;
+    line-height: 2;
+    color: var(--white);
+    margin-bottom: 18px;
+}
+
+.rotate-btn {
+    display: inline-block;
+    padding: 0.9rem 1.2rem;
+    margin-bottom: 18px;
+    font-family: var(--px);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    color: var(--white);
+    background: var(--red);
+    border: 0;
+    cursor: pointer;
+    touch-action: manipulation;
+    box-shadow: inset -4px -4px 0 #a8002f, inset 4px 4px 0 #ff6b93, 0 0 0 4px var(--ink);
+}
+
+.rotate-btn[hidden] { display: none; }
+.rotate-btn:active { transform: translate(2px, 2px); }
+
+.rotate-tip {
+    font-family: var(--px);
+    font-size: 0.45rem;
+    line-height: 2;
+    color: var(--lgray);
+}
+
+/* ===== Phones, landscape: the board fills the whole screen =====
+   game.js adds body.phone on a touch phone. The 16:9 board is as tall as the screen allows;
+   the HUD, back link, settings, pause and BOOST float over its edge bands (the sky cables
+   at the top and the road at the bottom). The play area is the whole board, so the
+   buttons are only a convenience. */
+@media (orientation: landscape) {
+    body.phone {
+        --pad: 6px;
+        --board-h: calc(100dvh - 2 * var(--pad) - 6px);
+        --board-w: min(calc(100vw - 2 * var(--pad)), calc(var(--board-h) * var(--board-aspect, 1.7778) + 6px));
+        --board-real-h: calc((var(--board-w) - 6px) / var(--board-aspect, 1.7778) + 6px);
+        --board-top: max(var(--pad), calc((100dvh - var(--board-real-h)) / 2));
+        --board-side: calc((100vw - var(--board-w)) / 2);
+        height: 100dvh;
+        overflow: hidden;
+    }
+
+    body.phone .container {
+        max-width: none;
+        padding: 0 var(--pad);
+    }
+
+    body.phone .title,
+    body.phone .controls-hint,
+    body.phone .how-to-play {
+        display: none;
+    }
+
+    body.phone .canvas-wrapper {
+        width: var(--board-w);
+        max-width: var(--board-w);
+        margin-top: var(--board-top);
+        border-width: 3px;
+        box-shadow: 0 0 0 3px var(--lgray);
+    }
+
+    /* HUD floats over the top middle of the board. */
+    body.phone .hud {
+        position: fixed;
+        top: calc(var(--board-top) + 6px);
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        width: auto;
+        max-width: none;
+        margin: 0;
+        gap: 8px;
+        z-index: 25;
+        pointer-events: none;
+    }
+
+    body.phone .hud-item {
+        flex-direction: row;
+        justify-content: center;
+        gap: 6px;
+        min-height: 0;
+        padding: 5px 7px;
+        background: rgba(20, 17, 43, 0.82);
+        box-shadow: inset 0 0 0 2px var(--lgray);
+    }
+
+    body.phone .hud-label { font-size: 0.42rem; }
+    body.phone .hud-value { font-size: 0.55rem; min-width: 0; }
+
+    /* Back link top-left; settings gear and pause top-right. */
+    body.phone .back-link {
+        position: fixed;
+        top: calc(var(--board-top) + 6px);
+        left: calc(var(--board-side) + 10px);
+        z-index: 30;
+        margin: 0;
+        padding: 0.5rem 0.6rem;
+        font-size: 0.42rem;
+        box-shadow: inset -3px -3px 0 var(--navy-lo), inset 3px 3px 0 var(--navy-hi), 0 0 0 3px var(--ink);
+    }
+
+    body.phone .touch-controls {
+        position: static;
+        margin: 0;
+    }
+
+    body.phone .touch-row {
+        display: block;
+    }
+
+    body.phone .touch-btn {
+        position: fixed;
+        z-index: 30;
+        height: 34px;
+        box-shadow: inset -3px -3px 0 #7a7a8c, inset 3px 3px 0 #ffffff, 0 0 0 3px var(--ink);
+    }
+
+    body.phone #btn-pause {
+        top: calc(var(--board-top) + 6px);
+        right: calc(var(--board-side) + 10px);
+        width: 40px;
+        font-size: 0.7rem;
+    }
+
+    body.phone #btn-boost {
+        right: calc(var(--board-side) + 12px);
+        bottom: calc(var(--board-top) + 8px);
+        width: 104px;
+        height: 38px;
+        font-size: 0.6rem;
+        opacity: 0.92;
+    }
+
+    body.phone #jet-settings-btn {
+        top: calc(var(--board-top) + 6px);
+        right: calc(var(--board-side) + 62px);
+        bottom: auto;
+        left: auto;
+        width: 34px;
+        height: 34px;
+        z-index: 30;
+        box-shadow: inset -3px -3px 0 var(--navy-lo), inset 3px 3px 0 var(--navy-hi), 0 0 0 3px var(--ink);
+    }
+
+    body.phone #jet-settings-btn svg { width: 18px; height: 18px; }
+
+    body.phone #jet-settings-panel {
+        top: calc(var(--board-top) + 48px);
+        right: calc(var(--board-side) + 10px);
+        bottom: auto;
+        left: auto;
+        width: 250px;
+        max-height: calc(100dvh - var(--board-top) - 56px);
+        overflow-y: auto;
+        transform-origin: top right;
+    }
+
+    /* Overlays are shorter, because the board is. */
+    body.phone .overlay-content { padding: 0.6rem 0.9rem 0.7rem; max-width: 80%; }
+    body.phone .overlay-message { font-size: 0.62rem; margin-bottom: 8px; }
+    body.phone .overlay-subtext { font-size: 0.42rem; line-height: 1.8; margin-bottom: 8px; }
+    body.phone .overlay-btn { font-size: 0.52rem; padding: 0.55rem 0.8rem; }
+}

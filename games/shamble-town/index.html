@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=1">
+    <link rel="stylesheet" href="css/style.css?v=2">
 </head>
 <body class="comic-game shamble-game">
     <div class="container">
@@ -50,7 +50,7 @@
                     <p id="overlayMessage" class="overlay-message">Shamble Town</p>
                     <p id="overlaySubtext" class="overlay-subtext">
                         <span class="desktop-hint">The zombies are coming for the town square! Press SPACE or click to start</span>
-                        <span class="mobile-hint">The zombies are coming for the town square! Tap to start</span>
+                        <span class="mobile-hint">Zombies are coming! Left thumb moves, right thumb aims &amp; fires. Tap to start</span>
                     </p>
                     <button id="overlayBtn" class="overlay-btn" style="display:none;">Play Again</button>
                 </div>
@@ -79,10 +79,22 @@
             </ul>
         </details>
     </div>
+
+    <!-- Phones are held sideways to play: shown (by CSS) only on an upright phone. -->
+    <div id="rotate-prompt" class="rotate-prompt" role="alertdialog" aria-modal="true" aria-hidden="true" aria-labelledby="rotate-title" aria-describedby="rotate-text">
+        <div class="rotate-card">
+            <div class="rotate-phone" aria-hidden="true"><span class="rotate-screen"></span></div>
+            <p id="rotate-title" class="rotate-title">Turn your phone sideways</p>
+            <p id="rotate-text" class="rotate-text">Shamble Town is played in landscape. Your game is paused until you rotate.</p>
+            <button id="rotate-btn" class="rotate-btn" type="button" hidden>Rotate for me</button>
+            <p class="rotate-tip">Not turning? Switch off your phone&rsquo;s rotation lock.</p>
+        </div>
+    </div>
+    <script src="js/landscape-guard.js?v=1"></script>
     <script src="js/shamble-cursor.js?v=1"></script>
     <script src="js/shamble-ambient.js?v=1"></script>
     <script src="js/shamble-sound.js?v=1"></script>
-    <script src="js/game.js?v=2"></script>
+    <script src="js/game.js?v=3"></script>
     <script src="js/shamble-settings.js?v=1"></script>
 </body>
 </html>

@@ -48,6 +48,8 @@ let data = { bank: 0, stars: 0, missions: [], upgrades: {} };
 let textures = null;
 let onMission = null;
 let hangarOpen = false;
+let missionsOpen = false;
+let onOpenMissions = null;
 let spinning = false;
 
 function save() {
@@ -207,11 +209,22 @@ function pickSymbol() {
 export const meta = {
     init(opts) {
         onMission = opts && opts.onMission;
+        onOpenMissions = opts && opts.onOpenMissions;
         load();
         const hb = $('hangarBtn');
         if (hb) hb.addEventListener('click', () => this.openHangar());
         const hc = $('hangarClose');
         if (hc) hc.addEventListener('click', () => this.closeHangar());
+        // Phones in landscape have no room for the panel, so a Missions button opens it over the board.
+        const mb = $('btn-missions');
+        if (mb) mb.addEventListener('click', () => (missionsOpen ? this.closeMissions() : this.openMissions()));
+        const mc = $('missionsClose');
+        if (mc) mc.addEventListener('click', () => this.closeMissions());
+        document.addEventListener('pointerdown', (e) => {
+            if (!missionsOpen || hangarOpen || !(e.target instanceof Element)) return;
+            if (e.target.closest('#metaPanel') || e.target.closest('#btn-missions')) return;
+            this.closeMissions();
+        });
         const hg = $('hangar');
         if (hg) hg.addEventListener('mousedown', (e) => { if (e.target === hg) this.closeHangar(); });
         render();
@@ -264,7 +277,26 @@ export const meta = {
 
     renderNow() { render(); },
 
-    isOpen() { return hangarOpen || spinning; },
+    isOpen() { return hangarOpen || missionsOpen || spinning; },
+
+    openMissions() {
+        if (missionsOpen) return;
+        missionsOpen = true;
+        document.body.classList.add('missions-open');
+        if (onOpenMissions) onOpenMissions();
+        render();
+    },
+
+    closeMissions() {
+        missionsOpen = false;
+        document.body.classList.remove('missions-open');
+    },
+
+    // Escape: close the Hangar first, then the missions panel.
+    closeTop() {
+        if (hangarOpen) this.closeHangar();
+        else if (missionsOpen) this.closeMissions();
+    },
 
     openHangar() {
         const el = $('hangar');

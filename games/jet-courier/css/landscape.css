@@ -114,8 +114,8 @@
     body.phone {
         --pad: 6px;
         --board-h: calc(100dvh - 2 * var(--pad) - 6px);
-        --board-w: min(calc(100vw - 2 * var(--pad)), calc(var(--board-h) * 1.7778 + 6px));
-        --board-real-h: calc((var(--board-w) - 6px) * 0.5625 + 6px);
+        --board-w: min(calc(100vw - 2 * var(--pad)), calc(var(--board-h) * var(--board-aspect, 1.7778) + 6px));
+        --board-real-h: calc((var(--board-w) - 6px) / var(--board-aspect, 1.7778) + 6px);
         --board-top: max(var(--pad), calc((100dvh - var(--board-real-h)) / 2));
         --board-side: calc((100vw - var(--board-w)) / 2);
         height: 100dvh;

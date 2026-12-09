@@ -124,7 +124,10 @@ import { meta } from './jet-meta.js';
 
     let activeScene = null;
     let tapQueued = false; // a press that may be shorter than one frame
-    meta.init({ onMission: (m) => { if (activeScene) activeScene.onMission(m); } });
+    meta.init({
+        onMission: (m) => { if (activeScene) activeScene.onMission(m); },
+        onOpenMissions: () => { releaseAll(); if (activeScene) activeScene.pause(); }
+    });
 
     class CourierScene extends Phaser.Scene {
         constructor() {
@@ -1373,7 +1376,7 @@ import { meta } from './jet-meta.js';
 
     document.addEventListener('keydown', function (e) {
         if (meta.isOpen()) {
-            if (e.key === 'Escape') meta.closeHangar();
+            if (e.key === 'Escape') meta.closeTop();
             return;
         }
         if (THRUST_KEYS.has(e.code) || e.key === ' ') {

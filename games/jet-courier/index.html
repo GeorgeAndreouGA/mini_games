@@ -8,6 +8,7 @@
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M9 22 L12 31 L15 22 Z' fill='%23fb923c' stroke='%23111' stroke-width='1.5'/%3E%3Crect x='6' y='9' width='9' height='13' rx='2' fill='%239ca3af' stroke='%23111' stroke-width='2'/%3E%3Crect x='14' y='12' width='14' height='12' rx='2' fill='%23d9a066' stroke='%23111' stroke-width='2'/%3E%3Crect x='19.5' y='12' width='3' height='12' fill='%23ef4444'/%3E%3Ccircle cx='17' cy='6' r='4' fill='%237dd3fc' stroke='%23111' stroke-width='2'/%3E%3C/svg%3E">
     <link rel="preload" href="assets/fonts/PressStart2P-Regular.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="css/style.css?v=2">
+    <link rel="stylesheet" href="css/landscape.css?v=1">
 </head>
 <body class="retro-game jet-game">
     <div class="container">
@@ -62,10 +63,22 @@
             </ul>
         </details>
     </div>
+
+    <!-- Phones are held sideways to play: shown (by CSS) only on an upright phone. -->
+    <div id="rotate-prompt" class="rotate-prompt" role="alertdialog" aria-modal="true" aria-hidden="true" aria-labelledby="rotate-title" aria-describedby="rotate-text">
+        <div class="rotate-card">
+            <div class="rotate-phone" aria-hidden="true"><span class="rotate-screen"></span></div>
+            <p id="rotate-title" class="rotate-title">Turn your phone sideways</p>
+            <p id="rotate-text" class="rotate-text">Jet Courier is played in landscape. Your run is paused until you rotate.</p>
+            <button id="rotate-btn" class="rotate-btn" type="button" hidden>Rotate for me</button>
+            <p class="rotate-tip">Not turning? Switch off your phone&rsquo;s rotation lock.</p>
+        </div>
+    </div>
+    <script src="js/landscape-guard.js?v=1"></script>
     <script src="js/jet-cursor.js?v=1"></script>
     <script src="js/jet-ambient.js?v=1"></script>
     <script src="js/jet-sound.js?v=1"></script>
-    <script src="js/game.js?v=4"></script>
+    <script src="js/game.js?v=5"></script>
     <script src="js/jet-settings.js?v=1"></script>
 </body>
 </html>

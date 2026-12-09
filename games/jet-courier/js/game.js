@@ -989,6 +989,8 @@ import { buildScenery, STAGES, COURIER, NUM, PX } from './jet-scenery.js';
     }
 
     if (TOUCH_DEVICE) document.body.classList.add('has-touch');
+    // A touch phone is played sideways with the board filling the screen (body.phone in css/style.css).
+    if (TOUCH_DEVICE && Math.min(window.innerWidth, window.innerHeight) <= 500) document.body.classList.add('phone');
 
     /* ---------- input: thrust is held by any of keyboard, pointer or the BOOST button ---------- */
 
@@ -1090,6 +1092,14 @@ import { buildScenery, STAGES, COURIER, NUM, PX } from './jet-scenery.js';
 
     bindHoldBtn('btn-boost', () => { held.button = true; withScene((s) => s.action()); }, () => { held.button = false; });
     bindHoldBtn('btn-pause', () => withScene((s) => s.togglePause()));
+
+    // landscape-guard.js: a phone held upright is covered by a "turn your phone" card, so pause the run.
+    window.addEventListener('landscape-guard', function (e) {
+        if (e.detail && e.detail.blocked) {
+            releaseAll();
+            withScene((s) => s.pause());
+        }
+    });
 
     document.addEventListener('visibilitychange', function () {
         if (document.hidden) {

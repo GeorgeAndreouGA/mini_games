@@ -1,328 +1,478 @@
-// Jet Courier scenery: builds the painted city layers, glow and particle textures once
-// (as canvas textures) so the game only scrolls and tints them every frame.
+// Jet Courier retro art: every texture here is pixel art made once at start-up.
+//
+// The game renders to a 400x225 canvas (half of the 800x450 game space) that the browser
+// scales up with nearest-neighbour. So one art pixel below is `PX` (2) game-space units:
+// textures are authored 1:1 in art pixels and shown at scale PX.
 
-function rnd(a, b) { return a + Math.random() * (b - a); }
-function rint(a, b) { return Math.floor(rnd(a, b + 1)); }
-function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+export const PX = 2;
+
+// A small, fixed palette (PICO-8 flavoured) shared by every sprite.
+export const P = {
+    ink: '#14112b', navy: '#1d2b53', plum: '#7e2553', green: '#00a152', brown: '#ab5236',
+    wood: '#5a2d1a', dgray: '#5f574f', lgray: '#c2c3c7', white: '#fff1e8', red: '#ff004d',
+    orange: '#ffa300', yellow: '#ffec27', lime: '#00e436', blue: '#29adff', lav: '#83769c',
+    pink: '#ff77a8', peach: '#ffccaa', tan: '#e0a860', cyan: '#7df9ff'
+};
+export const NUM = {};
+for (const k in P) NUM[k] = parseInt(P[k].slice(1), 16);
+
+// Sky stages of a run: day, sunset, dusk, night. Colours are listed top to bottom.
+export const STAGES = [
+    { id: 'day', name: 'DAY', sky: ['#3d8fe5', '#559fee', '#70b3f3', '#8cc5f7', '#aed8fa', '#d2ecfd'],
+      far: '#9dbbe6', mid: '#6f8fc8', near: '#46598f', lit: '#dff0ff', litChance: 0, cloud: 0xffffff,
+      road: 0xffffff, sun: { fill: '#fff6c8', ring: '#ffec27', r: 11 }, stars: false },
+    { id: 'sunset', name: 'SUNSET', sky: ['#b8430a', '#dd5a0e', '#f77c1d', '#ff9d3f', '#ffc067', '#ffe0a0'],
+      far: '#e0925f', mid: '#b5604a', near: '#6b3040', lit: '#ffe08a', litChance: 0.12, cloud: 0xffd2a0,
+      road: 0xd9b0a0, sun: { fill: '#ffe9a0', ring: '#ff7a1a', r: 13 }, stars: false },
+    { id: 'dusk', name: 'DUSK', sky: ['#2c1260', '#4a1d7c', '#7a2a8c', '#b23d86', '#e4607a', '#ff9a78'],
+      far: '#8a4a86', mid: '#5d2f70', near: '#34194d', lit: '#ffd75e', litChance: 0.4, cloud: 0xd98ab8,
+      road: 0x9c88b8, sun: { fill: '#ffc0d0', ring: '#ff5c8a', r: 12 }, stars: true },
+    { id: 'night', name: 'NIGHT', sky: ['#05061a', '#090e2e', '#0f1848', '#162360', '#1e3078', '#2a3f8c'],
+      far: '#1d2a5e', mid: '#131c47', near: '#0b1030', lit: '#ffec27', litChance: 0.55, cloud: 0x3a4a8c,
+      road: 0x6c78b8, sun: { fill: '#eef3ff', ring: '#b9c6ee', r: 10, moon: true }, stars: true }
+];
+
+/* ---------- helpers ---------- */
+
+function mulberry(seed) {
+    let a = seed >>> 0;
+    return function () {
+        a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+}
+
+function shade(hex, f) {
+    const n = parseInt(hex.slice(1), 16);
+    let r = n >> 16;
+    let g = (n >> 8) & 255;
+    let b = n & 255;
+    if (f < 1) { r *= f; g *= f; b *= f; } else { const t = f - 1; r += (255 - r) * t; g += (255 - g) * t; b += (255 - b) * t; }
+    const h = (v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
+    return '#' + h(r) + h(g) + h(b);
+}
 
 function canvasTex(scene, key, w, h, draw) {
     if (scene.textures.exists(key)) scene.textures.remove(key);
     const tex = scene.textures.createCanvas(key, w, h);
-    draw(tex.context, w, h);
+    const c = tex.context;
+    c.imageSmoothingEnabled = false;
+    draw(c, w, h);
     tex.refresh();
     return tex;
 }
 
-function radial(ctx, x, y, r, stops) {
-    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-    for (const [o, c] of stops) g.addColorStop(o, c);
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fill();
+function R(c, col, x, y, w, h) { c.fillStyle = col; c.fillRect(x, y, w, h); }
+
+// Filled disc, one row at a time so the edge stays on the pixel grid.
+function disc(c, col, cx, cy, r) {
+    c.fillStyle = col;
+    for (let dy = -r; dy <= r; dy++) {
+        const dx = Math.floor(Math.sqrt(r * r - dy * dy + r * 0.45));
+        c.fillRect(cx - dx, cy + dy, dx * 2 + 1, 1);
+    }
 }
 
-// Made-up brands for rooftop billboards and neon signs.
-const SIGNS = [
-    { text: 'PARCEL PRO', bg: '#1d4ed8', fg: '#fde047', neon: '#60a5fa' },
-    { text: 'ZAP COLA', bg: '#b91c1c', fg: '#ffffff', neon: '#f87171' },
-    { text: 'SKY NOODLES', bg: '#f59e0b', fg: '#1f2937', neon: '#fbbf24' },
-    { text: 'VOLT', bg: '#111827', fg: '#22d3ee', neon: '#22d3ee' },
-    { text: 'OPEN 24H', bg: '#14532d', fg: '#86efac', neon: '#4ade80' },
-    { text: 'HOTEL', bg: '#4c1d95', fg: '#f0abfc', neon: '#e879f9' }
-];
+function ellipse(c, col, cx, cy, rx, ry) {
+    c.fillStyle = col;
+    for (let dy = -ry; dy <= ry; dy++) {
+        const dx = Math.floor(rx * Math.sqrt(Math.max(0, 1 - (dy * dy) / (ry * ry + 0.3))) + 0.3);
+        c.fillRect(cx - dx, cy + dy, dx * 2 + 1, 1);
+    }
+}
 
-function windowGrid(ctx, lit, x, top, w, bottom, opts) {
-    const { cw, ch, gx, gy, glass, litChance } = opts;
-    for (let wy = top + gy; wy < bottom - ch - 4; wy += ch + gy) {
-        for (let wx = x + gx; wx < x + w - cw - gx + 1; wx += cw + gx) {
-            ctx.fillStyle = glass;
-            ctx.fillRect(wx, wy, cw, ch);
-            // sky reflection on the upper half
-            ctx.fillStyle = 'rgba(255,255,255,0.10)';
-            ctx.fillRect(wx, wy, cw, ch * 0.45);
-            if (Math.random() < litChance) {
-                lit.fillStyle = pick(['#ffd27a', '#ffe8a3', '#fff3c4', '#ffc46b', '#bfe3ff']);
-                lit.globalAlpha = rnd(0.65, 1);
-                lit.fillRect(wx, wy, cw, ch);
-                lit.globalAlpha = 1;
+// Give every sprite the classic 1px dark outline (4-neighbour dilation).
+function outline(c, w, h, col) {
+    const src = c.getImageData(0, 0, w, h);
+    const out = c.createImageData(w, h);
+    out.data.set(src.data);
+    const n = parseInt(col.slice(1), 16);
+    const or = n >> 16;
+    const og = (n >> 8) & 255;
+    const ob = n & 255;
+    const a = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : src.data[(y * w + x) * 4 + 3]);
+    for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+            if (a(x, y) > 0) continue;
+            if (a(x - 1, y) || a(x + 1, y) || a(x, y - 1) || a(x, y + 1)) {
+                const i = (y * w + x) * 4;
+                out.data[i] = or; out.data[i + 1] = og; out.data[i + 2] = ob; out.data[i + 3] = 255;
             }
         }
     }
+    c.putImageData(out, 0, 0);
+}
+
+function sprite(scene, key, w, h, draw) {
+    return canvasTex(scene, key, w, h, (c) => { draw(c); outline(c, w, h, P.ink); });
+}
+
+/* ---------- sprites ---------- */
+
+// Courier, facing right. Local box ~19x28, drawn with a 4/3 px margin for the outline.
+const COURIER_W = 28;
+const COURIER_H = 34;
+export const COURIER = { w: COURIER_W, h: COURIER_H, ox: 13.5 / COURIER_W, oy: 30 / COURIER_H, nozzle: { x: -14, y: -10 } };
+
+function leg(c, tx, len) {
+    R(c, '#2f6fdb', tx, 19, 3, len);
+    R(c, '#1f4fa8', tx, 19, 1, len);
+    R(c, P.wood, tx, 19 + len, 5, 2);
+}
+
+function courierBody(c, face) {
+    // jetpack
+    R(c, P.lgray, 0, 8, 5, 11);
+    R(c, P.white, 1, 9, 1, 8);
+    R(c, P.dgray, 4, 9, 1, 9);
+    R(c, P.red, 0, 8, 5, 1);
+    R(c, P.dgray, 0, 19, 5, 2);
+    R(c, P.orange, 1, 21, 3, 1);
+    R(c, P.brown, 5, 10, 2, 1);
+    // torso
+    R(c, P.orange, 5, 10, 9, 9);
+    R(c, '#c8640a', 5, 16, 9, 1);
+    R(c, P.white, 5, 13, 9, 1);
+    R(c, P.brown, 5, 17, 9, 2);
+    R(c, P.yellow, 9, 17, 2, 2);
+    // head
+    R(c, P.peach, 8, 4, 7, 7);
+    R(c, '#e8a07c', 8, 9, 7, 2);
+    R(c, '#b04a3a', 12, 9, 2, 1);
+    R(c, P.peach, 15, 6, 1, 2);
+    if (face === 'x') {
+        R(c, P.ink, 11, 5, 1, 1); R(c, P.ink, 13, 5, 1, 1);
+        R(c, P.ink, 12, 6, 1, 1);
+        R(c, P.ink, 11, 7, 1, 1); R(c, P.ink, 13, 7, 1, 1);
+    } else {
+        R(c, P.ink, 12, 6, 1, 2);
+    }
+    // cap
+    R(c, P.red, 7, 0, 8, 4);
+    R(c, P.red, 14, 3, 3, 1);
+    R(c, '#b00030', 7, 3, 2, 1);
+    R(c, P.white, 10, 1, 2, 1);
+    // arm + parcel held in front
+    R(c, P.orange, 9, 11, 4, 3);
+    R(c, P.tan, 12, 11, 7, 7);
+    R(c, '#a87038', 12, 17, 7, 1);
+    R(c, P.red, 15, 11, 1, 7);
+    R(c, P.red, 12, 14, 7, 1);
+    R(c, P.peach, 12, 12, 2, 2);
+}
+
+const RUN_LEGS = [
+    [[5, 3], [10, 6]],
+    [[7, 6], [9, 4]],
+    [[10, 3], [5, 6]],
+    [[9, 6], [7, 4]]
+];
+
+function buildCourier(scene) {
+    const mk = (key, draw) => sprite(scene, key, COURIER_W, COURIER_H, (c) => { c.translate(4, 3); draw(c); });
+    RUN_LEGS.forEach((legs, i) => mk('jc-c-run' + i, (c) => {
+        // back leg first, so the front leg overlaps it
+        leg(c, legs[0][0], legs[0][1]); leg(c, legs[1][0], legs[1][1]);
+        courierBody(c);
+    }));
+    [0, 1].forEach((i) => mk('jc-c-fly' + i, (c) => {
+        R(c, '#2f6fdb', 5, 19, 4, 3 + i); R(c, P.wood, 2, 21 + i, 5, 2);
+        R(c, '#2f6fdb', 9, 19, 3, 3); R(c, P.wood, 7, 22 - i, 5, 2);
+        courierBody(c);
+    }));
+    mk('jc-c-fall', (c) => {
+        leg(c, 6, 5); leg(c, 10, 4);
+        courierBody(c);
+        R(c, P.orange, 9, 7, 3, 4); R(c, P.peach, 9, 5, 3, 2);
+    });
+    [0, 1].forEach((i) => mk('jc-c-hit' + i, (c) => {
+        R(c, '#2f6fdb', 3, 19, 3, 4); R(c, P.wood, 1, 22 + i, 4, 2);
+        R(c, '#2f6fdb', 12, 19, 3, 4); R(c, P.wood, 14, 22 - i, 4, 2);
+        courierBody(c, 'x');
+    }));
+
+    // jetpack flame, three flicker frames (tip points down)
+    [10, 14, 8].forEach((len, i) => canvasTex(scene, 'jc-flame' + i, 9, 16, (c) => {
+        for (let y = 0; y < len; y++) {
+            const t = y / len;
+            const w = Math.max(1, Math.round(7 * (1 - t * 0.9)));
+            R(c, t > 0.7 ? P.red : P.orange, 4 - (w >> 1), y, w, 1);
+            const w2 = Math.max(1, Math.round(4 * (1 - t * 1.1)));
+            if (t < 0.85) R(c, P.yellow, 4 - (w2 >> 1), y, w2, 1);
+            if (y < 3) R(c, P.white, 3, y, 3, 1);
+        }
+    }));
+}
+
+function buildEnemies(scene) {
+    // drone: red eye, whirring rotor (two frames)
+    [0, 1].forEach((i) => sprite(scene, 'jc-drone' + i, 28, 22, (c) => {
+        c.translate(3, 2);
+        R(c, P.dgray, i ? 8 : 2, 0, i ? 8 : 20, 1);
+        R(c, P.dgray, 10, 1, 2, 2);
+        R(c, P.lgray, 3, 3, 16, 7);
+        R(c, P.white, 4, 3, 13, 1);
+        R(c, P.dgray, 3, 8, 16, 2);
+        R(c, P.red, 1, 5, 2, 3); R(c, P.red, 19, 5, 2, 3);
+        R(c, P.ink, 5, 4, 6, 4);
+        R(c, P.red, 6, 5, 4, 2);
+        R(c, P.white, 6, 5, 1, 1);
+        R(c, P.dgray, 2, 11, 18, 1); R(c, P.dgray, 5, 10, 1, 1); R(c, P.dgray, 16, 10, 1, 1);
+    }));
+
+    // rocket, nose to the left; two flame frames behind it
+    sprite(scene, 'jc-rocket', 34, 13, (c) => {
+        c.translate(2, 2);
+        R(c, P.white, 5, 2, 18, 5);
+        R(c, P.lgray, 5, 5, 18, 2);
+        R(c, P.red, 12, 2, 3, 5);
+        R(c, P.red, 2, 3, 3, 3); R(c, P.red, 4, 2, 1, 5); R(c, P.red, 1, 4, 1, 1);
+        R(c, P.dgray, 21, 0, 5, 2); R(c, P.dgray, 21, 7, 5, 2);
+        R(c, P.dgray, 23, 2, 2, 5);
+    });
+    [12, 8].forEach((len, i) => canvasTex(scene, 'jc-rflame' + i, 16, 7, (c) => {
+        for (let x = 0; x < len; x++) {
+            const t = x / len;
+            const h = Math.max(1, Math.round(5 * (1 - t * 0.85)));
+            R(c, t > 0.7 ? P.red : P.orange, x, 3 - (h >> 1), 1, h);
+            const h2 = Math.max(1, Math.round(3 * (1 - t * 1.1)));
+            if (t < 0.8) R(c, P.yellow, x, 3 - (h2 >> 1), 1, h2);
+        }
+    }));
+
+    // electric barrier heads
+    [0, 1].forEach((i) => sprite(scene, 'jc-emit' + i, 15, 15, (c) => {
+        c.translate(1, 1);
+        disc(c, '#8a8fa6', 6, 6, 5);
+        disc(c, '#6b6f86', 7, 7, 4);
+        disc(c, '#8a8fa6', 5, 5, 3);
+        R(c, '#e6e9f5', 3, 3, 2, 1);
+        R(c, i ? P.white : P.cyan, 5, 5, 3, 3);
+        R(c, P.white, 6, 6, 1, 1);
+    }));
+}
+
+function buildPickups(scene) {
+    // coin: four spin frames (the third is edge-on)
+    [10, 8, 3, 8].forEach((w, i) => sprite(scene, 'jc-coin' + i, 12, 12, (c) => {
+        c.translate(1, 1);
+        if (w === 3) {
+            R(c, P.orange, 4, 1, 3, 8);
+            R(c, P.yellow, 5, 1, 1, 8);
+            R(c, P.orange, 5, 0, 1, 1); R(c, P.orange, 5, 9, 1, 1);
+            return;
+        }
+        ellipse(c, P.orange, 5, 5, w / 2, 5);
+        ellipse(c, P.yellow, 4, 4, Math.max(1, w / 2 - 1), 4);
+        R(c, P.white, 2, 2, 1, 2);
+        R(c, P.orange, 4, 4, 2, 2);
+    }));
+
+    const tile = (key, col, icon) => sprite(scene, key, 22, 22, (c) => {
+        c.translate(2, 2);
+        R(c, P.white, 1, 0, 16, 18); R(c, P.white, 0, 1, 18, 16);
+        c.strokeStyle = col; c.lineWidth = 1;
+        c.strokeRect(1.5, 1.5, 15, 15);
+        icon(c);
+    });
+    tile('jc-pu-shield', P.blue, (c) => {
+        R(c, P.blue, 5, 4, 8, 5); R(c, P.blue, 5, 9, 8, 2); R(c, P.blue, 6, 11, 6, 2);
+        R(c, P.blue, 7, 13, 4, 1); R(c, P.blue, 8, 14, 2, 1);
+        R(c, P.white, 6, 5, 2, 3);
+        R(c, P.navy, 5, 4, 8, 1);
+    });
+    tile('jc-pu-magnet', P.pink, (c) => {
+        R(c, P.red, 6, 4, 6, 2); R(c, P.red, 4, 5, 3, 2); R(c, P.red, 11, 5, 3, 2);
+        R(c, P.red, 4, 7, 3, 4); R(c, P.red, 11, 7, 3, 4);
+        R(c, P.lgray, 4, 11, 3, 3); R(c, P.lgray, 11, 11, 3, 3);
+        R(c, P.white, 5, 6, 1, 4);
+    });
+
+    // rocket warning sign (yellow, then red once locked on)
+    [[P.yellow, P.ink], [P.red, P.white]].forEach(([col, mark], i) => sprite(scene, 'jc-warn' + i, 22, 22, (c) => {
+        c.translate(2, 2);
+        disc(c, col, 9, 9, 8);
+        R(c, mark, 8, 4, 2, 7);
+        R(c, mark, 8, 13, 2, 2);
+    }));
+}
+
+/* ---------- scenery ---------- */
+
+const SKY_W = 400;
+const FLOOR_ART = 200; // game FLOOR (400) in art pixels
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+
+function buildSky(scene, st, i) {
+    canvasTex(scene, 'jc-sky' + i, SKY_W, FLOOR_ART, (c) => {
+        const n = st.sky.length;
+        const bandH = FLOOR_ART / n;
+        const Z = 7; // dither zone between two bands
+        for (let y = 0; y < FLOOR_ART; y++) {
+            const b = Math.min(n - 1, Math.floor(y / bandH));
+            const edge = (b + 1) * bandH;
+            for (let x = 0; x < SKY_W; x++) {
+                let col = st.sky[b];
+                if (b < n - 1 && y > edge - Z) {
+                    const t = (y - (edge - Z) + 0.5) / Z;
+                    if (BAYER[(y & 3) * 4 + (x & 3)] / 16 < t) col = st.sky[b + 1];
+                }
+                c.fillStyle = col;
+                c.fillRect(x, y, 1, 1);
+            }
+        }
+    });
+    // sun / moon
+    const s = st.sun;
+    canvasTex(scene, 'jc-sun' + i, 34, 34, (c) => {
+        disc(c, s.ring, 17, 17, s.r + 1);
+        disc(c, s.fill, 17, 17, s.r - 2);
+        if (s.moon) {
+            R(c, '#b9c6ee', 14, 12, 3, 2); R(c, '#b9c6ee', 20, 18, 2, 2); R(c, '#b9c6ee', 13, 20, 2, 2);
+        }
+    });
+}
+
+function buildStars(scene) {
+    const rng = mulberry(77);
+    const stars = [];
+    for (let k = 0; k < 70; k++) stars.push({ x: Math.floor(rng() * SKY_W), y: Math.floor(rng() * 150), big: rng() < 0.12, tw: rng() < 0.3 });
+    ['a', 'b'].forEach((v) => canvasTex(scene, 'jc-stars-' + v, SKY_W, 160, (c) => {
+        for (const s of stars) {
+            if (s.tw && ((v === 'a') === (s.x % 2 === 0))) continue; // twinkling stars alternate
+            R(c, s.big ? P.white : '#b9c6ee', s.x, s.y, 1, 1);
+            if (s.big) { R(c, '#b9c6ee', s.x - 1, s.y, 3, 1); R(c, '#b9c6ee', s.x, s.y - 1, 1, 3); }
+        }
+    }));
+}
+
+function buildClouds(scene) {
+    const shapes = [
+        [[12, 15, 8], [24, 11, 11], [38, 13, 9], [50, 16, 7]],
+        [[10, 15, 7], [21, 12, 9], [33, 15, 8]],
+        [[12, 16, 9], [26, 11, 12], [42, 13, 10], [55, 16, 8], [66, 17, 6]]
+    ];
+    shapes.forEach((discs, k) => canvasTex(scene, 'jc-cloud' + k, 76, 30, (c) => {
+        for (const [x, y, r] of discs) disc(c, '#b8c4dc', x, y + 2, r);
+        for (const [x, y, r] of discs) disc(c, '#ffffff', x, y, r);
+        c.clearRect(0, 22, 76, 8);
+    }));
+}
+
+function genLayer(rng, W, o) {
+    const list = [];
+    let x = 0;
+    while (x < W) {
+        let w = o.minW + Math.floor(rng() * (o.maxW - o.minW + 1));
+        if (W - x - w < o.minW) w = W - x;
+        const roof = rng();
+        list.push({
+            x, w, h: o.minH + Math.floor(rng() * (o.maxH - o.minH + 1)),
+            roof: roof < 0.2 ? 'ant' : roof < 0.45 ? 'step' : roof < 0.6 ? 'tank' : 'flat',
+            ant: 5 + Math.floor(rng() * 8), step: 3 + Math.floor(rng() * 5),
+            sign: rng(), wins: Array.from({ length: 160 }, rng)
+        });
+        x += w;
+    }
+    return list;
+}
+
+function drawBuilding(c, b, H, o, col, st) {
+    const top = H - b.h;
+    const hi = shade(col, 1.18);
+    const lo = shade(col, 0.8);
+    R(c, col, b.x, top, b.w, b.h);
+    R(c, hi, b.x, top, b.w, 1);
+    R(c, hi, b.x, top, 1, b.h);
+    R(c, lo, b.x + b.w - 2, top, 2, b.h);
+    // roof furniture
+    if (b.roof === 'ant') {
+        const ax = b.x + (b.w >> 1);
+        R(c, lo, ax, top - b.ant, 1, b.ant);
+        if (o.blink) R(c, P.red, ax, top - b.ant - 1, 1, 1);
+    } else if (b.roof === 'step' && b.w > 18) {
+        const sw = b.w - 10;
+        R(c, col, b.x + 4, top - b.step, sw, b.step);
+        R(c, hi, b.x + 4, top - b.step, sw, 1);
+        R(c, lo, b.x + 4 + sw - 2, top - b.step, 2, b.step);
+    } else if (b.roof === 'tank' && b.w > 16) {
+        const tx = b.x + 4;
+        R(c, lo, tx, top - 5, 1, 5); R(c, lo, tx + 6, top - 5, 1, 5);
+        R(c, shade(col, 1.05), tx - 1, top - 9, 9, 5);
+        R(c, hi, tx - 1, top - 9, 9, 1);
+    }
+    // windows
+    const glass = st.id === 'day' || st.id === 'sunset' ? shade(col, 1.2) : shade(col, 0.72);
+    let k = 0;
+    const bottom = o.shops ? H - 12 : H - 3;
+    for (let wy = top + o.gy; wy + o.wh <= bottom; wy += o.wh + o.gy) {
+        for (let wx = b.x + o.gx; wx + o.ww <= b.x + b.w - o.gx - 1; wx += o.ww + o.gx) {
+            const r = b.wins[k++ % b.wins.length];
+            R(c, r < st.litChance ? st.lit : glass, wx, wy, o.ww, o.wh);
+        }
+    }
+    if (o.shops) {
+        // shopfront: awning in two colours, a lit window and a door
+        const awn = [[P.red, P.white], [P.blue, P.white], [P.green, P.white], [P.orange, P.white]][Math.floor(b.sign * 4) % 4];
+        for (let ax = b.x; ax < b.x + b.w - 2; ax += 3) R(c, awn[((ax - b.x) / 3) & 1], ax, H - 12, 3, 3);
+        R(c, shade(col, 0.55), b.x, H - 9, b.w, 9);
+        R(c, st.litChance > 0.2 ? st.lit : shade(col, 1.35), b.x + 3, H - 8, 7, 5);
+        R(c, shade(col, 0.4), b.x + b.w - 9, H - 8, 5, 8);
+    }
+}
+
+function buildLayers(scene) {
+    const spec = {
+        far: { W: 512, H: 88, minW: 16, maxW: 34, minH: 30, maxH: 80, ww: 1, wh: 2, gx: 2, gy: 2, seed: 11, base: 'far' },
+        mid: { W: 512, H: 70, minW: 22, maxW: 44, minH: 26, maxH: 66, ww: 2, wh: 3, gx: 2, gy: 3, seed: 23, base: 'mid', blink: true },
+        near: { W: 512, H: 48, minW: 28, maxW: 52, minH: 24, maxH: 44, ww: 3, wh: 3, gx: 3, gy: 3, seed: 37, base: 'near', shops: true }
+    };
+    const out = {};
+    for (const key of Object.keys(spec)) {
+        const o = spec[key];
+        const blds = genLayer(mulberry(o.seed), o.W, o);
+        out[key] = { w: o.W, h: o.H };
+        // street lamps stand on the near layer
+        const lamps = [];
+        if (key === 'near') for (let x = 36; x < o.W; x += 128) lamps.push(x);
+        STAGES.forEach((st, i) => canvasTex(scene, 'jc-' + key + i, o.W, o.H, (c) => {
+            for (const b of blds) drawBuilding(c, b, o.H, o, st[o.base], st);
+            for (const lx of lamps) {
+                R(c, '#2a2f4a', lx, o.H - 30, 1, 30);
+                R(c, '#2a2f4a', lx, o.H - 30, 5, 1);
+                R(c, st.litChance > 0.2 ? P.yellow : '#9aa0b8', lx + 3, o.H - 29, 4, 2);
+            }
+        }));
+    }
+    return out;
+}
+
+function buildRoad(scene) {
+    canvasTex(scene, 'jc-road', 32, 26, (c) => {
+        R(c, P.lgray, 0, 0, 32, 2);
+        R(c, P.white, 0, 0, 32, 1);
+        R(c, P.dgray, 0, 2, 32, 2);
+        R(c, '#3a3e5c', 0, 4, 32, 22);
+        R(c, '#2e324e', 0, 22, 32, 4);
+        R(c, P.yellow, 4, 13, 14, 2);
+        R(c, '#454a6c', 3, 7, 2, 1); R(c, '#454a6c', 22, 9, 3, 1); R(c, '#454a6c', 12, 19, 2, 1); R(c, '#2e324e', 26, 17, 3, 1);
+    });
 }
 
 export function buildScenery(scene) {
-    // Soft round glow, used with ADD blending for every light in the game.
-    canvasTex(scene, 'jet-glow', 64, 64, (c) => radial(c, 32, 32, 32, [[0, 'rgba(255,255,255,1)'], [0.25, 'rgba(255,255,255,0.55)'], [1, 'rgba(255,255,255,0)']]));
-    canvasTex(scene, 'jet-spark', 16, 16, (c) => radial(c, 8, 8, 8, [[0, 'rgba(255,255,255,1)'], [0.4, 'rgba(255,255,255,0.8)'], [1, 'rgba(255,255,255,0)']]));
-    canvasTex(scene, 'jet-smoke', 48, 48, (c) => {
-        for (let i = 0; i < 5; i++) radial(c, rnd(16, 32), rnd(16, 32), rnd(10, 16), [[0, 'rgba(235,235,240,0.55)'], [1, 'rgba(235,235,240,0)']]);
-    });
-
-    // Clouds: overlapping soft blobs, shaded underneath.
-    for (let k = 0; k < 3; k++) {
-        canvasTex(scene, 'jet-cloud' + k, 260, 120, (c) => {
-            const n = rint(6, 9);
-            for (let i = 0; i < n; i++) {
-                const x = 40 + (i / (n - 1)) * 180 + rnd(-10, 10);
-                const y = 70 - Math.sin((i / (n - 1)) * Math.PI) * rnd(18, 34);
-                const r = rnd(26, 42);
-                radial(c, x, y, r, [[0, 'rgba(255,255,255,1)'], [0.6, 'rgba(255,255,255,0.9)'], [1, 'rgba(255,255,255,0)']]);
-            }
-            c.globalCompositeOperation = 'source-atop';
-            const g = c.createLinearGradient(0, 40, 0, 110);
-            g.addColorStop(0, 'rgba(0,0,0,0)');
-            g.addColorStop(1, 'rgba(60,70,100,0.35)');
-            c.fillStyle = g;
-            c.fillRect(0, 0, 260, 120);
-        });
-    }
-
-    // Coin: gold disc with rim, bevel and a parcel-star emblem.
-    canvasTex(scene, 'jet-coin', 40, 40, (c) => {
-        radial(c, 20, 20, 19, [[0, '#fff3b0'], [0.55, '#fcd34d'], [0.85, '#d97706'], [1, '#92400e']]);
-        c.strokeStyle = '#78350f';
-        c.lineWidth = 2;
-        c.beginPath(); c.arc(20, 20, 18, 0, Math.PI * 2); c.stroke();
-        c.strokeStyle = 'rgba(255,247,200,0.9)';
-        c.lineWidth = 2;
-        c.beginPath(); c.arc(20, 20, 13, 0, Math.PI * 2); c.stroke();
-        c.fillStyle = '#b45309';
-        c.beginPath();
-        for (let i = 0; i < 10; i++) {
-            const a = -Math.PI / 2 + (i / 10) * Math.PI * 2;
-            const r = i % 2 ? 4 : 9;
-            c.lineTo(20 + Math.cos(a) * r, 20 + Math.sin(a) * r);
-        }
-        c.closePath(); c.fill();
-        c.fillStyle = 'rgba(255,255,255,0.75)';
-        c.beginPath(); c.ellipse(14, 12, 5, 3, -0.6, 0, Math.PI * 2); c.fill();
-    });
-
-    // Far skyline: hazy silhouettes (tinted toward the sky colour), plus a lit-window layer.
-    const FAR_W = 1600;
-    const FAR_H = 240;
-    const farLit = document.createElement('canvas');
-    farLit.width = FAR_W; farLit.height = FAR_H;
-    const fl = farLit.getContext('2d');
-    canvasTex(scene, 'jet-far', FAR_W, FAR_H, (c) => {
-        let x = 0;
-        while (x < FAR_W) {
-            const w = Math.min(rint(40, 95), FAR_W - x);
-            const bh = rint(70, FAR_H - 30);
-            const top = FAR_H - bh;
-            const g = c.createLinearGradient(0, top, 0, FAR_H);
-            g.addColorStop(0, '#ffffff');
-            g.addColorStop(1, '#d6dbe6');
-            c.fillStyle = g;
-            c.fillRect(x, top, w, bh);
-            if (Math.random() < 0.3) c.fillRect(x + w / 2 - 1, top - rint(12, 30), 2, 30);
-            if (Math.random() < 0.2) { c.beginPath(); c.moveTo(x + 6, top); c.lineTo(x + w / 2, top - rint(14, 26)); c.lineTo(x + w - 6, top); c.fill(); }
-            for (let wy = top + 8; wy < FAR_H - 8; wy += 9) {
-                for (let wx = x + 5; wx < x + w - 6; wx += 7) {
-                    if (Math.random() < 0.28) {
-                        fl.fillStyle = pick(['#ffd27a', '#ffe8a3', '#fff3c4']);
-                        fl.globalAlpha = rnd(0.4, 0.9);
-                        fl.fillRect(wx, wy, 3, 4);
-                    }
-                }
-            }
-            x += w + (Math.random() < 0.3 ? rint(4, 16) : 0);
-        }
-    });
-    canvasTex(scene, 'jet-far-lit', FAR_W, FAR_H, (c) => c.drawImage(farLit, 0, 0));
-
-    // Mid city: detailed buildings with side faces, windows, rooftop props and billboards.
-    const MID_W = 2000;
-    const MID_H = 250;
-    const midLit = document.createElement('canvas');
-    midLit.width = MID_W; midLit.height = MID_H;
-    const ml = midLit.getContext('2d');
-    canvasTex(scene, 'jet-mid', MID_W, MID_H, (c) => {
-        let x = 10;
-        const palette = [['#f1e4d3', '#c9b8a3'], ['#d9dee8', '#aab3c4'], ['#e8d2c2', '#b99a86'], ['#cfd8d0', '#9fb0a3'], ['#e6e1ef', '#b4abc8'], ['#f3ead8', '#cbbd9e']];
-        while (x < MID_W - 60) {
-            const w = Math.min(rint(80, 150), MID_W - x - 20);
-            const bh = rint(90, MID_H - 40);
-            const top = MID_H - bh;
-            const [face, side] = pick(palette);
-            const sideW = Math.round(w * 0.14);
-            // side face (gives depth) then the front face
-            c.fillStyle = side;
-            c.fillRect(x + w - sideW, top + 6, sideW, bh);
-            const g = c.createLinearGradient(0, top, 0, MID_H);
-            g.addColorStop(0, face);
-            g.addColorStop(1, side);
-            c.fillStyle = g;
-            c.fillRect(x, top, w - sideW, bh);
-            // cornice + parapet
-            c.fillStyle = 'rgba(0,0,0,0.18)';
-            c.fillRect(x - 3, top, w - sideW + 6, 6);
-            c.fillStyle = 'rgba(255,255,255,0.35)';
-            c.fillRect(x - 3, top, w - sideW + 6, 2);
-            // floor bands
-            c.fillStyle = 'rgba(0,0,0,0.06)';
-            for (let by = top + 26; by < MID_H; by += 26) c.fillRect(x, by, w - sideW, 3);
-            windowGrid(c, ml, x, top + 8, w - sideW, MID_H, {
-                cw: rint(8, 12), ch: rint(11, 15), gx: rint(6, 9), gy: rint(8, 11),
-                glass: pick(['#3b4a63', '#33475b', '#41506a', '#2f3e55']), litChance: 0.42
-            });
-            // shop front at street level
-            c.fillStyle = 'rgba(20,25,35,0.85)';
-            c.fillRect(x + 6, MID_H - 22, w - sideW - 12, 22);
-            ml.fillStyle = pick(['#ffd27a', '#bfe3ff', '#fde68a']);
-            ml.globalAlpha = 0.8;
-            ml.fillRect(x + 8, MID_H - 20, w - sideW - 16, 18);
-            ml.globalAlpha = 1;
-            const awning = pick(['#dc2626', '#2563eb', '#16a34a', '#f59e0b', '#7c3aed']);
-            for (let ax = x + 4; ax < x + w - sideW - 4; ax += 12) {
-                c.fillStyle = ((ax - x) / 12) % 2 < 1 ? awning : '#f8fafc';
-                c.fillRect(ax, MID_H - 30, 12, 8);
-            }
-
-            // rooftop props
-            const roll = Math.random();
-            if (roll < 0.28 && w > 90) {
-                // billboard with neon edge (lit at night)
-                const s = pick(SIGNS);
-                const bw = Math.min(w - 20, 110);
-                const bx = x + (w - sideW - bw) / 2;
-                const by = top - 44;
-                c.fillStyle = '#374151';
-                c.fillRect(bx + 10, by + 30, 4, 16);
-                c.fillRect(bx + bw - 14, by + 30, 4, 16);
-                c.fillStyle = s.bg;
-                c.fillRect(bx, by, bw, 32);
-                c.strokeStyle = '#1f2937'; c.lineWidth = 2; c.strokeRect(bx, by, bw, 32);
-                c.fillStyle = s.fg;
-                c.font = 'bold 15px Impact, "Arial Black", sans-serif';
-                c.textAlign = 'center'; c.textBaseline = 'middle';
-                c.fillText(s.text, bx + bw / 2, by + 17, bw - 8);
-                ml.strokeStyle = s.neon; ml.lineWidth = 3; ml.strokeRect(bx - 1, by - 1, bw + 2, 34);
-                ml.fillStyle = s.neon; ml.globalAlpha = 0.35; ml.fillRect(bx, by, bw, 32); ml.globalAlpha = 1;
-                ml.fillStyle = s.fg; ml.font = c.font; ml.textAlign = 'center'; ml.textBaseline = 'middle';
-                ml.fillText(s.text, bx + bw / 2, by + 17, bw - 8);
-            } else if (roll < 0.5) {
-                // water tank on legs
-                const tx = x + rint(12, Math.max(14, w - sideW - 40));
-                c.fillStyle = '#6b4f3a';
-                c.fillRect(tx + 3, top - 10, 3, 10); c.fillRect(tx + 21, top - 10, 3, 10);
-                c.fillStyle = '#8b6a4f';
-                c.fillRect(tx, top - 34, 27, 25);
-                c.beginPath(); c.moveTo(tx - 2, top - 34); c.lineTo(tx + 13.5, top - 46); c.lineTo(tx + 29, top - 34); c.fill();
-                c.fillStyle = 'rgba(0,0,0,0.2)';
-                for (let k = 0; k < 4; k++) c.fillRect(tx, top - 31 + k * 6, 27, 1.5);
-            } else if (roll < 0.7) {
-                // AC units + antenna with a red beacon
-                c.fillStyle = '#9ca3af';
-                c.fillRect(x + 10, top - 12, 22, 12);
-                c.fillRect(x + 38, top - 9, 16, 9);
-                c.fillStyle = '#4b5563';
-                c.fillRect(x + w - sideW - 22, top - 46, 3, 46);
-                ml.fillStyle = '#ff4d4d';
-                ml.beginPath(); ml.arc(x + w - sideW - 20.5, top - 47, 3, 0, Math.PI * 2); ml.fill();
-            } else if (roll < 0.82) {
-                // vertical neon sign on the facade
-                const s = pick(SIGNS);
-                const sx = x + w - sideW - 18;
-                const sy = top + 20;
-                const letters = s.text.replace(/\s/g, '').slice(0, 5);
-                c.fillStyle = '#1f2937';
-                c.fillRect(sx, sy, 14, letters.length * 15 + 8);
-                ml.fillStyle = s.neon;
-                ml.font = 'bold 13px Impact, "Arial Black", sans-serif';
-                ml.textAlign = 'center'; ml.textBaseline = 'middle';
-                for (let i = 0; i < letters.length; i++) ml.fillText(letters[i], sx + 7, sy + 11 + i * 15);
-                c.fillStyle = s.neon;
-                c.globalAlpha = 0.5;
-                c.font = ml.font; c.textAlign = 'center'; c.textBaseline = 'middle';
-                for (let i = 0; i < letters.length; i++) c.fillText(letters[i], sx + 7, sy + 11 + i * 15);
-                c.globalAlpha = 1;
-            }
-            x += w + rint(2, 14);
-        }
-    });
-    canvasTex(scene, 'jet-mid-lit', MID_W, MID_H, (c) => c.drawImage(midLit, 0, 0));
-
-    // Street furniture just behind the courier: lamp posts, trees, benches, hydrants.
-    const NEAR_W = 1040;
-    const NEAR_H = 150;
-    const lamps = [];
-    canvasTex(scene, 'jet-near', NEAR_W, NEAR_H, (c) => {
-        for (let k = 0; k < 4; k++) {
-            const lx = 60 + k * 260;
-            // tree between lamps
-            const tx = lx + 130 + rnd(-30, 30);
-            c.fillStyle = '#5b4636';
-            c.fillRect(tx - 4, NEAR_H - 60, 8, 60);
-            for (let i = 0; i < 7; i++) {
-                const bx = tx + rnd(-30, 30);
-                const by = NEAR_H - 80 + rnd(-26, 14);
-                radial(c, bx, by, rnd(18, 28), [[0, '#5fa35a'], [0.7, '#3f7d42'], [1, 'rgba(47,93,52,0)']]);
-            }
-            // bench / hydrant
-            if (k % 2) {
-                c.fillStyle = '#7c4a2a';
-                c.fillRect(lx + 50, NEAR_H - 18, 46, 5);
-                c.fillRect(lx + 50, NEAR_H - 28, 46, 4);
-                c.fillStyle = '#374151';
-                c.fillRect(lx + 54, NEAR_H - 14, 3, 14); c.fillRect(lx + 89, NEAR_H - 14, 3, 14);
-            } else {
-                c.fillStyle = '#dc2626';
-                c.fillRect(lx + 70, NEAR_H - 20, 10, 20);
-                c.fillRect(lx + 67, NEAR_H - 14, 16, 4);
-                c.beginPath(); c.arc(lx + 75, NEAR_H - 20, 5, Math.PI, 0); c.fill();
-            }
-            // lamp post with a curved arm
-            c.strokeStyle = '#2b3240';
-            c.lineWidth = 5;
-            c.beginPath();
-            c.moveTo(lx, NEAR_H);
-            c.lineTo(lx, 26);
-            c.quadraticCurveTo(lx, 10, lx + 18, 10);
-            c.stroke();
-            c.fillStyle = '#2b3240';
-            c.fillRect(lx - 5, NEAR_H - 10, 10, 10);
-            c.fillRect(lx + 12, 8, 22, 7);
-            c.fillStyle = '#fff4c2';
-            c.fillRect(lx + 14, 15, 18, 3);
-            lamps.push({ x: lx + 23, y: 17 });
-        }
-    });
-
-    // Road tile: sidewalk, curb, asphalt with lane dashes (period 80 px matches the old dashes).
-    canvasTex(scene, 'jet-road', 320, 64, (c) => {
-        c.fillStyle = '#b9bec7';
-        c.fillRect(0, 0, 320, 12);
-        c.fillStyle = 'rgba(0,0,0,0.12)';
-        for (let x = 0; x < 320; x += 40) c.fillRect(x, 0, 2, 12);
-        c.fillStyle = '#e5e7eb';
-        c.fillRect(0, 0, 320, 2);
-        c.fillStyle = '#6b7280';
-        c.fillRect(0, 12, 320, 4);
-        const g = c.createLinearGradient(0, 16, 0, 64);
-        g.addColorStop(0, '#2b2f38');
-        g.addColorStop(1, '#3a3f4a');
-        c.fillStyle = g;
-        c.fillRect(0, 16, 320, 48);
-        for (let i = 0; i < 500; i++) {
-            c.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.12)';
-            c.fillRect(rnd(0, 320), rnd(16, 64), 2, 2);
-        }
-        c.fillStyle = '#facc15';
-        for (let x = 0; x < 320; x += 80) c.fillRect(x, 36, 40, 5);
-        c.fillStyle = 'rgba(255,255,255,0.25)';
-        for (let x = 0; x < 320; x += 80) c.fillRect(x, 36, 40, 1.5);
-    });
-
-    // Vignette that darkens the corners a little for a cinematic frame.
-    canvasTex(scene, 'jet-vignette', 400, 225, (c, w, h) => {
-        const g = c.createRadialGradient(w / 2, h / 2, h * 0.35, w / 2, h / 2, w * 0.62);
-        g.addColorStop(0, 'rgba(0,0,0,0)');
-        g.addColorStop(1, 'rgba(0,0,20,0.55)');
-        c.fillStyle = g;
-        c.fillRect(0, 0, w, h);
-    });
-
-    return { FAR_H, MID_H, NEAR_H, NEAR_W, lamps };
+    canvasTex(scene, 'jc-px', 1, 1, (c) => R(c, '#ffffff', 0, 0, 1, 1));
+    buildCourier(scene);
+    buildEnemies(scene);
+    buildPickups(scene);
+    buildStars(scene);
+    buildClouds(scene);
+    STAGES.forEach((st, i) => buildSky(scene, st, i));
+    const layers = buildLayers(scene);
+    buildRoad(scene);
+    return {
+        FAR_H: layers.far.h * PX, MID_H: layers.mid.h * PX, NEAR_H: layers.near.h * PX, ROAD_H: 26 * PX,
+        FAR_W: layers.far.w, MID_W: layers.mid.w, NEAR_W: layers.near.w
+    };
 }

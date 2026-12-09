@@ -23,12 +23,10 @@ for (const file of staticFiles) {
   copyFileSync(resolve(root, file), dest);
 }
 
-// Pre-rendered 3D model atlases (made by tools/model-bake). The .json metadata is
-// bundled into game.js, so only the images ship as files.
-const modelDir = resolve(root, 'assets/models');
-mkdirSync(resolve(dist, 'assets/models'), { recursive: true });
-for (const file of readdirSync(modelDir).filter((f) => f.endsWith('.webp'))) {
-  copyFileSync(resolve(modelDir, file), resolve(dist, 'assets/models', file));
+// Pixel font (SIL Open Font License, see assets/fonts/OFL.txt).
+mkdirSync(resolve(dist, 'assets/fonts'), { recursive: true });
+for (const file of readdirSync(resolve(root, 'assets/fonts'))) {
+  copyFileSync(resolve(root, 'assets/fonts', file), resolve(dist, 'assets/fonts', file));
 }
 
 await build({

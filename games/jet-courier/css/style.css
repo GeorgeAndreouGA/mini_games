@@ -724,3 +724,17 @@ body .bs-toggle button.active { background: var(--yellow); color: var(--ink); }
     .reel { width: 40px; height: 40px; }
     .reels { margin: 2px 0 8px; }
 }
+
+/* Hangar on a phone held sideways: two columns so all five upgrades fit without scrolling. */
+@media (max-height: 520px) and (orientation: landscape) {
+    .hangar { padding: 8px; }
+    .hangar-box { width: min(780px, 100%); padding: 10px 14px 12px; }
+    .hangar-title { font-size: 0.8rem; margin-bottom: 6px; }
+    .hangar-bank { font-size: 0.5rem; margin-bottom: 8px; }
+    .hangar-list { grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .hangar-list li { padding: 7px 9px; gap: 8px; }
+    .h-info b { font-size: 0.48rem; margin-bottom: 4px; }
+    .h-info span { font-size: 0.36rem; line-height: 1.5; }
+    .h-buy { min-width: 58px; font-size: 0.48rem; padding: 0.5rem 0.4rem; }
+    .hangar-box .overlay-btn { font-size: 0.5rem; padding: 0.55rem 0.9rem; }
+}

@@ -1,0 +1,322 @@
+/* ===== Locker: missions, perks and cosmetics (shared by the arcade games) =====
+   Each game sets the --lk-* colours in its own :root (see the top of this file for the names). */
+:root {
+    --lk-ink: #111111;
+    --lk-paper: #f5f0e8;
+    --lk-card: #ffffff;
+    --lk-head: #ffe600;
+    --lk-accent: #22d3ee;
+    --lk-accent-ink: #111111;
+    --lk-good: #4ade80;
+    --lk-gold: #ffcf1f;
+    --lk-text: #111111;
+    --lk-display: 'Bangers', 'Impact', 'Inter', system-ui, sans-serif;
+}
+
+.locker {
+    position: fixed;
+    inset: 0;
+    z-index: 9000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    background: rgba(8, 10, 24, 0.7);
+    color: var(--lk-text);
+    font-family: 'Inter', system-ui, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    touch-action: manipulation;
+}
+.locker.hidden { display: none; }
+body.locker-open { overflow: hidden; }
+
+.locker-box {
+    width: min(700px, 100%);
+    max-height: min(94dvh, 780px);
+    display: flex;
+    flex-direction: column;
+    background: var(--lk-paper);
+    border: 4px solid var(--lk-ink);
+    border-radius: 12px;
+    box-shadow: 6px 6px 0 var(--lk-ink);
+    overflow: hidden;
+}
+
+.locker-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    padding: 10px 14px;
+    background: var(--lk-head);
+    border-bottom: 4px solid var(--lk-ink);
+}
+
+.locker-title {
+    margin-right: auto;
+    font-family: var(--lk-display);
+    font-size: 1.9rem;
+    font-weight: 400;
+    letter-spacing: 0.06em;
+    line-height: 1;
+    color: var(--lk-ink);
+}
+
+.lk-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.lk-chip {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    padding: 3px 10px;
+    background: var(--lk-card);
+    border: 3px solid var(--lk-ink);
+    border-radius: 6px;
+    font-size: 0.82rem;
+    font-weight: 800;
+    color: var(--lk-ink);
+}
+.lk-key { font-family: var(--lk-display); font-weight: 400; letter-spacing: 0.06em; color: var(--lk-ink); opacity: 0.65; }
+.lk-chip b { font-weight: 800; }
+
+.lk-close {
+    font-family: var(--lk-display);
+    font-size: 1.1rem;
+    letter-spacing: 0.06em;
+    padding: 4px 16px;
+    background: var(--lk-ink);
+    color: var(--lk-head);
+    border: 3px solid var(--lk-ink);
+    border-radius: 6px;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+.lk-close:hover { filter: brightness(1.2); }
+.lk-close:active { transform: translate(1px, 1px); }
+
+.locker-scroll {
+    overflow-y: auto;
+    padding: 12px 14px 16px;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    display: grid;
+    gap: 14px;
+}
+
+.lk-sec { min-width: 0; }
+.lk-shop { display: grid; gap: 14px; min-width: 0; }
+
+.lk-h {
+    font-family: var(--lk-display);
+    font-size: 1.35rem;
+    font-weight: 400;
+    letter-spacing: 0.06em;
+    margin-bottom: 4px;
+    color: var(--lk-ink);
+}
+.lk-note { font-size: 0.78rem; opacity: 0.7; margin-bottom: 8px; }
+
+.lk-list { list-style: none; display: grid; gap: 8px; }
+
+.lk-missions li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 110px 52px 56px;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    background: var(--lk-card);
+    border: 3px solid var(--lk-ink);
+    border-radius: 8px;
+    font-size: 0.82rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+}
+.m-text { min-width: 0; }
+.m-num { text-align: right; opacity: 0.7; }
+.m-rew { text-align: right; color: #a16207; white-space: nowrap; }
+.m-bar {
+    height: 12px;
+    background: #d8d8e0;
+    border: 2px solid var(--lk-ink);
+    border-radius: 6px;
+    overflow: hidden;
+}
+.m-bar i { display: block; height: 100%; background: var(--lk-good); }
+
+.lk-perks li,
+.lk-skins li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    background: var(--lk-card);
+    border: 3px solid var(--lk-ink);
+    border-radius: 8px;
+}
+.lk-perks,
+.lk-skins { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.lk-skins li.on { background: #fffbe0; box-shadow: inset 0 0 0 2px var(--lk-gold); }
+
+.lk-prev {
+    flex: none;
+    width: 72px;
+    height: 36px;
+    background: #1c1c28;
+    border: 2px solid var(--lk-ink);
+    border-radius: 5px;
+    image-rendering: auto;
+}
+
+.lk-info { min-width: 0; flex: 1; }
+.lk-info b { display: block; font-size: 0.82rem; font-weight: 800; letter-spacing: 0.03em; }
+.lk-info span { display: block; margin-top: 2px; font-size: 0.72rem; line-height: 1.35; opacity: 0.72; }
+
+.lk-buy {
+    flex: none;
+    min-width: 66px;
+    padding: 6px 10px;
+    font-family: var(--lk-display);
+    font-size: 1.05rem;
+    letter-spacing: 0.05em;
+    color: var(--lk-accent-ink);
+    background: var(--lk-gold);
+    border: 3px solid var(--lk-ink);
+    border-radius: 6px;
+    box-shadow: 3px 3px 0 var(--lk-ink);
+    cursor: pointer;
+    touch-action: manipulation;
+}
+.lk-buy:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--lk-ink); }
+.lk-buy.broke { background: #c9c9d3; color: #5b5b6b; }
+.lk-buy.owned { background: var(--lk-good); cursor: default; box-shadow: none; }
+.lk-buy.use { background: var(--lk-accent); }
+.lk-buy:disabled { cursor: default; }
+
+/* A button that opens the Locker (header, start and game-over screens). */
+.lk-open {
+    font-family: var(--lk-display);
+    font-size: 1.05rem;
+    letter-spacing: 0.06em;
+    padding: 6px 16px;
+    background: var(--lk-accent);
+    color: var(--lk-accent-ink);
+    border: 3px solid var(--lk-ink);
+    border-radius: 6px;
+    box-shadow: 3px 3px 0 var(--lk-ink);
+    cursor: pointer;
+    touch-action: manipulation;
+    white-space: nowrap;
+}
+.lk-open:hover { filter: brightness(1.06); }
+.lk-open:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--lk-ink); }
+
+/* Compact mission list for the start and game-over screens. */
+.mini-missions {
+    list-style: none;
+    display: grid;
+    gap: 4px;
+    margin: 10px auto 12px;
+    padding: 8px 10px;
+    max-width: 330px;
+    text-align: left;
+    background: rgba(0, 0, 0, 0.06);
+    border: 2px dashed rgba(0, 0, 0, 0.35);
+    border-radius: 8px;
+    color: var(--lk-ink);
+}
+.mini-missions::before {
+    content: 'MISSIONS';
+    font-family: var(--lk-display);
+    letter-spacing: 0.08em;
+    font-size: 0.95rem;
+    opacity: 0.6;
+}
+.mini-missions li {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+}
+.mini-missions .m-num { white-space: nowrap; }
+
+/* The "+N coins" line on the game-over screen. */
+.run-reward {
+    margin: 6px 0 8px;
+    font-family: var(--lk-display);
+    font-size: 1.25rem;
+    letter-spacing: 0.06em;
+    color: #a16207;
+}
+
+/* Mission / rank banner. */
+.lk-toast {
+    position: fixed;
+    top: 14px;
+    left: 50%;
+    z-index: 9500;
+    transform: translateX(-50%);
+    display: grid;
+    gap: 2px;
+    max-width: min(92vw, 420px);
+    padding: 8px 18px 10px;
+    text-align: center;
+    background: var(--lk-head);
+    color: var(--lk-ink);
+    border: 4px solid var(--lk-ink);
+    border-radius: 10px;
+    box-shadow: 5px 5px 0 var(--lk-ink);
+    pointer-events: none;
+    animation: lk-toast-in 0.32s cubic-bezier(.5, 1.7, .5, 1) both;
+}
+.lk-toast.out { animation: lk-toast-out 0.26s ease-in both; }
+.lk-toast-h { font-family: var(--lk-display); font-weight: 400; font-size: 1.3rem; letter-spacing: 0.08em; }
+.lk-toast-t { font-size: 0.78rem; font-weight: 800; }
+.lk-toast-s { font-size: 0.74rem; font-weight: 800; color: #7c2d12; }
+@keyframes lk-toast-in { from { transform: translate(-50%, -140%); } to { transform: translate(-50%, 0); } }
+@keyframes lk-toast-out { from { opacity: 1; } to { opacity: 0; transform: translate(-50%, -30%); } }
+
+@media (prefers-reduced-motion: reduce) {
+    .lk-toast, .lk-toast.out { animation: none; }
+}
+
+@media (max-width: 560px) {
+    .locker { padding: 8px; }
+    .locker-title { font-size: 1.55rem; }
+    .lk-missions li { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; }
+    .lk-missions .m-text { grid-column: 1; grid-row: 1; }
+    .lk-missions .m-rew { grid-column: 2; grid-row: 1; }
+    .lk-missions .m-bar { grid-column: 1; grid-row: 2; }
+    .lk-missions .m-num { grid-column: 2; grid-row: 2; }
+    .lk-perks, .lk-skins { grid-template-columns: 1fr; }
+}
+
+/* Short landscape screens (phones on their side): two columns, tighter type. */
+@media (orientation: landscape) and (max-height: 520px) {
+    .locker { padding: 6px; }
+    .locker-box { max-height: calc(100dvh - 12px); box-shadow: 4px 4px 0 var(--lk-ink); }
+    .locker-head { padding: 6px 10px; gap: 6px 10px; }
+    .locker-title { font-size: 1.25rem; }
+    .lk-chip { padding: 1px 7px; font-size: 0.7rem; }
+    .lk-close { font-size: 0.95rem; padding: 2px 12px; }
+    .locker-scroll { padding: 8px 10px 10px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: start; }
+    .lk-note { display: none; }
+    .lk-h { font-size: 1.05rem; margin-bottom: 4px; }
+    .lk-list { gap: 6px; }
+    .lk-missions li { grid-template-columns: minmax(0, 1fr) auto; gap: 3px 8px; padding: 5px 8px; font-size: 0.7rem; }
+    .lk-missions .m-text { grid-column: 1; grid-row: 1; }
+    .lk-missions .m-rew { grid-column: 2; grid-row: 1; }
+    .lk-missions .m-bar { grid-column: 1; grid-row: 2; height: 9px; }
+    .lk-missions .m-num { grid-column: 2; grid-row: 2; }
+    .lk-perks li, .lk-skins li { padding: 5px 8px; gap: 8px; }
+    .lk-perks, .lk-skins { grid-template-columns: 1fr; }
+    .lk-prev { width: 54px; height: 27px; }
+    .lk-info b { font-size: 0.7rem; }
+    .lk-info span { font-size: 0.62rem; }
+    .lk-buy { min-width: 52px; padding: 3px 7px; font-size: 0.9rem; }
+    .lk-shop { gap: 10px; }
+    .lk-toast { top: 6px; padding: 5px 14px 6px; }
+    .lk-toast-h { font-size: 1.05rem; }
+}

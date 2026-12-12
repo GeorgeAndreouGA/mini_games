@@ -11,6 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css?v=2">
+  <link rel="stylesheet" href="css/library.css?v=1">
 </head>
 <body>
   <div class="container">
@@ -19,7 +20,35 @@
       <p class="subtitle">Pick a game and play!</p>
     </header>
 
-    <main class="games-grid">
+    <!-- Find a game: search + favourites filter + high-score board (js/library.js) -->
+    <section class="toolbar" aria-label="Find a game">
+      <div class="search-box">
+        <span class="search-icon" aria-hidden="true">&#x1F50D;</span>
+        <input id="game-search" class="search-input" type="search" placeholder="Search games&hellip;" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Search games" aria-controls="games-grid">
+        <button type="button" id="search-clear" class="search-clear" aria-label="Clear search" hidden>&#x2715;</button>
+      </div>
+      <button type="button" id="fav-filter" class="tool-btn" aria-pressed="false">&#x2605; Favorites</button>
+      <button type="button" id="scores-open" class="tool-btn tool-btn-scores">&#x1F3C6; Scores</button>
+    </section>
+    <p id="search-status" class="sr-only" role="status" aria-live="polite"></p>
+
+    <section id="quick" class="quick" aria-label="Quick play" hidden>
+      <div id="quick-recent" class="quick-row" hidden>
+        <h2 class="quick-label">&#x23F1;&#xFE0F; Recently played</h2>
+        <div class="quick-chips"></div>
+      </div>
+      <div id="quick-favs" class="quick-row" hidden>
+        <h2 class="quick-label">&#x2B50; Favorites</h2>
+        <div class="quick-chips"></div>
+      </div>
+    </section>
+
+    <div id="empty-state" class="empty-state" hidden>
+      <p id="empty-text"></p>
+      <button type="button" id="empty-clear" class="tool-btn">Show all games</button>
+    </div>
+
+    <main class="games-grid" id="games-grid">
 
       <a href="games/snake/" class="game-card" data-color="green">
         <div class="card-emoji">&#x1F40D;</div>
@@ -154,5 +183,7 @@
   <script src="js/ambient.js"></script>
   <script src="js/splash.js?v=9"></script>
   <script src="js/settings.js?v=5"></script>
+  <script src="js/hub-scores.js?v=1"></script>
+  <script src="js/library.js?v=1"></script>
 </body>
 </html>

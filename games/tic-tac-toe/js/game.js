@@ -361,6 +361,13 @@
         statusEl.textContent = 'AI Wins!';
       } else if (gameMode !== '2p' && currentPlayer === 'X') {
         statusEl.textContent = 'You Win!';
+        if (window.HubScores) {
+          window.HubScores.add('tic-tac-toe', 1, {
+            unit: 'wins', variant: gameMode,
+            label: gameMode.charAt(0).toUpperCase() + gameMode.slice(1),
+            order: { hard: 1, medium: 2, easy: 3 }[gameMode]
+          });
+        }
       } else {
         statusEl.textContent = 'Player ' + currentPlayer + ' Wins!';
       }

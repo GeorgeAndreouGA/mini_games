@@ -306,6 +306,14 @@ import Phaser from 'phaser';
                     this.time.delayedCall(reduceMotion() ? 0 : 260, () => {
                         winMovesEl.textContent = String(this.moves);
                         winOverlay.classList.add('visible');
+                        if (window.HubScores) {
+                            const d = this.currentDifficulty;
+                            window.HubScores.report('memory-cards', this.moves, {
+                                lower: true, unit: 'moves', variant: d,
+                                label: d.charAt(0).toUpperCase() + d.slice(1),
+                                order: { hard: 1, medium: 2, easy: 3 }[d]
+                            });
+                        }
                     });
                 }
             } else {

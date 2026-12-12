@@ -20,7 +20,9 @@
 
    Public API (window.HubScores):
      report(slug, value, opts)   keep the best value; opts: lower, fmt ('num'|'time'),
-                                 unit, variant, label. `slug` may be omitted.
+                                 unit, variant, label, order. `slug` may be omitted.
+                                 Zero and negative values are ignored.
+     add(slug, n, opts)          add n to a running total (e.g. wins); same opts
      played(slug)                move a game to the front of Recently played
      recent()                    slugs, most recent first
      favorites() / isFavorite(slug) / setFavorite(slug, on) / toggleFavorite(slug)
@@ -74,7 +76,7 @@
   /* Other tabs (a game open in a second tab) */
   try {
     root.addEventListener('storage', function (e) {
-      if (!e.key || e.key.indexOf('hub:') === 0 || /:(best|bestScore|progress)/.test(e.key) || /^sol:best/.test(e.key)) notify();
+      if (!e.key || e.key.indexOf('hub:') === 0 || /:(best|bestScore|progress|record)/.test(e.key)) notify();
     });
   } catch (_) {}
 
@@ -135,34 +137,50 @@
   function toggleFavorite(slug) { return setFavorite(slug, !isFavorite(slug)); }
 
   /* ── high scores ───────────────────────────────────────────────────────── */
+  function parseOpts(opts) {
+    opts = opts || {};
+    return {
+      variant: String(opts.variant || 'main').slice(0, 24),
+      lower: !!opts.lower,
+      fmt: opts.fmt === 'time' ? 'time' : 'num',
+      unit: String(opts.unit || '').slice(0, 12),
+      label: String(opts.label || '').slice(0, 24),
+      order: typeof opts.order === 'number' && isFinite(opts.order) ? opts.order : 99
+    };
+  }
+
+  /* Read-modify-write one entry. `next(prev)` returns the new value or null to keep. */
+  function update(slug, o, next) {
+    var all = read(K_SCORES, {});
+    if (!isObj(all)) all = {};
+    var game = isObj(all[slug]) ? all[slug] : (all[slug] = {});
+    var prev = isObj(game[o.variant]) && typeof game[o.variant].v === 'number' ? game[o.variant] : null;
+    var value = next(prev);
+    if (value === null) return false;
+    game[o.variant] = { v: value, at: Date.now(), lower: o.lower ? 1 : 0, fmt: o.fmt, unit: o.unit, label: o.label, o: o.order };
+    if (!write(K_SCORES, all)) return false;
+    notify();
+    return true;
+  }
+
   function report(slug, value, opts) {
     if (typeof slug === 'number') { opts = value; value = slug; slug = ''; } /* report(value, opts) */
     slug = cleanSlug(slug || slugFromPath());
     value = Number(value);
-    opts = opts || {};
-    var lower = !!opts.lower;
-    if (!slug || !isFinite(value) || value < 0 || (lower && value === 0)) return false;
+    if (!slug || !isFinite(value) || value <= 0) return false;
+    var o = parseOpts(opts);
+    return update(slug, o, function (prev) {
+      if (!prev) return value;
+      return (o.lower ? value < prev.v : value > prev.v) ? value : null;
+    });
+  }
 
-    var variant = String(opts.variant || 'main').slice(0, 24);
-    var all = read(K_SCORES, {});
-    if (!isObj(all)) all = {};
-    var game = isObj(all[slug]) ? all[slug] : (all[slug] = {});
-    var prev = game[variant];
-    var better = !isObj(prev) || typeof prev.v !== 'number' ||
-      (lower ? value < prev.v : value > prev.v);
-    if (!better) return false;
-
-    game[variant] = {
-      v: value,
-      at: Date.now(),
-      lower: lower ? 1 : 0,
-      fmt: opts.fmt === 'time' ? 'time' : 'num',
-      unit: String(opts.unit || '').slice(0, 12),
-      label: String(opts.label || '').slice(0, 24)
-    };
-    var saved = write(K_SCORES, all);
-    if (saved) notify();
-    return saved;
+  function add(slug, n, opts) {
+    slug = cleanSlug(slug || slugFromPath());
+    n = Number(n);
+    if (!slug || !isFinite(n) || n <= 0) return false;
+    var o = parseOpts(opts);
+    return update(slug, o, function (prev) { return (prev ? prev.v : 0) + n; });
   }
 
   /* Best scores that older games already keep under their own keys. The hub reads
@@ -172,7 +190,7 @@
     var out = [];
     function add(variant, label, v, extra) {
       if (!v) return;
-      var e = { variant: variant, label: label || '', v: v, at: 0, lower: 0, fmt: 'num', unit: '' };
+      var e = { variant: variant, label: label || '', v: v, at: 0, lower: 0, fmt: 'num', unit: '', o: out.length + 1 };
       for (var k in extra) e[k] = extra[k];
       out.push(e);
     }
@@ -201,6 +219,16 @@
           add(d, d.charAt(0).toUpperCase() + d.slice(1), rawNum('sudoku:best:' + d), { lower: 1, fmt: 'time' });
         });
         break;
+      case 'dots-boxes': {
+        var rec = read('dots:record', {});
+        if (isObj(rec)) {
+          [['hard', 'Hard'], ['easy', 'Easy']].forEach(function (m) {
+            var r = rec[m[0]];
+            if (isObj(r) && r.w > 0) add(m[0], m[1], r.w, { unit: 'wins' });
+          });
+        }
+        break;
+      }
       case 'solitaire':
         [['d1', 'Draw 1'], ['d3', 'Draw 3']].forEach(function (m) {
           var rec = read('sol:best:' + m[0], null);
@@ -218,7 +246,7 @@
     return out;
   }
   var LEGACY_SLUGS = ['snake', 'debris-drift', 'sky-stacker', 'orbit-hop', 'jet-courier',
-    'shamble-town', 'flow-works', 'sudoku', 'solitaire', 'pixel-logic'];
+    'shamble-town', 'flow-works', 'sudoku', 'solitaire', 'pixel-logic', 'dots-boxes'];
 
   function scores() {
     var stored = read(K_SCORES, {});
@@ -251,10 +279,19 @@
           at: g.at || 0,
           lower: g.lower ? 1 : 0,
           fmt: g.fmt === 'time' ? 'time' : 'num',
-          unit: typeof g.unit === 'string' ? g.unit : ''
+          unit: typeof g.unit === 'string' ? g.unit : '',
+          o: typeof g.o === 'number' ? g.o : 99
         });
       });
-      if (order.length) result[slug] = order.map(function (v) { return byVariant[v]; });
+      if (order.length) {
+        /* "main" first, then the game's own ordering (hardest mode first), then first-seen */
+        result[slug] = order.map(function (v, i) { return { e: byVariant[v], i: i }; })
+          .sort(function (a, b) {
+            var am = a.e.variant === 'main' ? 0 : 1, bm = b.e.variant === 'main' ? 0 : 1;
+            return am - bm || (a.e.o - b.e.o) || (a.i - b.i);
+          })
+          .map(function (x) { return x.e; });
+      }
     });
     return result;
   }
@@ -262,8 +299,7 @@
   function headline(slug, all) {
     var list = (all || scores())[slug];
     if (!list || !list.length) return null;
-    for (var i = 0; i < list.length; i++) if (list[i].variant === 'main') return list[i];
-    return list[0];
+    return list[0]; /* scores() already puts "main", then the game's preferred variant, first */
   }
 
   function format(e) {
@@ -281,6 +317,7 @@
 
   root.HubScores = {
     report: report,
+    add: add,
     played: played,
     recent: recentList,
     favorites: favList,

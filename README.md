@@ -7,6 +7,7 @@ A self-hosted collection of browser-based mini games, containerised with Docker 
 ## Table of Contents
 
 - [Games](#games)
+- [Hub Features](#hub-features)
 - [Tech Stack](#tech-stack)
 - [Architecture](#architecture)
 - [Security](#security)
@@ -138,6 +139,39 @@ The stack is built with a defence-in-depth approach:
 
 ---
 
+## Hub Features
+
+The landing page helps you get back to what you like, all stored on the player's own device (`localStorage`, no server, no accounts):
+
+- **Search**: type to filter the cards by name, description or keywords (`puzzle`, `2 player`, `space` ...). Press `/` to jump to the box, `Enter` to open the first match.
+- **Favorites**: the star on every card pins a game. The **Favorites** button filters the grid to starred games, and they also appear as quick-play chips above it.
+- **Recently played**: the last games you opened show up as chips at the top.
+- **High scores**: the **Scores** button opens a board with your best result per game, and each card shows a small trophy badge with its best score.
+
+A new game appears in all of this automatically: the hub reads its card from `hub/index.html` (it only needs the usual `<a class="game-card" href="games/<slug>/">` with `.card-emoji` and `.card-title`). Add `data-tags="puzzle logic ..."` to the card to give it extra search keywords.
+
+### Reporting a best score from a game
+
+The hub and all games share one origin, so a game can load the tiny shared helper straight from the hub (before its own bundle) and report with one guarded line:
+
+```html
+<script src="../../js/hub-scores.js"></script>
+```
+
+```js
+// higher is better (default)
+window.HubScores && HubScores.report('snake', score);
+
+// lower is better, shown as m:ss; `variant` keeps one best per mode
+window.HubScores && HubScores.report('sudoku', seconds, { lower: true, fmt: 'time', variant: 'hard', label: 'Hard' });
+
+// other units: { unit: 'moves' }, { unit: 'solved' }, ...
+```
+
+`report` only keeps a result if it beats the stored one, so call it every time a run ends. Loading the script on a game page also marks that game as "recently played". Storage keys: `hub:scores`, `hub:favorites`, `hub:recent`. Games that already stored a best score under their own key (Snake, Debris Drift, Sky Stacker, Orbit Hop, Jet Courier, Shamble Town, Flow Works, Sudoku, Solitaire, Pixel Logic) are read by the hub directly, so they show up without calling `report`.
+
+---
+
 ## Project Structure
 
 ```
@@ -150,8 +184,12 @@ mini_games-main/
 │   ├── Dockerfile
 │   ├── index.html
 │   ├── css/
+│   │   ├── style.css
+│   │   └── library.css         # Search bar, favorites, quick-play chips, high-score board
 │   └── js/
 │       ├── main.js             # Card interactions
+│       ├── hub-scores.js       # Shared data layer: scores, favorites, recent (also loaded by games)
+│       ├── library.js          # Search, favorites, recently played, high-score board UI
 │       ├── hub-audio.js        # UI sound effects
 │       ├── cursor.js           # Custom cursor
 │       ├── scenes.js           # Background scene animations

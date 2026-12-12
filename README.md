@@ -24,7 +24,7 @@ A self-hosted collection of browser-based mini games, containerised with Docker 
 
 | Game | Description |
 |---|---|
-| **Snake** | Classic snake — eat food to grow, avoid hitting walls or yourself |
+| **Snake** | Classic snake with combos, bombs and power-ups, plus missions, coins and a shop for perks, skins and tail trails |
 | **Tic-Tac-Toe** | Two-player X vs O on a 3×3 grid |
 | **Minesweeper** | Uncover tiles without triggering a mine |
 | **Memory Cards** | Flip cards and find matching pairs |
@@ -205,6 +205,8 @@ mini_games-main/
     │   ├── css/
     │   └── js/
     │       ├── game.js          # Phaser game entry point (bundled)
+    │       ├── snake-meta.js    # Missions, perks, skins (built on arcade-meta.js)
+    │       ├── arcade-meta.js   # Shared "Locker": coin bank, missions, ranks, shop UI
     │       ├── snake-ambient.js
     │       ├── snake-cursor.js
     │       └── snake-settings.js

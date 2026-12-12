@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { meta, hooks, SKINS, TRAILS } from "./snake-meta.js";
 
 (() => {
   "use strict";
@@ -29,8 +30,8 @@ import Phaser from "phaser";
   const MIN_INTERVAL          = 60;
   const SCORE_PER_FOOD        = 10;
   const DEATH_ANIM_MS         = 500;
-  const COMBO_WINDOW_MS       = 5000;   // ms between eats to maintain combo
-  const POWERUP_FOOD_INTERVAL = 15;     // food eaten between powerup spawns
+  const COMBO_WINDOW_MS       = 5000;   // ms between eats to maintain combo (Combo Coach adds 3000)
+  const POWERUP_FOOD_INTERVAL = 15;     // food eaten between powerup spawns (Lucky Clover makes it 10)
   const POWERUP_TTL           = 8000;   // powerup lifetime ms
   const POWERUP_BLINK_MS      = 2000;   // blink during last N ms of TTL
   const POWERUP_TYPES         = ["golden", "slowmo", "shrink", "ghost"];
@@ -75,6 +76,7 @@ import Phaser from "phaser";
   const comboBarWrap   = document.getElementById("combo-bar-wrap");
   const comboBarFill   = document.getElementById("combo-bar-fill");
   const comboLabelEl   = document.getElementById("combo-label");
+  const runRewardEl    = document.getElementById("run-reward");
 
   let canvas = null;
   let ctx = null;
@@ -203,6 +205,37 @@ import Phaser from "phaser";
       beepAt(784, 0.08, "triangle", 0.18, 0.18);
     }
 
+    // Locker sounds: mission banner, shop, shield pop, coins
+    function mission() {
+      beepAt(659, 0.09, "square", 0.2);
+      beepAt(784, 0.09, "square", 0.2, 0.09);
+      beepAt(988, 0.09, "square", 0.2, 0.18);
+      beepAt(1319, 0.2, "square", 0.2, 0.27);
+    }
+    function rank() {
+      [523, 659, 784, 1047, 1319].forEach((f, i) => beepAt(f, 0.12, "triangle", 0.22, i * 0.09));
+    }
+    function buy() {
+      beepAt(880, 0.06, "square", 0.2);
+      beepAt(1320, 0.12, "square", 0.2, 0.07);
+    }
+    function deny() {
+      beepAt(180, 0.12, "sawtooth", 0.2);
+      beepAt(140, 0.16, "sawtooth", 0.2, 0.1);
+    }
+    function equip() {
+      beepAt(700, 0.05, "triangle", 0.2);
+      beepAt(940, 0.07, "triangle", 0.2, 0.05);
+    }
+    function shieldPop() {
+      noise(0.12, 0.18);
+      sweepAt(900, 200, 0.25, "triangle", 0.25);
+    }
+    function coin() {
+      beepAt(1320, 0.04, "square", 0.1);
+      beepAt(1760, 0.07, "square", 0.1, 0.04);
+    }
+
     function countBeep(n) {
       // n=3,2,1 → descending pitch; n=0 ("GO!") → ascending sweep
       if (n === 0) {
@@ -279,6 +312,7 @@ import Phaser from "phaser";
     return {
       init,
       eat, die, powerup, turn, pauseBlip, resumeBlip, uiClick, combo, countBeep,
+      mission, rank, buy, deny, equip, shieldPop, coin,
       startMusic, stopMusic, toggleMusic, isMusicEnabled,
       toggleMute, isMuted,
     };
@@ -324,6 +358,17 @@ import Phaser from "phaser";
   let slowMoEnd             = 0;
   let ghostActive           = false;
   let ghostEnd              = 0;
+
+  // Locker: coins earned this run, run timer and the effects of owned perks
+  let runCoins     = 0;
+  let runMs        = 0;
+  let shieldReady  = false;
+  let nearBombs    = new Set();
+  let comboWindow  = COMBO_WINDOW_MS;
+  let powerupEvery = POWERUP_FOOD_INTERVAL;
+  let durationMul  = 1;
+  let coinPulseAt  = 0;
+  const rings      = [];
 
   // Countdown (3e)
   let countdownStartTime = 0;
@@ -409,7 +454,7 @@ import Phaser from "phaser";
       const p = particles[i];
       p.x    += p.vx * dtN;
       p.y    += p.vy * dtN;
-      p.vy   += 0.12 * dtN;
+      p.vy   += (p.g !== undefined ? p.g : 0.12) * dtN;
       p.life -= p.decay * dtN;
       if (p.life <= 0) particles.splice(i, 1);
     }
@@ -425,6 +470,89 @@ import Phaser from "phaser";
       ctx.fill();
       ctx.restore();
     }
+  }
+
+  /* ── Rings, tail trails and the coin counter (Locker) ───── */
+  function spawnRing(x, y, color) {
+    if (prefersReducedMotion) return;
+    rings.push({ x, y, color, life: 1 });
+  }
+
+  function updateRings(dtN) {
+    for (let i = rings.length - 1; i >= 0; i--) {
+      rings[i].life -= 0.05 * dtN;
+      if (rings[i].life <= 0) rings.splice(i, 1);
+    }
+  }
+
+  function drawRings() {
+    for (const r of rings) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, r.life) * 0.8;
+      ctx.strokeStyle = r.color;
+      ctx.lineWidth   = Math.max(2, cellSize * 0.12 * r.life);
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, cellSize * (0.35 + (1 - r.life) * 1.5), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  // A few bits drift off the tail when a trail is equipped.
+  function spawnTrail(cx, cy) {
+    const tr = TRAILS[meta.skin("trail")];
+    if (!tr || prefersReducedMotion) return;
+    if (MOBILE_PERF_MODE && Math.random() < 0.4) return;
+    const n = MOBILE_PERF_MODE ? 1 : 2;
+    for (let i = 0; i < n; i++) {
+      particles.push({
+        x: cx * cellSize + cellSize / 2 + (Math.random() - 0.5) * cellSize * 0.5,
+        y: cy * cellSize + cellSize / 2 + (Math.random() - 0.5) * cellSize * 0.5,
+        vx: (Math.random() - 0.5) * cellSize * 0.03,
+        vy: tr.vy * cellSize,
+        g: tr.g * cellSize,
+        life: 1.0,
+        decay: tr.decay * (0.8 + Math.random() * 0.5),
+        size: tr.size * cellSize * (0.09 + Math.random() * 0.08),
+        color: tr.colors[Math.floor(Math.random() * tr.colors.length)],
+      });
+    }
+  }
+
+  // Coins earned so far this run, in the top-left corner of the board.
+  function drawCoinPill(now) {
+    if (gameState === "idle" || gameState === "over") return;
+    const text = String(runCoins);
+    const fs   = Math.round(cellSize * 0.5);
+    const pop  = now - coinPulseAt < 220 ? 1 + 0.18 * (1 - (now - coinPulseAt) / 220) : 1;
+    ctx.save();
+    ctx.font = `800 ${fs}px 'Inter', system-ui, sans-serif`;
+    const tw = ctx.measureText(text).width;
+    const pw = cellSize * 0.95 + tw + cellSize * 0.3;
+    const ph = cellSize * 0.8;
+    const px = cellSize * 0.3;
+    const py = cellSize * 0.25;
+    ctx.translate(px, py + ph / 2);
+    ctx.scale(pop, pop);
+    ctx.translate(-px, -(py + ph / 2));
+    ctx.globalAlpha = 0.9;
+    ctx.fillStyle = "rgba(10,20,10,0.62)";
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(px, py, pw, ph, ph / 2) : ctx.rect(px, py, pw, ph);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = "#ffd740";
+    ctx.strokeStyle = "#8a5a00";
+    ctx.lineWidth = Math.max(1.5, cellSize * 0.06);
+    ctx.beginPath();
+    ctx.arc(px + ph / 2, py + ph / 2, ph * 0.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#ffffff";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, px + ph * 0.95, py + ph / 2 + 1);
+    ctx.restore();
   }
 
   /* ── Floating score popups (3c) ──────────────────────────── */
@@ -471,31 +599,37 @@ import Phaser from "phaser";
 
   function applyPowerup(type) {
     audio.powerup();
+    meta.add("powerups", 1);
+    runCoins += type === "golden" ? 10 : 3;
+    coinPulseAt = performance.now();
     const px  = powerup.x * cellSize + cellSize / 2;
     const py  = powerup.y * cellSize + cellSize / 2;
     const col = POWERUP_PALETTE[type].base;
     spawnBurst(px, py, col, 18);
+    spawnRing(px, py, col);
 
     switch (type) {
       case "golden":
         score += 50;
         scoreEl.textContent = score;
+        meta.set("score", score);
         spawnPopup("+50 GOLDEN!", px, py, col);
         break;
       case "slowmo":
         slowMoActive = true;
-        slowMoEnd    = performance.now() + SLOWMO_DURATION;
+        slowMoEnd    = performance.now() + SLOWMO_DURATION * durationMul;
         spawnPopup("SLOW-MO!", px, py, col);
         break;
       case "shrink": {
         const removeCount = Math.min(3, snake.length - 1);
         snake.splice(snake.length - removeCount, removeCount);
+        spawnRing(px, py, col);
         spawnPopup("SHRINK!", px, py, col);
         break;
       }
       case "ghost":
         ghostActive = true;
-        ghostEnd    = performance.now() + GHOST_DURATION;
+        ghostEnd    = performance.now() + GHOST_DURATION * durationMul;
         spawnPopup("GHOST!", px, py, col);
         break;
     }
@@ -700,6 +834,16 @@ import Phaser from "phaser";
     // Reset popups and particles
     scorePopups.length = 0;
     particles.length   = 0;
+    rings.length       = 0;
+
+    // Locker: a fresh run, with the effects of the perks that are owned
+    runCoins     = 0;
+    runMs        = 0;
+    nearBombs    = new Set();
+    shieldReady  = meta.has("shield");
+    comboWindow  = COMBO_WINDOW_MS + (meta.has("coach") ? 3000 : 0);
+    powerupEvery = meta.has("clover") ? 10 : POWERUP_FOOD_INTERVAL;
+    durationMul  = meta.has("stretch") ? 1.6 : 1;
 
     // Reset power-up state
     powerup               = null;
@@ -717,8 +861,27 @@ import Phaser from "phaser";
   }
 
   /* ── Game loop ───────────────────────────────────────────── */
+  // The shield pops a bomb instead of ending the run.
+  function popBomb(i) {
+    const b = bombs[i];
+    const bx = b.x * cellSize + cellSize / 2;
+    const by = b.y * cellSize + cellSize / 2;
+    bombs.splice(i, 1);
+    shieldReady = false;
+    audio.shieldPop();
+    spawnBurst(bx, by, "#ffb300", 22);
+    spawnBurst(bx, by, "#ffffff", 10);
+    spawnRing(bx, by, "#ffffff");
+    spawnPopup("SHIELD!", bx, by, "#ffffff");
+    shakeAmount = prefersReducedMotion ? 0 : 8;
+    foodEatenSinceBomb = 0;
+  }
+
   function tick() {
-    lastTickTime = performance.now();
+    const tickNow = performance.now();
+    if (lastTickTime > 0) runMs += Math.min(tickNow - lastTickTime, 1000);
+    lastTickTime = tickNow;
+    meta.set("secs", Math.floor(runMs / 1000));
     tickDuration = currentInterval();
     if (dirQueue.length) direction = dirQueue.shift();
 
@@ -732,6 +895,7 @@ import Phaser from "phaser";
     // Ghost mode: pass through walls and self
     const isGhost = ghostActive && performance.now() < ghostEnd;
     if (isGhost) {
+      if (head.x < 0 || head.x >= COLS || head.y < 0 || head.y >= ROWS) meta.add("wraps", 1);
       head.x = ((head.x % COLS) + COLS) % COLS;
       head.y = ((head.y % ROWS) + ROWS) % ROWS;
     } else {
@@ -742,12 +906,27 @@ import Phaser from "phaser";
       for (const seg of snake) {
         if (seg.x === head.x && seg.y === head.y) return gameOver();
       }
-      for (const b of bombs) {
-        if (head.x === b.x && head.y === b.y) return gameOver();
+      for (let bi = 0; bi < bombs.length; bi++) {
+        if (head.x === bombs[bi].x && head.y === bombs[bi].y) {
+          if (!shieldReady) return gameOver();
+          popBomb(bi);
+          break;
+        }
       }
     }
 
     snake.unshift(head);
+
+    // Close calls: stepping next to a bomb without touching it
+    const nearNow = new Set();
+    for (const b of bombs) {
+      if (Math.abs(b.x - head.x) + Math.abs(b.y - head.y) === 1) {
+        const k = b.x + "," + b.y;
+        nearNow.add(k);
+        if (!nearBombs.has(k)) meta.add("closeCalls", 1);
+      }
+    }
+    nearBombs = nearNow;
 
     // Check power-up pickup
     if (powerup && head.x === powerup.x && head.y === powerup.y) {
@@ -759,7 +938,7 @@ import Phaser from "phaser";
       const nowMs = performance.now();
 
       // Combo tracking
-      if (lastFoodTime > 0 && nowMs - lastFoodTime < COMBO_WINDOW_MS) {
+      if (lastFoodTime > 0 && nowMs - lastFoodTime < comboWindow) {
         comboCount = Math.min(4, comboCount + 1);
       } else {
         comboCount = 0;
@@ -782,11 +961,20 @@ import Phaser from "phaser";
       audio.eat();
       if (comboCount >= 1) audio.combo();
       spawnBurst(fpx, fpy, "#ef5350", 15);
+      spawnRing(fpx, fpy, comboCount >= 1 ? "#ffd740" : "#ffffff");
       food = randomFoodPos();
+
+      // Locker: coins and mission progress
+      runCoins += 2;
+      coinPulseAt = nowMs;
+      meta.add("apples", 1);
+      if (comboCount >= 1) meta.add("comboEats", 1);
+      meta.set("score", score);
+      meta.set("length", snake.length);
 
       // Powerup spawn
       foodEatenSincePowerup++;
-      if (foodEatenSincePowerup >= POWERUP_FOOD_INTERVAL && !powerup) {
+      if (foodEatenSincePowerup >= powerupEvery && !powerup) {
         spawnPowerup();
         foodEatenSincePowerup = 0;
       }
@@ -801,6 +989,7 @@ import Phaser from "phaser";
     } else {
       snake.pop();
     }
+    spawnTrail(prevPos[prevPos.length - 1].x, prevPos[prevPos.length - 1].y);
 
     for (let i = 0; i < snake.length; i++) {
       snake[i].px = i < prevPos.length ? prevPos[i].x : snake[i].x;
@@ -845,6 +1034,7 @@ import Phaser from "phaser";
 
     updateParticles(dtN);
     updatePopups(dtN);
+    updateRings(dtN);
 
     const t = tickDuration > 0
       ? Math.min(1, (now - lastTickTime) / tickDuration)
@@ -866,8 +1056,10 @@ import Phaser from "phaser";
     }
 
     draw(t, now);
+    drawRings();
     drawParticles();
     drawPopups();
+    drawCoinPill(now);
     ctx.restore();
     refreshBoardTexture();
 
@@ -1065,10 +1257,31 @@ import Phaser from "phaser";
       const dx    = direction.x, dy = direction.y;
       const perpX = -dy, perpY = dx;
 
-      const c0 = deathFlash ? "rgba(255,255,255,0.95)" : "hsl(130,68%,42%)";
-      const c1 = deathFlash ? "rgba(200,200,200,0.90)" : "hsl(105,50%,26%)";
+      const skin = SKINS[meta.skin("skin")] || SKINS.meadow;
+      const c0 = deathFlash ? "rgba(255,255,255,0.95)" : skin.c0;
+      const c1 = deathFlash ? "rgba(200,200,200,0.90)" : skin.c1;
       const bodyGrad = ctx.createLinearGradient(hd.x, hd.y, tl.x, tl.y);
-      bodyGrad.addColorStop(0, c0); bodyGrad.addColorStop(1, c1);
+      if (skin.rainbow && !deathFlash) {
+        for (let i = 0; i < 6; i++) {
+          bodyGrad.addColorStop(i / 5, `hsl(${Math.round((now * 0.06 + i * 60) % 360)},85%,55%)`);
+        }
+      } else {
+        bodyGrad.addColorStop(0, c0); bodyGrad.addColorStop(1, c1);
+      }
+
+      // Glowing skins get a soft halo (a wide faint stroke is cheap, so phones get it too)
+      if (skin.glow && !deathFlash) {
+        ctx.save();
+        if (isGhostVis) ctx.globalAlpha = 0.48;
+        ctx.globalAlpha *= 0.28;
+        ctx.strokeStyle = skin.glow;
+        ctx.lineCap = "round"; ctx.lineJoin = "round";
+        ctx.lineWidth = cellSize * 1.25;
+        ctx.beginPath(); ctx.moveTo(hd.x, hd.y);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+        ctx.stroke();
+        ctx.restore();
+      }
 
       ctx.save();
       if (isGhostVis) ctx.globalAlpha = 0.48;
@@ -1098,6 +1311,35 @@ import Phaser from "phaser";
       for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
       ctx.stroke();
       ctx.restore();
+
+      // Striped skins: light bands along the body
+      if (skin.stripe && !deathFlash) {
+        ctx.save();
+        if (isGhostVis) ctx.globalAlpha = 0.48;
+        ctx.setLineDash([cellSize * 0.32, cellSize * 0.32]);
+        ctx.lineCap = "butt"; ctx.lineJoin = "round";
+        ctx.lineWidth = cellSize * 0.85;
+        ctx.strokeStyle = skin.stripe;
+        ctx.beginPath(); ctx.moveTo(hd.x, hd.y);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Bomb shield: a bubble around the head until it pops
+      if (shieldReady && gameState !== "dying" && gameState !== "over") {
+        ctx.save();
+        ctx.strokeStyle = "rgba(255,255,255,0.9)";
+        ctx.fillStyle = "rgba(255,255,255,0.12)";
+        ctx.lineWidth = Math.max(2, cellSize * 0.09);
+        ctx.setLineDash([cellSize * 0.22, cellSize * 0.16]);
+        ctx.lineDashOffset = -(now * 0.02);
+        ctx.beginPath();
+        ctx.arc(hd.x, hd.y, cellSize * 0.78, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
 
       // Ghost cyan aura outline
       if (isGhostVis) {
@@ -1261,6 +1503,7 @@ import Phaser from "phaser";
     if (!runtimeReady || !canvas || !ctx) return;
 
     initGame();
+    meta.startRun();
     overlayStart.classList.add("hidden");
     overlayOver.classList.add("hidden");
     overlayPaused.classList.add("hidden");
@@ -1289,6 +1532,10 @@ import Phaser from "phaser";
 
   function gameOver() {
     clearTimeout(loopTimer);
+    // Locker: bank this run's coins right away
+    const earned = Math.round(runCoins * (meta.has("sack") ? 1.5 : 1));
+    meta.endRun(earned);
+    if (runRewardEl) runRewardEl.textContent = `+${earned} COINS${meta.has("sack") && earned > 0 ? " (SACK BONUS)" : ""}`;
     audio.die();
     audio.stopMusic();
     gameState      = "dying";
@@ -1389,9 +1636,14 @@ import Phaser from "phaser";
 
   /* ── Keyboard input ──────────────────────────────────────── */
   document.addEventListener("keydown", (e) => {
+    if (meta.isOpen) return;   // the Locker handles its own keys
     audio.init();
     if (["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space"," "].includes(e.key)) {
       e.preventDefault();
+    }
+    if ((e.key === "l" || e.key === "L") && (gameState === "idle" || gameState === "over" || gameState === "paused")) {
+      meta.open();
+      return;
     }
     if (e.key === "m" || e.key === "M") {
       const nowMuted = audio.toggleMute();
@@ -1608,6 +1860,20 @@ import Phaser from "phaser";
   window.addEventListener("orientationchange", () => setTimeout(onResize, 150));
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitBoard);
 
+  /* ── Locker (missions, perks, skins) ─────────────────────── */
+  // The board is drawn by hand, so it must be redrawn when a skin or trail changes
+  function redrawStatic() {
+    if (!runtimeReady || !canvas || !ctx || !snake) return;
+    if (gameState === "running" || gameState === "countdown" || gameState === "dying") return;
+    draw(1, performance.now());
+    refreshBoardTexture();
+  }
+  hooks.sfx      = (name) => { if (typeof audio[name] === "function") audio[name](); };
+  hooks.onOpen   = () => audio.init();
+  hooks.onClose  = redrawStatic;
+  hooks.onChange = redrawStatic;
+  meta.init();
+
   /* ── Touch detection ─────────────────────────────────────── */
   if (hasTouchInput) {
     document.body.classList.add("has-touch");
@@ -1657,4 +1923,19 @@ import Phaser from "phaser";
   });
 
   window.__snakePhaserGame = phaserGame;
+  // Read-only view of the game for the Playwright checks (same idea as __snakePhaserGame)
+  window.__snakeTest = {
+    get state()    { return gameState; },
+    get snake()    { return snake; },
+    get food()     { return food; },
+    get bombs()    { return bombs; },
+    get dir()      { return direction; },
+    get score()    { return score; },
+    get runCoins() { return runCoins; },
+    get shield()   { return shieldReady; },
+    get cols()     { return COLS; },
+    get rows()     { return ROWS; },
+    setDirection,
+    DIR,
+  };
 })();

@@ -434,6 +434,7 @@ import Phaser from 'phaser';
 
         this.syncSprites();
         scoreEl.textContent = String(this.score);
+        if (window.HubScores) window.HubScores.report('2048', this.score);
         this.moving = false;
         this.checkEndConditions();
       };

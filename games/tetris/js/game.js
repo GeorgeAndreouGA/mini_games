@@ -300,6 +300,7 @@ import Phaser from 'phaser';
 
         updateHUD() {
             scoreEl.textContent = String(this.score);
+            if (window.HubScores) window.HubScores.report('tetris', this.score);
             levelEl.textContent = String(this.level);
             linesEl.textContent = String(this.linesCleared);
         }

@@ -277,6 +277,7 @@ import Phaser from 'phaser';
 
         updateHUD() {
             scoreEl.textContent = String(this.score);
+            if (window.HubScores) window.HubScores.report('breakout', this.score);
             levelEl.textContent = String(this.level);
             let hearts = '';
             for (let i = 0; i < this.lives; i++) hearts += '\u2665';

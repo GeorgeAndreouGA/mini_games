@@ -435,6 +435,7 @@ import Phaser from 'phaser';
 
             this.updateMineCounter();
             this.showOverlay(true);
+            if (window.HubScores) window.HubScores.report('minesweeper', this.seconds, { lower: true, fmt: 'time' });
         }
 
         loseGame(hitCell) {

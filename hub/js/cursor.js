@@ -219,6 +219,15 @@
         '<path d="M18 2 L18 10 M18 26 L18 34 M2 18 L10 18 M26 18 L34 18" stroke="#111" stroke-width="3.5" stroke-linecap="round"/>' +
         '<circle cx="18" cy="18" r="2.6" fill="#ff6b81" stroke="#111" stroke-width="1.2"/>' +
         '</svg>'
+    },
+
+    /* ---- Tidepool Tumble: starfish ---- */
+    'fuchsia': {
+      w: 40, h: 40, hx: 20, hy: 5,
+      svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44" width="40" height="40">' +
+        '<path d="M22,3 L27,16 L41,17 L30,26 L34,40 L22,32 L10,40 L14,26 L3,17 L17,16 Z" fill="#fdba74" stroke="#111" stroke-width="2.5" stroke-linejoin="round"/>' +
+        '<circle cx="22" cy="23" r="1.8" fill="#111"/><circle cx="17" cy="21" r="1.3" fill="#111"/><circle cx="27" cy="21" r="1.3" fill="#111"/>' +
+        '</svg>'
     }
   };
 
@@ -233,7 +242,8 @@
     'cyan':    { chars: ['\u25AA', '\u25AC', '\u25FC'],            color: '#0e7490'           },
     'blue':    { chars: ['\u25A0', '\u25AA', '\u25AA'],            color: '#2563eb'           },
     'lime':    { chars: ['\u2022', '\u2014', '|'],                 color: '#4d7c0f'           },
-    'ash':     { chars: ['\u2022', '\u25CF', '\u00B7'],            color: '#4d7c0f'           }
+    'ash':     { chars: ['\u2022', '\u25CF', '\u00B7'],            color: '#4d7c0f'           },
+    'fuchsia': { chars: ['\u25CB', '\u2022', '\u25EF'],            color: '#a21caf'           }
   };
 
   /* ── Module State ─────────────────────────────────────────────────────── */

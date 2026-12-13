@@ -11,6 +11,7 @@ mkdirSync(dist, { recursive: true });
 const staticFiles = [
   'index.html',
   'css/style.css',
+  'css/locker.css',
   'js/tetris-ambient.js',
   'js/tetris-cursor.js',
   'js/tetris-settings.js',

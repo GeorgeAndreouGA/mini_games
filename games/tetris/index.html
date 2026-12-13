@@ -9,7 +9,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=11">
+    <link rel="stylesheet" href="css/locker.css?v=1">
+    <link rel="stylesheet" href="css/style.css?v=12">
 </head>
 <body class="comic-game tetris-game">
     <a href="../../" class="back-link">&larr; Back to Hub</a>
@@ -25,6 +26,9 @@
                     <div class="overlay-content">
                         <h2>Tetris</h2>
                         <p id="start-hint">Press <strong>SPACE</strong> or click to start</p>
+                        <p id="start-best" class="overlay-best"></p>
+                        <ul class="mini-missions" data-lk="missions-mini"></ul>
+                        <button type="button" class="lk-open" data-locker-open>&#9733; Missions &amp; Shop</button>
                     </div>
                 </div>
 
@@ -32,6 +36,8 @@
                     <div class="overlay-content">
                         <h2>Paused</h2>
                         <p id="pause-hint">Press <strong>P</strong> or <strong>SPACE</strong> to resume</p>
+                        <ul class="mini-missions" data-lk="missions-mini"></ul>
+                        <button type="button" class="lk-open" data-locker-open>&#9733; Missions &amp; Shop</button>
                     </div>
                 </div>
 
@@ -41,28 +47,40 @@
                         <p>Score: <span id="final-score">0</span></p>
                         <p>Level: <span id="final-level">1</span></p>
                         <p>Lines: <span id="final-lines">0</span></p>
+                        <p id="final-best" class="overlay-best"></p>
+                        <p id="run-reward" class="run-reward"></p>
+                        <ul class="mini-missions" data-lk="missions-mini"></ul>
                         <button id="play-again-btn">Play Again</button>
+                        <button type="button" class="lk-open" data-locker-open>&#9733; Missions &amp; Shop</button>
                     </div>
                 </div>
             </div>
 
             <div class="info-panel">
+                <div class="info-box hold-box" title="Hold the piece (C or Shift)">
+                    <h3>Hold</h3>
+                    <canvas id="hold-piece" width="120" height="64"></canvas>
+                </div>
                 <div class="info-box next-box">
                     <h3>Next</h3>
-                    <canvas id="next-piece" width="120" height="120"></canvas>
+                    <canvas id="next-piece" width="120" height="192"></canvas>
                 </div>
-                <div class="info-box">
+                <div class="info-box score-box">
                     <h3>Score</h3>
                     <p id="score">0</p>
                 </div>
-                <div class="info-box">
+                <div class="info-box half-box">
                     <h3>Level</h3>
                     <p id="level">1</p>
                 </div>
-                <div class="info-box">
+                <div class="info-box half-box">
                     <h3>Lines</h3>
                     <p id="lines">0</p>
                 </div>
+                <button type="button" class="lk-open side-locker" data-locker-open>
+                    <span>&#9733; Missions &amp; Shop</span>
+                    <small><span data-lk="rank">NOVICE</span> &middot; <span data-lk="bank">0</span> coins</small>
+                </button>
             </div>
         </div>
 
@@ -71,6 +89,7 @@
                 <button class="touch-btn" id="btn-left">&larr;</button>
                 <button class="touch-btn" id="btn-rotate">&#x21bb;</button>
                 <button class="touch-btn" id="btn-right">&rarr;</button>
+                <button class="touch-btn hold-btn" id="btn-hold">Hold</button>
             </div>
             <div class="touch-row">
                 <button class="touch-btn wide" id="btn-soft-drop">&#x25BC; Drop</button>
@@ -88,11 +107,14 @@
                 <li><strong>Up</strong> &mdash; rotate the piece.</li>
                 <li><strong>Down</strong> &mdash; soft drop (move piece down faster).</li>
                 <li><strong>Space</strong> &mdash; hard drop (instantly drop the piece).</li>
+                <li><strong>C</strong> or <strong>Shift</strong> &mdash; hold the piece to use later and swap in the held one. One swap per piece.</li>
                 <li><strong>P</strong> or <strong>Esc</strong> &mdash; pause. The game also pauses when you switch tabs or apps.</li>
                 <li>On touchscreens you can also <strong>swipe</strong> on the board: left/right to move, up to rotate, down to soft drop, or tap to hard drop.</li>
                 <li>Clear complete rows to score points. More rows at once = more points!</li>
-                <li>Speed increases with each level.</li>
-                <li>Level up every <strong>10 lines</strong> cleared.</li>
+                <li>Clear lines on piece after piece for a <strong>combo</strong>. Four lines at once, or a <strong>T-spin</strong> (turn a T piece into a snug gap), score extra, and doing them back to back scores even more.</li>
+                <li>Clearing the whole board is a <strong>perfect clear</strong> and a big bonus.</li>
+                <li>Speed increases with each level. Level up every <strong>10 lines</strong> cleared.</li>
+                <li>Finish <strong>missions</strong> and clear lines to earn coins. Spend them in <strong>Missions &amp; Shop</strong> (or press <strong>L</strong>) on perks, block styles and board themes.</li>
             </ul>
         </div>
     </details>
@@ -100,8 +122,8 @@
     <script src="../../js/hub-scores.js?v=2"></script>
     <script src="js/tetris-cursor.js?v=1"></script>
     <script src="js/tetris-ambient.js?v=1"></script>
-    <script src="js/tetris-sound.js?v=1"></script>
-    <script src="js/game.js?v=7"></script>
+    <script src="js/tetris-sound.js?v=2"></script>
+    <script src="js/game.js?v=8"></script>
     <script src="js/tetris-settings.js?v=4"></script>
 </body>
 </html>

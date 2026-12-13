@@ -51,6 +51,27 @@
     osc.start(t); osc.stop(t + dur + 0.02);
   }
 
+  function noise(dur, gain, delay) {
+    if (!actx) return;
+    delay = delay || 0;
+    var t = actx.currentTime + delay;
+    var n = Math.ceil(actx.sampleRate * dur);
+    var buf = actx.createBuffer(1, n, actx.sampleRate);
+    var data = buf.getChannelData(0);
+    for (var i = 0; i < n; i++) data[i] = Math.random() * 2 - 1;
+    var src = actx.createBufferSource();
+    var env = actx.createGain();
+    src.buffer = buf;
+    env.gain.setValueAtTime(gain, t);
+    env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(env); env.connect(masterGain);
+    src.start(t); src.stop(t + dur + 0.02);
+  }
+
+  function arp(notes, step, type, gain, dur) {
+    for (var i = 0; i < notes.length; i++) beep(notes[i], dur || step * 1.6, type || 'square', gain, i * step);
+  }
+
   var sounds = {
     click: function () {
       beep(800, 0.05, 'square', 0.20);
@@ -58,9 +79,74 @@
     rotate: function () {
       sweep(440, 820, 0.12, 'square', 0.16);
     },
-    line: function () {
-      sweep(220, 660, 0.2, 'triangle', 0.22);
-      beep(990, 0.08, 'square', 0.1, 0.05);
+    move: function () {
+      beep(300, 0.03, 'square', 0.05);
+    },
+    lock: function () {
+      beep(120, 0.08, 'triangle', 0.22);
+      noise(0.05, 0.06);
+    },
+    hardDrop: function () {
+      sweep(320, 70, 0.14, 'square', 0.2);
+      noise(0.1, 0.16);
+    },
+    hold: function () {
+      sweep(520, 300, 0.09, 'triangle', 0.16);
+      beep(660, 0.05, 'square', 0.1, 0.07);
+    },
+    // n is the number of lines: more lines, a longer rising run
+    line: function (n) {
+      n = Math.max(1, Math.min(4, n || 1));
+      var run = [392, 523, 659, 784, 1047];
+      arp(run.slice(0, n + 1), 0.055, 'square', 0.12);
+      sweep(220, 660, 0.2, 'triangle', 0.2);
+      if (n === 4) {
+        noise(0.28, 0.14, 0.05);
+        arp([1319, 1568, 2093], 0.07, 'triangle', 0.1);
+      }
+    },
+    tspin: function () {
+      sweep(260, 1200, 0.24, 'sawtooth', 0.14);
+      beep(1320, 0.12, 'square', 0.12, 0.16);
+      beep(1760, 0.14, 'square', 0.1, 0.24);
+    },
+    combo: function (n) {
+      var f = 440 * Math.pow(1.0595, Math.min(12, (n || 1) * 2));
+      beep(f, 0.07, 'square', 0.1, 0.12);
+      beep(f * 1.5, 0.09, 'square', 0.1, 0.18);
+    },
+    perfect: function () {
+      arp([523, 659, 784, 1047, 1319, 1568], 0.07, 'triangle', 0.16, 0.2);
+      sweep(300, 1800, 0.5, 'sine', 0.12);
+    },
+    level: function () {
+      arp([440, 554, 659, 880], 0.08, 'square', 0.1, 0.12);
+    },
+    rescue: function () {
+      sweep(900, 180, 0.4, 'sawtooth', 0.14);
+      noise(0.3, 0.12);
+      arp([392, 494, 587, 784], 0.09, 'triangle', 0.14, 0.2);
+    },
+    over: function () {
+      arp([392, 330, 262, 196], 0.17, 'triangle', 0.2, 0.3);
+      noise(0.5, 0.14);
+    },
+    deny: function () {
+      beep(150, 0.1, 'square', 0.14);
+    },
+    mission: function () {
+      arp([523, 659, 784, 1047], 0.08, 'square', 0.12, 0.14);
+    },
+    rank: function () {
+      arp([392, 523, 659, 784, 1047], 0.09, 'triangle', 0.16, 0.2);
+    },
+    buy: function () {
+      beep(880, 0.06, 'square', 0.12);
+      beep(1175, 0.1, 'square', 0.12, 0.07);
+    },
+    equip: function () {
+      beep(660, 0.05, 'square', 0.1);
+      beep(880, 0.06, 'square', 0.1, 0.05);
     }
   };
 
@@ -172,10 +258,10 @@
   window.addEventListener('keydown', onGesture, { passive: true });
 
   window.tetrisSound = {
-    play: function (name) {
+    play: function (name, arg) {
       if (_muted) return;
       if (!initAudio()) return;
-      if (sounds[name]) sounds[name]();
+      if (sounds[name]) sounds[name](arg);
     },
     setMute: function (mute) {
       _muted = !!mute;

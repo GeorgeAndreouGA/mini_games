@@ -9,7 +9,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=7">
+    <link rel="stylesheet" href="css/locker.css?v=1">
+    <link rel="stylesheet" href="css/style.css?v=8">
 </head>
 <body class="comic-game breakout-game">
     <div class="container">
@@ -36,7 +37,10 @@
                 <div class="overlay-content">
                     <p id="overlayMessage" class="overlay-message">Press SPACE or click to start</p>
                     <p id="overlaySubtext" class="overlay-subtext"></p>
+                    <p id="overlayReward" class="run-reward" style="display:none;"></p>
+                    <ul class="mini-missions" data-lk="missions-mini"></ul>
                     <button id="overlayBtn" class="overlay-btn" style="display:none;">Play Again</button>
+                    <button type="button" class="lk-open" data-locker-open>&#9733; Missions &amp; Shop</button>
                 </div>
             </div>
         </div>
@@ -58,18 +62,20 @@
                 <li>Move the paddle with your <strong>mouse</strong>, <strong>touch/drag</strong>, or <strong>arrow keys</strong> (A/D also work).</li>
                 <li>Press <strong>SPACE</strong>, <strong>click</strong>, or <strong>tap</strong> to launch the ball.</li>
                 <li>Bounce the ball off the paddle to break the bricks above.</li>
-                <li>Bricks in higher rows are worth more points &mdash; red bricks at the top are worth the most!</li>
-                <li>You have <strong>3 lives</strong>. Lose a life each time the ball falls past the paddle.</li>
-                <li>Clear all bricks to advance to the next level.</li>
-                <li>The ball gets faster with each level &mdash; stay sharp!</li>
+                <li>Bricks in higher rows are worth more points &mdash; red bricks at the top are worth the most! Break bricks without touching the paddle to build a <strong>streak multiplier</strong> (up to x4).</li>
+                <li><strong>Tough bricks</strong> (steel frame) take two hits. <strong>Bomb bricks</strong> blow up the bricks around them.</li>
+                <li>Some bricks drop <strong>power-ups</strong>. Catch them with the paddle: <strong>W</strong> wide paddle, <strong>M</strong> multi-ball, <strong>S</strong> slow ball, <strong>F</strong> fireball (smashes straight through), <strong>L</strong> lasers, <strong>+</strong> extra ball, <strong>$</strong> coins.</li>
+                <li>You have <strong>5 lives</strong>. Lose a life when every ball falls past the paddle.</li>
+                <li>Clear all bricks to advance to the next level. The ball gets faster with each level &mdash; stay sharp!</li>
+                <li>Every brick earns coins. Finish <strong>missions</strong> for stars and a better rank, then spend coins in <strong>Missions &amp; Shop</strong> (press L) on perks, donut flavours and paddle styles.</li>
             </ul>
         </details>
     </div>
     <script src="../../js/hub-scores.js?v=2"></script>
     <script src="js/breakout-cursor.js?v=1"></script>
     <script src="js/breakout-ambient.js?v=1"></script>
-    <script src="js/breakout-sound.js?v=1"></script>
-    <script src="js/game.js?v=11"></script>
+    <script src="js/breakout-sound.js?v=2"></script>
+    <script src="js/game.js?v=12"></script>
     <script src="js/breakout-settings.js?v=3"></script>
 </body>
 </html>

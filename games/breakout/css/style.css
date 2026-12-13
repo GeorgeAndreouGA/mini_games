@@ -16,6 +16,14 @@
     --accent: #22d3ee;
     --accent-strong: #0e7490;
     --accent-soft: #c9f7ff;
+
+    /* Locker (css/locker.css) colours */
+    --lk-ink: var(--ink);
+    --lk-paper: #ffffff;
+    --lk-head: var(--accent);
+    --lk-accent: var(--canary);
+    --lk-gold: var(--canary);
+    --lk-display: 'Bangers', 'Inter', cursive;
 }
 
 body {
@@ -562,5 +570,49 @@ body.has-touch .touch-btn.pressed {
     .overlay-subtext {
         font-size: 0.85rem;
         margin-bottom: 6px;
+    }
+}
+
+
+/* ===== Locker buttons and mission lists on the overlay ===== */
+.overlay-content .mini-missions,
+.overlay-content .lk-open,
+.overlay-content .run-reward {
+    display: none;
+}
+
+.overlay-content.with-meta .lk-open {
+    display: inline-block;
+    margin-top: 8px;
+}
+
+.overlay-content.with-meta .mini-missions {
+    display: grid;
+}
+
+.overlay-content.with-meta .run-reward {
+    display: block;
+}
+
+.overlay-content .overlay-btn + .lk-open {
+    margin-left: 10px;
+}
+
+/* On small boards the overlay has no room for the mission list; the shop button stays. */
+@media (max-width: 699px), (max-height: 700px) {
+    .overlay-content.with-meta .mini-missions {
+        display: none;
+    }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+    .overlay-content .lk-open {
+        padding: 3px 12px;
+        font-size: 0.9rem;
+        box-shadow: 2px 2px 0 var(--ink);
+    }
+    .overlay-content .run-reward {
+        font-size: 1rem;
+        margin: 0 0 4px;
     }
 }

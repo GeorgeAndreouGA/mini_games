@@ -228,6 +228,17 @@
         '<path d="M22,3 L27,16 L41,17 L30,26 L34,40 L22,32 L10,40 L14,26 L3,17 L17,16 Z" fill="#fdba74" stroke="#111" stroke-width="2.5" stroke-linejoin="round"/>' +
         '<circle cx="22" cy="23" r="1.8" fill="#111"/><circle cx="17" cy="21" r="1.3" fill="#111"/><circle cx="27" cy="21" r="1.3" fill="#111"/>' +
         '</svg>'
+    },
+
+    /* ---- Pest Patrol: garden trowel ---- */
+    'clay': {
+      w: 34, h: 34, hx: 3, hy: 3,
+      svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 34" width="34" height="34">' +
+        '<path d="M3 3 L19 8 L24 13 L13 24 L8 19 Z" fill="#d6dde6" stroke="#111" stroke-width="2.6" stroke-linejoin="round"/>' +
+        '<path d="M19 18 L28 27" stroke="#111" stroke-width="9" stroke-linecap="round"/>' +
+        '<path d="M19 18 L28 27" stroke="#c98a4b" stroke-width="5" stroke-linecap="round"/>' +
+        '<path d="M6 6 L15 9" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity="0.8"/>' +
+        '</svg>'
     }
   };
 
@@ -243,7 +254,8 @@
     'blue':    { chars: ['\u25A0', '\u25AA', '\u25AA'],            color: '#2563eb'           },
     'lime':    { chars: ['\u2022', '\u2014', '|'],                 color: '#4d7c0f'           },
     'ash':     { chars: ['\u2022', '\u25CF', '\u00B7'],            color: '#4d7c0f'           },
-    'fuchsia': { chars: ['\u25CB', '\u2022', '\u25EF'],            color: '#a21caf'           }
+    'fuchsia': { chars: ['\u25CB', '\u2022', '\u25EF'],            color: '#a21caf'           },
+    'clay':    { chars: ['*', '\u00B7', '\u2022', '+'],             color: '#7c4a1e'           }
   };
 
   /* ── Module State ─────────────────────────────────────────────────────── */

@@ -242,6 +242,14 @@
       beepAt(659, 0.09, 'sine', 0.18, 0.07);
       beepAt(784, 0.12, 'triangle', 0.18, 0.14);
       noiseBand(3000, 2, 0.05, 0.08, 0.02);
+    },
+
+    /* ── PEST PATROL — pebble pings + a happy garden chime ─────────────── */
+    clay: function () {
+      beepAt(330, 0.08, 'triangle', 0.18);
+      beepAt(392, 0.08, 'triangle', 0.18, 0.09);
+      beepAt(523, 0.16, 'triangle', 0.20, 0.18);
+      noiseBand(2400, 2, 0.05, 0.08, 0.30);
     }
   };
 

@@ -42,6 +42,7 @@ A self-hosted collection of browser-based mini games, containerised with Docker 
 | **Jet Courier** | Hold to fire a jetpack and fly a courier across the city, dodging storm rods, drones and rockets |
 | **Shamble Town** | Top-down zombie wave shooter: twin-stick aim, pick upgrades and new goo weapons between waves |
 | **Tidepool Tumble** | Match-3 with reef creatures: Riptide, Urchin and Whirlpool specials, sand-clearing Voyage levels, a 60-second Tide Rush and a relaxed mode |
+| **Pest Patrol** | Tower defense: build and upgrade garden towers along three winding paths and stop the bugs reaching the Prize Pumpkin |
 
 ---
 
@@ -57,7 +58,7 @@ A self-hosted collection of browser-based mini games, containerised with Docker 
 | Web server | Nginx Alpine (per-container + reverse proxy) |
 | Fonts | Google Fonts (Bangers, Inter) — loaded at hub level only |
 
-Games that use Phaser (Snake, 2048, Breakout, Tetris, Minesweeper, Memory Cards, Debris Drift, Sky Stacker, Orbit Hop, Dots & Boxes, Flow Works, Solitaire, Sudoku, Pixel Logic, Shamble Town, Tidepool Tumble) go through a Node 20 build stage: `npm ci` → `esbuild` bundle → static `dist/` artefact copied into a clean Nginx image. Tic-Tac-Toe ships as plain static files with no build step.
+Games that use Phaser (Snake, 2048, Breakout, Tetris, Minesweeper, Memory Cards, Debris Drift, Sky Stacker, Orbit Hop, Dots & Boxes, Flow Works, Solitaire, Sudoku, Pixel Logic, Shamble Town, Tidepool Tumble, Pest Patrol) go through a Node 20 build stage: `npm ci` → `esbuild` bundle → static `dist/` artefact copied into a clean Nginx image. Tic-Tac-Toe ships as plain static files with no build step.
 
 ---
 
@@ -86,7 +87,7 @@ Host Nginx  (TLS termination, HSTS, port 443)
 │        orbit-hop  sudoku  pixel-logic      │    │
 │        dots-boxes  flow-works  solitaire   │    │
 │        jet-courier  shamble-town           │    │
-│        tidepool-tumble                     │    │
+│        tidepool-tumble  pest-patrol        │    │
 │    └───────────────────────────────────────┘    │
 └─────────────────────────────────────────────────┘
 ```
@@ -228,6 +229,7 @@ mini_games-main/
     ├── jet-courier/             # Same pattern: Phaser + esbuild
     ├── shamble-town/            # Same pattern: Phaser + esbuild
     ├── tidepool-tumble/         # Same pattern; rules live in js/engine.js (checked at build time)
+    ├── pest-patrol/             # Same pattern; rules live in js/pest-logic.js, balance bot in scripts/simulate.mjs
     └── tic-tac-toe/             # Plain static files, no build step
 ```
 

@@ -149,8 +149,9 @@
     '  transform-origin: top right;',
     '  transform: scale(0);',
     '  opacity: 0;',
-    '  transition: transform 0.25s cubic-bezier(.5,1.6,.5,1), opacity 0.2s ease;',
+    '  transition: transform 0.25s cubic-bezier(.5,1.6,.5,1), opacity 0.2s ease, visibility 0s linear 0.25s;',
     '  pointer-events: none;',
+    '  visibility: hidden;',
     '  max-height: min(70dvh, 560px);',
     '  overflow-y: auto;',
     '}',
@@ -158,6 +159,8 @@
     '  transform: scale(1);',
     '  opacity: 1;',
     '  pointer-events: all;',
+    '  visibility: visible;',
+    '  transition: transform 0.25s cubic-bezier(.5,1.6,.5,1), opacity 0.2s ease, visibility 0s;',
     '}',
 
     /* Panel header */
@@ -205,7 +208,7 @@
     '  font-family: "Bangers","Inter",cursive;',
     '  font-size: 0.82rem;',
     '  letter-spacing: 0.04em;',
-    '  color: rgba(0,0,0,0.4);',
+    '  color: rgba(0,0,0,0.66);',
     '  padding: 0.2rem 0.6rem;',
     '  cursor: pointer;',
     '  transition: background 0.15s, color 0.15s;',
@@ -279,15 +282,19 @@
 
     var toggle = document.createElement('div');
     toggle.className = 'ss-toggle';
+    toggle.setAttribute('role', 'group');
+    toggle.setAttribute('aria-label', label);
 
     var buttons = opts.map(function (opt) {
       var b = document.createElement('button');
       b.textContent = opt.label;
       b.dataset.val = opt.val;
+      b.setAttribute('aria-pressed', opt.val === activeVal ? 'true' : 'false');
       if (opt.val === activeVal) b.classList.add('active');
       b.addEventListener('click', function () {
-        buttons.forEach(function (bb) { bb.classList.remove('active'); });
+        buttons.forEach(function (bb) { bb.classList.remove('active'); bb.setAttribute('aria-pressed', 'false'); });
         b.classList.add('active');
+        b.setAttribute('aria-pressed', 'true');
         onChange(opt.val);
       });
       toggle.appendChild(b);

@@ -236,7 +236,7 @@ body.has-touch #snake-settings-btn.ss-inline {
 }
 
 /* Per-overlay title colours */
-#overlay-start   .overlay-content h1 { color: var(--snake-green); }
+#overlay-start   .overlay-content h1 { color: #2b7a1c; } /* --snake-green is 1.6:1 on the cream card */
 #overlay-gameover .overlay-content h1 { color: var(--cherry); }
 #overlay-paused  .overlay-content h1 { color: var(--ink); }
 
@@ -512,7 +512,7 @@ body.has-touch .touch-btn:active {
   }
 
   body.has-touch .touch-btn {
-    width: clamp(86px, 23vw, 108px);
+    width: clamp(72px, 23vw, 108px); /* 86px min made the D-pad 4px too wide on 320px phones */
     height: clamp(56px, min(19vw, 9.5dvh), 90px);
     font-size: clamp(26px, 6.5vw, 34px);
   }
@@ -875,3 +875,13 @@ body.force-reduced-motion #snake-star-layer {
     margin-top: 6px;
   }
 }
+
+/* Text that sits directly on the animated sky. The sky cycles through night (and can
+   be locked to Night in Settings), so fixed dark ink became unreadable. Pick dark or
+   light ink from the current sky colour (browsers without relative colours keep the
+   old dark ink). */
+:root { --sky-ink: var(--ink, #111111); }
+@supports (color: oklch(from red l c h)) {
+  :root { --sky-ink: oklch(from var(--sky-now, #d4eaf7) clamp(0.18, calc((0.62 - l) * 1000), 0.97) 0 0); }
+}
+.controls-hint { color: var(--sky-ink); }

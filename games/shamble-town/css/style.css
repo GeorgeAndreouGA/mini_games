@@ -222,6 +222,8 @@ body::before {
 .overlay.hidden {
     opacity: 0;
     pointer-events: none;
+    visibility: hidden;
+    transition: opacity 0.25s ease, visibility 0s linear 0.25s;
 }
 
 .overlay-content {
@@ -961,3 +963,13 @@ body.has-touch .touch-btn.pressed {
     body.phone .upgrade-desc { font-size: 0.7rem; line-height: 1.2; }
     body.phone .upgrade-key { display: none; }
 }
+
+/* Text that sits directly on the animated sky. The sky cycles through night (and can
+   be locked to Night in Settings), so fixed dark ink became unreadable. Pick dark or
+   light ink from the current sky colour (browsers without relative colours keep the
+   old dark ink). */
+:root { --sky-ink: var(--ink, #111111); }
+@supports (color: oklch(from red l c h)) {
+  :root { --sky-ink: oklch(from var(--sky-now, #d4eaf7) clamp(0.18, calc((0.62 - l) * 1000), 0.97) 0 0); }
+}
+.title { color: var(--sky-ink); }

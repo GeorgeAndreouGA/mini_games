@@ -272,6 +272,7 @@ body::after {
 .overlay.hidden {
     opacity: 0;
     pointer-events: none;
+    visibility: hidden;
 }
 
 .overlay-content {

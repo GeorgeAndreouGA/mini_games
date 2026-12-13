@@ -14,7 +14,7 @@
 <body class="comic-game g2048-game">
   <a href="../../" class="back-link">&larr; Back to Hub</a>
 
-  <div class="game-wrapper">
+  <div role="main" class="game-wrapper">
     <h1 class="title">2048</h1>
     <div class="score-bar">
       <span class="score-label">Score: <span id="score">0</span></span>
@@ -28,7 +28,7 @@
     </div>
 
     <div id="game-container" class="game-container">
-      <div id="game-stage" class="game-stage" aria-label="2048 board"></div>
+      <div id="game-stage" class="game-stage" role="group" aria-label="2048 board"></div>
 
       <div id="overlay-gameover" class="overlay overlay-gameover hidden">
         <div class="overlay-content">

@@ -1064,7 +1064,7 @@ import { gridClues, lineClue, sameClue, generatePuzzle } from './pixel-solver.mj
         sizeTabs.forEach((t) => {
             const on = parseInt(t.dataset.size, 10) === selectedSize;
             t.classList.toggle('active', on);
-            t.setAttribute('aria-selected', on ? 'true' : 'false');
+            t.setAttribute('aria-pressed', on ? 'true' : 'false');
         });
 
         listEl.innerHTML = '';

@@ -273,8 +273,11 @@
   document.addEventListener('touchstart',  onGesture, { passive: true });
   document.addEventListener('mousemove',   onGesture, { passive: true, once: true });
 
-  /* Try immediately — works if user already has activation */
-  setTimeout(function () { onGesture(); }, 0);
+  /* Try immediately — only if the user has already interacted with the page, so we don't
+     create a suspended AudioContext (and a console warning) at load */
+  setTimeout(function () {
+    if (!navigator.userActivation || navigator.userActivation.hasBeenActive) onGesture();
+  }, 0);
 
   /* ── Public API ───────────────────────────────────────────────────────── */
   window.tttSound = {

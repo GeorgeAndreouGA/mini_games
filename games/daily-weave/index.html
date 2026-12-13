@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="color-scheme" content="light">
+    <title>Daily Weave</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='28' height='28' rx='4' fill='%23f2d49b' stroke='%23111' stroke-width='2.5'/%3E%3Ccircle cx='10.5' cy='10.5' r='4.4' fill='%23ff6b81' stroke='%23111' stroke-width='1.8'/%3E%3Crect x='17' y='17' width='8.6' height='8.6' rx='1.4' transform='rotate(45 21.3 21.3)' fill='%233b82f6' stroke='%23111' stroke-width='1.8'/%3E%3Cpath d='M16 3v26M3 16h26' stroke='%23111' stroke-width='1' opacity='.35'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css?v=1">
+</head>
+<body class="comic-game weave-game">
+    <div class="container">
+        <a href="../../" class="back-link">&larr; Back to Hub</a>
+        <h1 class="title">Daily Weave</h1>
+
+        <div class="status-bar">
+            <div class="status-item day-label" id="day-label">#1</div>
+            <div class="status-item timer" id="timer" aria-label="Time">&#x23F1; 00:00</div>
+            <div class="status-item streak" id="streak" aria-label="Day streak">&#x1F525; 0</div>
+            <button class="status-btn" id="pause-btn" aria-label="Pause">&#x23F8;</button>
+        </div>
+
+        <div class="play-area">
+            <div class="board-wrapper" id="board-wrapper">
+                <div class="game-stage" id="game-stage" aria-label="Weave board"></div>
+                <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+                <div class="overlay" id="paused-overlay">
+                    <div class="overlay-content">
+                        <div class="overlay-message">Paused</div>
+                        <button class="play-again-btn" id="resume-btn">Resume</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="side-panel">
+                <div class="brushes" role="group" aria-label="Brush">
+                    <button class="brush-btn active" id="brush-rose" data-brush="1" aria-pressed="true" aria-label="Rose beads"><span class="swatch swatch-rose"></span><span class="brush-label">Rose</span><small>1</small></button>
+                    <button class="brush-btn" id="brush-sea" data-brush="2" aria-pressed="false" aria-label="Sea beads"><span class="swatch swatch-sea"></span><span class="brush-label">Sea</span><small>2</small></button>
+                    <button class="brush-btn" id="brush-clear" data-brush="0" aria-pressed="false" aria-label="Clear cells"><span class="swatch swatch-clear">&#x2715;</span><span class="brush-label">Clear</span><small>3</small></button>
+                </div>
+
+                <div class="tools" role="toolbar" aria-label="Tools">
+                    <button class="tool-btn" id="undo-btn" aria-label="Undo"><span class="tool-icon">&#x21B6;</span><span class="tool-label">Undo</span></button>
+                    <button class="tool-btn" id="check-btn" aria-label="Check my work"><span class="tool-icon">&#x2705;</span><span class="tool-label">Check</span></button>
+                    <button class="tool-btn" id="hint-btn" aria-label="Hint"><span class="tool-icon">&#x1F4A1;</span><span class="tool-label">Hint <b id="hints-used">0</b></span></button>
+                    <button class="tool-btn" id="errors-btn" aria-pressed="true" aria-label="Show rule breaks"><span class="tool-icon">&#x26A0;&#xFE0F;</span><span class="tool-label">Errors</span></button>
+                    <button class="tool-btn" id="days-btn" aria-label="Choose a day"><span class="tool-icon">&#x1F4C5;</span><span class="tool-label">Days</span></button>
+                    <button class="tool-btn" id="stats-btn" aria-label="Stats"><span class="tool-icon">&#x1F4CA;</span><span class="tool-label">Stats</span></button>
+                </div>
+
+                <div class="rules-card" aria-label="Rules">
+                    <div class="rules-title">The rules</div>
+                    <ul>
+                        <li>No <b>three</b> of a kind in a row, across or down.</li>
+                        <li>Every row and column has the <b>same number</b> of each bead.</li>
+                        <li>No two rows alike, and no two columns alike.</li>
+                    </ul>
+                </div>
+
+                <p class="desktop-hint">Click or drag to paint &bull; Right-click clears &bull; 1 2 3 pick a brush &bull; Arrows + Space &bull; Ctrl+Z undo &bull; H hint &bull; P pause</p>
+            </div>
+        </div>
+
+        <p class="mobile-hint">Pick a brush, then tap or drag across the cells.</p>
+
+        <details class="how-to-play">
+            <summary>How to Play</summary>
+            <div class="how-to-play-content">
+                <ul>
+                    <li><strong>Goal:</strong> fill the whole grid with <strong>rose circles</strong> and <strong>sea diamonds</strong>. A brand new weave appears every day, the same for everybody.</li>
+                    <li><strong>Rule 1:</strong> never three of the same bead side by side, across or down.</li>
+                    <li><strong>Rule 2:</strong> every row and every column holds exactly as many rose as sea beads.</li>
+                    <li><strong>Rule 3:</strong> no two rows are identical, and no two columns are identical.</li>
+                    <li><strong>Paint:</strong> choose a brush (Rose, Sea or Clear) and click, tap or drag over cells. Painting a cell that already has that bead clears it. Beads with a stitched ring are fixed.</li>
+                    <li><strong>Errors:</strong> when on, beads that break a rule glow red. <strong>Check</strong> compares your beads with the answer and marks wrong ones. <strong>Hint</strong> fills in the next cell the rules force. Checks and hints show up in your shared result.</li>
+                    <li><strong>Streak:</strong> solve each day's weave on its own day to keep your streak. Missed one? Open <strong>Days</strong> to play the last six days for practice.</li>
+                    <li>Every weave has exactly one answer and can be solved by logic alone, no guessing. The difficulty ramps through the week: gentle on Monday, an expert 10&times;10 on Sunday.</li>
+                </ul>
+            </div>
+        </details>
+
+        <div class="overlay overlay-fixed active" id="menu-overlay">
+            <div class="overlay-content menu-content">
+                <div class="overlay-message">Daily Weave</div>
+                <p class="menu-day" id="menu-day">#1</p>
+                <p class="menu-meta" id="menu-meta"></p>
+                <p class="menu-streak" id="menu-streak"></p>
+                <button class="play-again-btn" id="menu-play">Play</button>
+                <div class="menu-rules">
+                    <span><i class="mini mini-rose"></i><i class="mini mini-sea"></i> Fill the grid with two kinds of bead.</span>
+                    <span>No three alike in a row. Equal counts in every row and column. No twin rows or columns.</span>
+                </div>
+                <p class="overlay-sub days-sub">Pick a day</p>
+                <div class="day-strip" id="day-strip" role="group" aria-label="Recent days"></div>
+                <button class="link-btn" id="menu-stats">&#x1F4CA; Stats</button>
+                <button class="link-btn hidden" id="menu-back">Back to board</button>
+            </div>
+        </div>
+
+        <div class="overlay overlay-fixed" id="win-overlay">
+            <div class="overlay-content result-content">
+                <div class="overlay-message win" id="win-title">Woven! &#x1F9F5;</div>
+                <p class="overlay-time" id="win-line"></p>
+                <pre class="share-grid" id="share-grid" aria-label="Your result"></pre>
+                <p class="overlay-best" id="win-streak"></p>
+                <div class="result-buttons">
+                    <button class="play-again-btn" id="share-btn">Share</button>
+                    <button class="play-again-btn alt-btn" id="result-stats-btn">Stats</button>
+                    <button class="play-again-btn alt-btn" id="result-days-btn">Days</button>
+                </div>
+                <p class="next-line" id="next-line"></p>
+                <button class="link-btn" id="result-close">Back to board</button>
+            </div>
+        </div>
+
+        <div class="overlay overlay-fixed" id="stats-overlay">
+            <div class="overlay-content stats-content">
+                <div class="overlay-message">Your stats</div>
+                <div class="stats-grid" id="stats-grid"></div>
+                <p class="overlay-sub">Last 14 days</p>
+                <div class="heat" id="stats-heat" aria-label="Last 14 days"></div>
+                <button class="play-again-btn" id="stats-close">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../../js/hub-scores.js?v=2"></script>
+    <script src="js/weave-cursor.js?v=1"></script>
+    <script src="js/weave-ambient.js?v=1"></script>
+    <script src="js/weave-sound.js?v=1"></script>
+    <script src="js/game.js?v=1"></script>
+    <script src="js/weave-settings.js?v=1"></script>
+</body>
+</html>

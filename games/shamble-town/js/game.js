@@ -1373,6 +1373,9 @@ import bossMeta from '../assets/models/boss.json';
         backgroundColor: '#3d5a35',
         antialias: true,
         render: { powerPreference: 'high-performance' },
+        // Load images through <img> tags. The default (XHR + blob: URLs) is blocked
+        // by the production CSP (img-src 'self' data:), so no monster sprites showed up.
+        loader: { imageLoadType: 'HTMLImageElement' },
         input: { touch: false, mouse: false, keyboard: false },
         scene: [ShambleScene]
     });

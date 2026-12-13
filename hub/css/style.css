@@ -48,7 +48,7 @@ body[data-hover="lime"]   { background-color: #d9f99d; }
 body[data-hover="felt"]   { background-color: #a8ecc9; }
 body[data-hover="indigo"] { background-color: #d0c4ff; }
 body[data-hover="fuchsia"] { background-color: #f5c6fb; }
-body[data-hover="clay"]   { background-color: #f0d9b8; }
+body[data-hover="clay"]   { background-color: #ecc9a3; }
 
 /* ===== Container ===== */
 .container {
@@ -574,11 +574,34 @@ body[data-hover="clay"]   { background-color: #f0d9b8; }
   75%      { transform: translateX(6px) rotate(10deg) translateY(-3px); }
 }
 
+/* sand — Daily Weave: coloured shadow + thread sway */
+.game-card[data-color="sand"] {
+  background:
+    radial-gradient(circle, rgba(120,80,20,0.14) 30%, transparent 30%) 0 0 / 8px 8px,
+    #f2d49b;
+}
+.game-card[data-color="sand"]:is(:hover, .is-touch-active) {
+  box-shadow: 8px 10px 0 #8a5a14;
+}
+.game-card[data-color="sand"]:is(:hover, .is-touch-active) .card-btn {
+  background: #8a5a14;
+  border-color: #8a5a14;
+}
+.game-card[data-color="sand"]:is(:hover, .is-touch-active) .card-emoji {
+  animation: weave-sway 0.9s ease-in-out infinite;
+  transform-origin: 50% 20%;
+}
+@keyframes weave-sway {
+  0%, 100% { transform: rotate(0deg); }
+  25%      { transform: rotate(-14deg) translateY(-3px); }
+  75%      { transform: rotate(14deg) translateY(-3px); }
+}
+
 /* clay — Pest Patrol: coloured shadow + sunflower sway */
 .game-card[data-color="clay"] {
   background:
-    radial-gradient(circle, rgba(100,55,15,0.16) 30%, transparent 30%) 0 0 / 8px 8px,
-    #e0a96d;
+    radial-gradient(circle, rgba(90,45,10,0.18) 30%, transparent 30%) 0 0 / 8px 8px,
+    #d4905f;
 }
 .game-card[data-color="clay"]:is(:hover, .is-touch-active) {
   box-shadow: 8px 10px 0 #7c4a1e;

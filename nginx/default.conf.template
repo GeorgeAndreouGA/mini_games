@@ -114,6 +114,11 @@ upstream shamble_town_upstream {
     server shamble-town:8080 resolve;
 }
 
+upstream tidepool_tumble_upstream {
+    zone tidepool_tumble_upstream 64k;
+    server tidepool-tumble:8080 resolve;
+}
+
 server {
     listen 8080;
     port_in_redirect off;
@@ -311,6 +316,15 @@ server {
     location ${BASE_PATH}/games/shamble-town/ {
         limit_req zone=assets burst=50 nodelay;
         proxy_pass http://shamble_town_upstream/;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location ${BASE_PATH}/games/tidepool-tumble/ {
+        limit_req zone=assets burst=50 nodelay;
+        proxy_pass http://tidepool_tumble_upstream/;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;

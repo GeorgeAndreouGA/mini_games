@@ -47,6 +47,7 @@ body[data-hover="blue"]   { background-color: #a0c4ff; }
 body[data-hover="lime"]   { background-color: #d9f99d; }
 body[data-hover="felt"]   { background-color: #a8ecc9; }
 body[data-hover="indigo"] { background-color: #d0c4ff; }
+body[data-hover="fuchsia"] { background-color: #f5c6fb; }
 
 /* ===== Container ===== */
 .container {
@@ -548,6 +549,28 @@ body[data-hover="indigo"] { background-color: #d0c4ff; }
   25%      { transform: translateX(-5px) rotate(-8deg); }
   50%      { transform: translateX(0) rotate(0deg) translateY(-2px); }
   75%      { transform: translateX(5px) rotate(8deg); }
+}
+
+/* fuchsia — Tidepool Tumble: coloured shadow + gentle tide sway */
+.game-card[data-color="fuchsia"] {
+  background:
+    radial-gradient(circle, rgba(112,26,117,0.14) 30%, transparent 30%) 0 0 / 8px 8px,
+    #e879f9;
+}
+.game-card[data-color="fuchsia"]:is(:hover, .is-touch-active) {
+  box-shadow: 8px 10px 0 #a21caf;
+}
+.game-card[data-color="fuchsia"]:is(:hover, .is-touch-active) .card-btn {
+  background: #a21caf;
+  border-color: #a21caf;
+}
+.game-card[data-color="fuchsia"]:is(:hover, .is-touch-active) .card-emoji {
+  animation: tide-sway 1.2s ease-in-out infinite;
+}
+@keyframes tide-sway {
+  0%, 100% { transform: translateX(0) rotate(0deg); }
+  25%      { transform: translateX(-6px) rotate(-10deg) translateY(-3px); }
+  75%      { transform: translateX(6px) rotate(10deg) translateY(-3px); }
 }
 
 /* ===== Footer ===== */

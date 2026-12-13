@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="color-scheme" content="light">
+    <title>Pest Patrol</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2382d457'/%3E%3Cellipse cx='16' cy='19' rx='10' ry='11' fill='%23ff8a1f' stroke='%23111' stroke-width='2.2'/%3E%3Cpath d='M16 9 q0 -5 3 -6' stroke='%23111' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3Cpath d='M16 9 q0 -5 3 -6' stroke='%234f9a2f' stroke-width='1.4' fill='none' stroke-linecap='round'/%3E%3Cpath d='M10 18 l4 -1 l-1 3 z M22 18 l-4 -1 l1 3 z' fill='%23ffe14d' stroke='%23111' stroke-width='1'/%3E%3Cpath d='M11 24 q5 4 10 0' stroke='%23111' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css?v=1">
+</head>
+<body class="comic-game pest-game">
+    <div class="container">
+        <a href="../../" class="back-link">&larr; Back to Hub</a>
+        <h1 class="title">Pest Patrol</h1>
+
+        <div class="hud">
+            <div class="hud-item hud-lives">
+                <span class="hud-label">Lives</span>
+                <span id="lives" class="hud-value hearts">20</span>
+            </div>
+            <div class="hud-item hud-coins">
+                <span class="hud-label">Coins</span>
+                <span id="coins" class="hud-value coins">0</span>
+            </div>
+            <div class="hud-item hud-wave">
+                <span class="hud-label">Wave</span>
+                <span id="wave" class="hud-value">0 / 20</span>
+            </div>
+            <div class="hud-item hud-score">
+                <span class="hud-label">Score</span>
+                <span id="score" class="hud-value">0</span>
+            </div>
+            <div class="hud-item hud-best">
+                <span class="hud-label">Best</span>
+                <span id="best" class="hud-value">0</span>
+            </div>
+        </div>
+
+        <div class="td-main">
+            <div class="canvas-wrapper" id="board" data-orient="landscape">
+                <div id="game-stage" class="game-stage" aria-label="Pest Patrol garden"></div>
+                <div id="toast" class="toast" role="status" aria-live="polite"></div>
+                <div id="overlay" class="overlay">
+                    <div class="overlay-content">
+                        <p id="overlayMessage" class="overlay-message">Pest Patrol</p>
+                        <p id="overlaySubtext" class="overlay-subtext"></p>
+                        <div id="mapPicker" class="map-picker" hidden></div>
+                        <div id="overlayActions" class="overlay-actions"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="td-dock" id="dock">
+                <div class="td-panel">
+                    <div id="shop" class="td-shop" role="toolbar" aria-label="Build a tower"></div>
+                    <div id="inspect" class="td-inspect" hidden></div>
+                </div>
+                <div class="td-controls">
+                    <button id="waveBtn" class="td-btn td-btn-wave" type="button" disabled>
+                        <span id="waveBtnMain" class="wave-main">Send Wave 1</span>
+                        <span id="waveBtnSub" class="wave-sub"></span>
+                    </button>
+                    <button id="speedBtn" class="td-btn td-btn-small" type="button" aria-label="Game speed" title="Game speed (F)">1&times;</button>
+                    <button id="pauseBtn" class="td-btn td-btn-small" type="button" aria-label="Pause" title="Pause (P)">&#10074;&#10074;</button>
+                </div>
+            </div>
+        </div>
+
+        <p class="controls-hint">
+            <span class="desktop-hint">Click a tower, then a free square &middot; 1&ndash;4 pick a tower &middot; U upgrade &middot; S sell &middot; SPACE send wave &middot; F speed &middot; P pause</span>
+            <span class="mobile-hint">Tap a free square, then a tower to build &middot; tap a tower to upgrade or sell it</span>
+        </p>
+
+        <details class="how-to-play">
+            <summary>How to Play</summary>
+            <ul>
+                <li>Garden pests march along the dirt path toward your <strong>Prize Pumpkin</strong>. Every pest that reaches it costs you lives. Lose them all and the garden is overrun.</li>
+                <li>Build towers on the <strong>grass squares</strong>. Click (or tap) a free square, then pick a tower. On a computer you can also pick the tower first and then click squares to place several.</li>
+                <li><strong>Pebble Slinger</strong>: quick, cheap shots. <strong>Honey Pot</strong>: slows every bug in reach. <strong>Pepper Cannon</strong>: heavy splash shells that punch through armor. <strong>Hawk Perch</strong>: huge hits from far away.</li>
+                <li>Tap a tower to <strong>upgrade</strong> it (3 levels), <strong>sell</strong> it for 70% back, or change what it aims at: First, Last, Strong or Close.</li>
+                <li>Armored beetles and slime snails shrug off weak hits, so mix your towers. The <strong>Stag Beetle King</strong> arrives every 5th wave.</li>
+                <li>Press <strong>Send Wave</strong> when you are ready. Sending the next wave while bugs are still walking pays a small bonus. Survive <strong>20 waves</strong> to win, then keep going in endless mode.</li>
+                <li>Pick one of three gardens: Sunny Meadow, Spiral Patch or Fork in the Road. Your best score for each is saved on this device.</li>
+            </ul>
+        </details>
+    </div>
+    <script src="../../js/hub-scores.js?v=2"></script>
+    <script src="js/pest-cursor.js?v=1"></script>
+    <script src="js/pest-ambient.js?v=1"></script>
+    <script src="js/pest-sound.js?v=1"></script>
+    <script src="js/game.js?v=1"></script>
+    <script src="js/pest-settings.js?v=1"></script>
+</body>
+</html>

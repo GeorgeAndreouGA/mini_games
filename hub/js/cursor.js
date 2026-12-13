@@ -239,6 +239,16 @@
         '<path d="M19 18 L28 27" stroke="#c98a4b" stroke-width="5" stroke-linecap="round"/>' +
         '<path d="M6 6 L15 9" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity="0.8"/>' +
         '</svg>'
+    },
+
+    /* ---- Duel Party: boxing glove ---- */
+    'duel': {
+      w: 38, h: 38, hx: 6, hy: 6,
+      svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 38 38" width="38" height="38">' +
+        '<path d="M8 8 C8 3 20 2 27 6 C34 10 35 20 30 26 L22 33 L12 27 C8 22 8 14 8 8 Z" fill="#fb923c" stroke="#111" stroke-width="2.6" stroke-linejoin="round"/>' +
+        '<path d="M12 27 L22 33 L20 37 L9 31 Z" fill="#60a5fa" stroke="#111" stroke-width="2.4" stroke-linejoin="round"/>' +
+        '<path d="M14 10 C18 8 24 9 27 12" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity="0.8"/>' +
+        '</svg>'
     }
   };
 
@@ -255,7 +265,8 @@
     'lime':    { chars: ['\u2022', '\u2014', '|'],                 color: '#4d7c0f'           },
     'ash':     { chars: ['\u2022', '\u25CF', '\u00B7'],            color: '#4d7c0f'           },
     'fuchsia': { chars: ['\u25CB', '\u2022', '\u25EF'],            color: '#a21caf'           },
-    'clay':    { chars: ['*', '\u00B7', '\u2022', '+'],             color: '#7c4a1e'           }
+    'clay':    { chars: ['*', '\u00B7', '\u2022', '+'],             color: '#7c4a1e'           },
+    'duel':    { chars: ['\u2605', '\u2022', '\u2736'],            color: '#c2410c'           }
   };
 
   /* ── Module State ─────────────────────────────────────────────────────── */

@@ -141,7 +141,10 @@ import {
                 const byH = Math.floor((vh - 330) / 9);
                 return Phaser.Math.Clamp(Math.min(byW, Math.max(byH, 34)), 30, 58);
             }
-            return Phaser.Math.Clamp(Math.floor((vh - 240) / 9), 40, 66);
+            // Wider than the stacked layout but still narrow (tablet portrait): leave room for the
+            // 250px side panel + gap so the controls don't spill past the right edge.
+            const byW = Math.floor((vw - 320) / 9);
+            return Phaser.Math.Clamp(Math.min(Math.floor((vh - 240) / 9), byW), 40, 66);
         }
 
         build() {

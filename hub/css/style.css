@@ -22,6 +22,10 @@ html {
   --panel-shadow: 6px 6px 0 var(--ink);
 }
 
+/* The card scene decorations bleed past the card edges; clip them at the viewport so the
+   page can't be dragged sideways on phones (body's overflow-x alone doesn't stop that). */
+html { overflow-x: clip; }
+
 /* ===== Base Body — Newsprint + Halftone Dots ===== */
 body {
   font-family: 'Inter', system-ui, -apple-system, sans-serif;

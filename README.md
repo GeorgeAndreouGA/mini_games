@@ -41,6 +41,7 @@ A self-hosted collection of browser-based mini games, containerised with Docker 
 | **Pixel Logic** | Use row and column number clues to paint a hidden pixel picture (nonograms, 5×5 to 15×15) |
 | **Jet Courier** | Hold to fire a jetpack and fly a courier across the city, dodging storm rods, drones and rockets |
 | **Shamble Town** | Top-down zombie wave shooter: twin-stick aim, pick upgrades and new goo weapons between waves |
+| **Daily Weave** | A fresh date-seeded logic puzzle every day (one answer, no guessing): paint beads so no three match, every row and column is balanced and no two lines repeat. Streaks, stats, a spoiler-free shareable result and the last six days for practice |
 
 ---
 
@@ -56,7 +57,7 @@ A self-hosted collection of browser-based mini games, containerised with Docker 
 | Web server | Nginx Alpine (per-container + reverse proxy) |
 | Fonts | Google Fonts (Bangers, Inter) — loaded at hub level only |
 
-Games that use Phaser (Snake, 2048, Breakout, Tetris, Minesweeper, Memory Cards, Debris Drift, Sky Stacker, Orbit Hop, Dots & Boxes, Flow Works, Solitaire, Sudoku, Pixel Logic, Shamble Town) go through a Node 20 build stage: `npm ci` → `esbuild` bundle → static `dist/` artefact copied into a clean Nginx image. Tic-Tac-Toe ships as plain static files with no build step.
+Games that use Phaser (Snake, 2048, Breakout, Tetris, Minesweeper, Memory Cards, Debris Drift, Sky Stacker, Orbit Hop, Dots & Boxes, Flow Works, Solitaire, Sudoku, Pixel Logic, Shamble Town, Daily Weave) go through a Node 20 build stage: `npm ci` → `esbuild` bundle → static `dist/` artefact copied into a clean Nginx image. Tic-Tac-Toe ships as plain static files with no build step.
 
 ---
 
@@ -85,6 +86,7 @@ Host Nginx  (TLS termination, HSTS, port 443)
 │        orbit-hop  sudoku  pixel-logic      │    │
 │        dots-boxes  flow-works  solitaire   │    │
 │        jet-courier  shamble-town           │    │
+│        daily-weave                         │    │
 │    └───────────────────────────────────────┘    │
 └─────────────────────────────────────────────────┘
 ```
@@ -225,6 +227,7 @@ mini_games-main/
     ├── pixel-logic/             # Same pattern: Phaser + esbuild (+ puzzle check at build)
     ├── jet-courier/             # Same pattern: Phaser + esbuild
     ├── shamble-town/            # Same pattern: Phaser + esbuild
+    ├── daily-weave/             # Same pattern: Phaser + esbuild (date-seeded puzzle engine in js/weave-engine.js, checked at build)
     └── tic-tac-toe/             # Plain static files, no build step
 ```
 

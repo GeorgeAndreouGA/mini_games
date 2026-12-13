@@ -550,6 +550,29 @@ body[data-hover="indigo"] { background-color: #d0c4ff; }
   75%      { transform: translateX(5px) rotate(8deg); }
 }
 
+/* sand — Daily Weave: coloured shadow + thread sway */
+.game-card[data-color="sand"] {
+  background:
+    radial-gradient(circle, rgba(120,80,20,0.14) 30%, transparent 30%) 0 0 / 8px 8px,
+    #f2d49b;
+}
+.game-card[data-color="sand"]:is(:hover, .is-touch-active) {
+  box-shadow: 8px 10px 0 #8a5a14;
+}
+.game-card[data-color="sand"]:is(:hover, .is-touch-active) .card-btn {
+  background: #8a5a14;
+  border-color: #8a5a14;
+}
+.game-card[data-color="sand"]:is(:hover, .is-touch-active) .card-emoji {
+  animation: weave-sway 0.9s ease-in-out infinite;
+  transform-origin: 50% 20%;
+}
+@keyframes weave-sway {
+  0%, 100% { transform: rotate(0deg); }
+  25%      { transform: rotate(-14deg) translateY(-3px); }
+  75%      { transform: rotate(14deg) translateY(-3px); }
+}
+
 /* ===== Footer ===== */
 .footer {
   text-align: center;

@@ -62,6 +62,8 @@ import bossMeta from '../assets/models/boss.json';
     // sprite atlas: 16 facing directions x animation frames, seen from a 50 degree camera.
     // `height` is how tall the model stands on screen relative to its hit radius and
     // `fps` is the walk cycle speed (frames per z.t unit, z.t grows ~4.8/s).
+    // Models that must be ready when wave 1 starts; the rest load in the background.
+    const EARLY_MODELS = ['player', 'shambler', 'runner'];
     const MODELS = {
         player: { meta: playerMeta, height: 4.6, fps: 1.2 },
         shambler: { meta: shamblerMeta, height: 4.3, fps: 0.85 },
@@ -151,14 +153,34 @@ import bossMeta from '../assets/models/boss.json';
         }
 
         preload() {
+            // Wave 1 only needs these. The heavy models (brute, spitter, boss: ~1.6 MB of the
+            // 2.5 MB) first appear from wave 3, so they load in the background after the game
+            // starts (see loadLateModels). That cuts the first load a lot on phone networks.
+            for (const key of EARLY_MODELS) this.loadModel(key);
+        }
+
+        loadModel(key) {
+            const c = MODELS[key].meta.cell;
+            this.load.spritesheet('m-' + key, 'assets/models/' + key + '.webp?v=1', { frameWidth: c, frameHeight: c });
+        }
+
+        loadLateModels() {
+            let any = false;
             for (const key of Object.keys(MODELS)) {
-                const c = MODELS[key].meta.cell;
-                this.load.spritesheet('m-' + key, 'assets/models/' + key + '.webp?v=1', { frameWidth: c, frameHeight: c });
+                if (this.textures.exists('m-' + key)) continue;
+                this.loadModel(key);
+                any = true;
             }
+            if (any) this.load.start();
+        }
+
+        hasModel(key) {
+            return this.textures.exists('m-' + key);
         }
 
         create() {
             activeScene = this;
+            this.loadLateModels();
             this.obstacles = [
                 { x: W * 0.2, y: H * 0.27, r: 26, kind: 'tree' },
                 { x: W * 0.8, y: H * 0.26, r: 20, kind: 'grave' },
@@ -358,7 +380,8 @@ import bossMeta from '../assets/models/boss.json';
         // ── Waves ──
         startWave(n) {
             this.wave = n;
-            const boss = n % 5 === 0;
+            // Fall back to a normal wave if the boss model hasn't arrived yet (slow connection).
+            const boss = n % 5 === 0 && this.hasModel('boss');
             this.toSpawn = Math.min(6 + n * 3, 70) - (boss ? 4 : 0);
             this.spawnTimer = 900;
             if (boss) {
@@ -380,8 +403,8 @@ import bossMeta from '../assets/models/boss.json';
             const n = this.wave;
             const table = [['shambler', 10]];
             if (n >= 2) table.push(['runner', 3 + n]);
-            if (n >= 3) table.push(['brute', 1 + n * 0.4]);
-            if (n >= 4) table.push(['spitter', 1 + n * 0.5]);
+            if (n >= 3 && this.hasModel('brute')) table.push(['brute', 1 + n * 0.4]);
+            if (n >= 4 && this.hasModel('spitter')) table.push(['spitter', 1 + n * 0.5]);
             let total = 0;
             for (const t of table) total += t[1];
             let r = Math.random() * total;

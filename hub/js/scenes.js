@@ -30,7 +30,9 @@
     if (window._hubNoMotion === true) return true;
     if (window._hubNoMotion === false) return false;
 
-    return touchLike ? false : osReduced;
+    // Honour the OS "reduce motion" setting on touch devices too (it used to be ignored
+    // there, so phones with Reduce Motion on still got the looping card animations).
+    return osReduced;
   }
 
   /* ── CSS Injection ──────────────────────────────────────────────────── */

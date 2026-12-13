@@ -26,13 +26,15 @@
 
   /* ── Read initial state ──────────────────────────────────────────────── */
   var isTouchOnly = window.matchMedia('(hover:none)').matches;
+  var osReduced = window.matchMedia('(prefers-reduced-motion:reduce)').matches;
 
   var storedMotion = lsGet(LS.MOTION, null);
 
   var state = {
     sound:  lsGet(LS.MUTED,  '0') !== '1',   /* true = sound ON  */
     motion: storedMotion === '1' ? false       /* explicit OFF     */
-          : true,                               /* default ON       */
+          : storedMotion === '0' ? true        /* explicit ON      */
+          : !osReduced,                         /* default: follow the OS "reduce motion" setting */
     cursor: lsGet(LS.CURSOR, 'cartoon') !== 'native', /* true = cartoon */
     theme:  lsGet(LS.THEME, 'auto'),          /* 'auto'|'day'|'night' */
   };

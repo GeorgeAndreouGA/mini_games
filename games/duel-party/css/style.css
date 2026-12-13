@@ -1,0 +1,661 @@
+/* ===== Reset & Base ===== */
+*, *::before, *::after {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+:root {
+    --ink: #111111;
+    --newsprint: #fbe4f6;
+    --canary: #ffe600;
+    --cherry: #e8103a;
+    --p1: #3b82f6;
+    --p1-dark: #1d4ed8;
+    --p2: #f97316;
+    --p2-dark: #c2410c;
+    --panel-border: 4px solid var(--ink);
+    --panel-shadow: 6px 6px 0 var(--ink);
+    --card-radius: 0.5rem;
+    --accent: #e879f9;
+    --accent-strong: #a21caf;
+    --accent-soft: #fae8ff;
+    --board-ar: 1.7778;
+}
+
+body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background-color: var(--sky-now, var(--newsprint));
+    background-image: radial-gradient(circle, rgba(0, 0, 0, 0.12) 28%, transparent 28%);
+    background-size: 14px 14px;
+    color: var(--ink);
+    min-height: 100vh;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+    position: relative;
+}
+
+body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background:
+        radial-gradient(circle at 10% 20%, rgba(59, 130, 246, 0.20), transparent 46%),
+        radial-gradient(circle at 90% 22%, rgba(249, 115, 22, 0.20), transparent 46%),
+        radial-gradient(circle at 50% 90%, rgba(232, 121, 249, 0.22), transparent 54%);
+}
+
+.container {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 20px 16px 40px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+    z-index: 1;
+}
+
+.back-link {
+    align-self: flex-start;
+    color: var(--ink);
+    text-decoration: none;
+    font-family: 'Bangers', 'Inter', cursive;
+    font-weight: 700;
+    font-size: 1.05rem;
+    letter-spacing: 0.06em;
+    padding: 0.3rem 0.8rem;
+    border-radius: var(--card-radius);
+    background: var(--canary);
+    border: var(--panel-border);
+    box-shadow: var(--panel-shadow);
+    display: inline-block;
+    transition: transform 0.12s cubic-bezier(.5, 1.8, .5, 1), box-shadow 0.12s ease;
+}
+
+.back-link:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 8px 8px 0 var(--ink);
+}
+
+.back-link:active {
+    transform: translate(2px, 2px);
+    box-shadow: 2px 2px 0 var(--ink);
+}
+
+.title {
+    font-family: 'Bangers', 'Inter', cursive;
+    font-size: 2.7rem;
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    margin: 6px 0 14px;
+    color: var(--ink);
+    text-shadow: 3px 4px 0 rgba(0, 0, 0, 0.18);
+}
+
+/* ===== Board ===== */
+.canvas-wrapper {
+    position: relative;
+    width: min(100%, 980px, calc((100dvh - 250px) * var(--board-ar)));
+    min-width: min(100%, 420px);
+    aspect-ratio: var(--board-ar);
+    border: var(--panel-border);
+    box-shadow: var(--panel-shadow);
+    border-radius: var(--card-radius);
+    overflow: hidden;
+    background: #4c1d95;
+    touch-action: none;
+}
+
+.game-stage {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: #4c1d95;
+    touch-action: none;
+}
+
+.game-stage canvas {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+    touch-action: none;
+}
+
+/* ===== Overlay + panels ===== */
+.overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: rgba(40, 10, 70, 0.5);
+    z-index: 10;
+    transition: opacity 0.25s ease;
+}
+
+.overlay.side {
+    justify-content: flex-end;
+    padding-right: 5%;
+    background: rgba(40, 10, 70, 0.18);
+}
+
+.overlay.hidden {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.overlay-content {
+    text-align: center;
+    background: #ffffff;
+    border: var(--panel-border);
+    box-shadow: var(--panel-shadow);
+    border-radius: 0.75rem;
+    padding: 1.1rem 1.6rem 1.2rem;
+    max-width: 92%;
+}
+
+.overlay-content.hidden { display: none; }
+
+/* A panel never grows past the board; it scrolls if the board is tiny. */
+.overlay-content {
+    max-height: calc(100% - 12px);
+    overflow-y: auto;
+}
+
+/* Short desktop windows: a tighter menu (the key hints sit under the board anyway). */
+@media (max-height: 760px) {
+    body:not(.phone) .overlay-content { padding: 0.6rem 1.2rem 0.8rem; }
+    body:not(.phone) .overlay-message { font-size: 1.9rem; }
+    body:not(.phone) .overlay-subtext { display: none; }
+    body:not(.phone) .menu-keys { display: none; }
+    body:not(.phone) .mode-info { min-height: 1.3em; margin: 0 0 2px; }
+    body:not(.phone) .menu-row { margin: 3px 0; }
+}
+
+.panel-menu,
+#panelMenu { width: min(78%, 560px); }
+
+.overlay-message {
+    font-family: 'Bangers', 'Inter', cursive;
+    font-size: 2.3rem;
+    letter-spacing: 0.06em;
+    color: var(--ink);
+    margin-bottom: 2px;
+    overflow-wrap: break-word;
+}
+
+.overlay-subtext {
+    font-size: 1rem;
+    color: #333333;
+    margin-bottom: 10px;
+    overflow-wrap: break-word;
+}
+
+.overlay-btn {
+    padding: 10px 30px;
+    font-size: 1.15rem;
+    font-weight: 700;
+    font-family: 'Bangers', 'Inter', cursive;
+    letter-spacing: 0.08em;
+    color: var(--ink);
+    background: var(--accent);
+    border: 3px solid var(--ink);
+    border-radius: 0.45rem;
+    cursor: pointer;
+    box-shadow: 3px 3px 0 var(--ink);
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+    touch-action: manipulation;
+}
+
+.overlay-btn.alt { background: #ffffff; }
+
+.overlay-btn:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 5px 5px 0 var(--ink);
+}
+
+.overlay-btn:active {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0 var(--ink);
+}
+
+.btn-row {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    margin-top: 8px;
+}
+
+.menu-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 6px 0;
+}
+
+.menu-label {
+    flex: 0 0 4.4rem;
+    text-align: right;
+    font-family: 'Bangers', 'Inter', cursive;
+    letter-spacing: 0.06em;
+    font-size: 1.05rem;
+}
+
+.chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: flex-start;
+}
+
+.chip {
+    font-family: 'Bangers', 'Inter', cursive;
+    letter-spacing: 0.05em;
+    font-size: 0.95rem;
+    padding: 0.25rem 0.7rem;
+    color: var(--ink);
+    background: #ffffff;
+    border: 2.5px solid var(--ink);
+    border-radius: 999px;
+    cursor: pointer;
+    box-shadow: 2px 2px 0 var(--ink);
+    touch-action: manipulation;
+    transition: transform 0.1s ease;
+}
+
+.chip:hover { transform: translateY(-1px); }
+
+.chip.active {
+    background: var(--accent);
+    box-shadow: 2px 2px 0 var(--ink), 0 0 0 2px #fff, 0 0 0 4px var(--ink);
+}
+
+.mode-info {
+    min-height: 2.6em;
+    margin: 2px 0 4px;
+    font-size: 0.86rem;
+    color: #444;
+    line-height: 1.3;
+}
+
+.menu-foot {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin: 4px 0 2px;
+}
+
+.series {
+    font-family: 'Bangers', 'Inter', cursive;
+    letter-spacing: 0.06em;
+    font-size: 1.1rem;
+}
+
+.series .p1c, .series .p2c { padding: 0 2px; }
+
+.link-btn {
+    background: none;
+    border: none;
+    color: #555;
+    text-decoration: underline;
+    font-size: 0.75rem;
+    cursor: pointer;
+    padding: 4px;
+}
+
+.menu-keys {
+    font-size: 0.82rem;
+    font-weight: 600;
+    margin: 4px 0 10px;
+    color: #333;
+}
+
+.p1c { color: var(--p1-dark); font-weight: 800; }
+.p2c { color: var(--p2-dark); font-weight: 800; }
+
+/* ===== Hint pill, how to play ===== */
+.controls-hint {
+    margin-top: 14px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    text-align: center;
+    background: #ffffff;
+    border: var(--panel-border);
+    box-shadow: var(--panel-shadow);
+    border-radius: 999px;
+    padding: 0.35rem 1.1rem;
+    max-width: 900px;
+}
+
+.controls-hint span { color: var(--ink); }
+
+.mobile-hint { display: none; }
+
+.how-to-play {
+    margin-top: 20px;
+    width: 100%;
+    max-width: 920px;
+    background: #ffffff;
+    border: var(--panel-border);
+    box-shadow: var(--panel-shadow);
+    border-radius: var(--card-radius);
+    overflow: hidden;
+}
+
+.how-to-play summary {
+    padding: 12px 18px;
+    font-size: 1rem;
+    font-weight: 700;
+    font-family: 'Bangers', 'Inter', cursive;
+    letter-spacing: 0.08em;
+    color: var(--ink);
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.how-to-play summary::-webkit-details-marker { display: none; }
+
+.how-to-play summary::before {
+    content: '>';
+    font-size: 0.85rem;
+    display: inline-block;
+    transition: transform 0.2s;
+}
+
+.how-to-play[open] summary::before { transform: rotate(90deg); }
+
+.how-to-play ul {
+    padding: 4px 18px 16px 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.how-to-play li {
+    font-size: 0.95rem;
+    color: #2b2b2b;
+    line-height: 1.6;
+}
+
+.how-to-play li strong { color: var(--ink); }
+
+/* ===== Touch controls (pause) ===== */
+.touch-controls {
+    display: none;
+    margin-top: 14px;
+}
+
+.touch-btn {
+    width: 78px;
+    height: 52px;
+    font-size: 22px;
+    border: 3px solid var(--ink);
+    border-radius: 12px;
+    background: #ffffff;
+    color: var(--ink);
+    cursor: pointer;
+    user-select: none;
+    touch-action: manipulation;
+    box-shadow: 3px 3px 0 var(--ink);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.touch-btn:active,
+.touch-btn.pressed {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0 var(--ink);
+}
+
+body.has-touch .touch-controls { display: block; }
+body.has-touch .desktop-hint { display: none; }
+body.has-touch .mobile-hint { display: inline; }
+body.has-touch.in-match .touch-btn { display: flex; }
+
+@media (pointer: fine) {
+    .desktop-hint { display: inline; }
+    .mobile-hint { display: none; }
+    body.has-touch .desktop-hint { display: inline; }
+    body.has-touch .mobile-hint { display: none; }
+}
+
+@media (max-width: 700px) {
+    .title { font-size: 2rem; margin: 6px 0 10px; }
+    .container { padding: 14px 10px 20px; }
+    .overlay-message { font-size: 1.8rem; }
+    .menu-label { flex-basis: 3.6rem; font-size: 0.95rem; }
+    .chip { font-size: 0.85rem; padding: 0.2rem 0.55rem; }
+    .overlay-content { padding: 0.8rem 0.9rem 0.9rem; }
+}
+
+/* ===== Rotate prompt: phones are played sideways =====
+   Shown only on an upright phone (touch, narrow). landscape-guard.js pauses the match while it
+   is up and, where the browser allows, locks the screen to landscape. */
+.rotate-prompt {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 20000;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: #2e1065;
+    touch-action: none;
+    overscroll-behavior: contain;
+}
+
+@media (orientation: portrait) and (pointer: coarse) and (max-width: 500px) {
+    .rotate-prompt { display: flex; }
+    body { overflow: hidden; }
+}
+
+.rotate-card {
+    width: 100%;
+    max-width: 330px;
+    text-align: center;
+    background: #ffffff;
+    border: var(--panel-border);
+    box-shadow: var(--panel-shadow);
+    border-radius: 0.75rem;
+    padding: 24px 18px 20px;
+}
+
+.rotate-phone {
+    width: 44px;
+    height: 74px;
+    margin: 4px auto 22px;
+    background: var(--ink);
+    border-radius: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: duel-rotate-hint 2.4s ease-in-out infinite;
+}
+
+.rotate-screen {
+    width: 34px;
+    height: 58px;
+    background: linear-gradient(90deg, var(--p1) 50%, var(--p2) 50%);
+    border-radius: 4px;
+}
+
+@keyframes duel-rotate-hint {
+    0%, 15%  { transform: rotate(0deg); }
+    45%, 80% { transform: rotate(-90deg); }
+    100%     { transform: rotate(0deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rotate-phone { animation: none; transform: rotate(-90deg); }
+}
+
+.rotate-title {
+    font-family: 'Bangers', 'Inter', cursive;
+    font-size: 1.8rem;
+    letter-spacing: 0.06em;
+    margin-bottom: 8px;
+}
+
+.rotate-text {
+    font-size: 0.95rem;
+    line-height: 1.5;
+    color: #333;
+    margin-bottom: 14px;
+}
+
+.rotate-btn {
+    display: inline-block;
+    padding: 10px 24px;
+    margin-bottom: 12px;
+    font-family: 'Bangers', 'Inter', cursive;
+    font-size: 1.1rem;
+    letter-spacing: 0.08em;
+    color: var(--ink);
+    background: var(--accent);
+    border: 3px solid var(--ink);
+    border-radius: 0.45rem;
+    box-shadow: 3px 3px 0 var(--ink);
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.rotate-btn[hidden] { display: none; }
+
+.rotate-tip {
+    font-size: 0.78rem;
+    color: #666;
+}
+
+/* ===== Phones, landscape: the board fills the whole screen =====
+   game.js adds body.phone on a touch phone and sizes the board to the screen's shape
+   (--board-ar). Back link, pause and settings float over the board's corners (the scoreboard
+   leaves room for them). The whole left half is P1's button and the right half is P2's. */
+@media (orientation: landscape) {
+    body.phone {
+        --pad: 6px;
+        --board-h: calc(100dvh - 2 * var(--pad) - 6px);
+        --board-w: min(calc(100vw - 2 * var(--pad)), calc(var(--board-h) * var(--board-ar) + 6px));
+        --board-real-h: calc((var(--board-w) - 6px) / var(--board-ar) + 6px);
+        --board-top: max(var(--pad), calc((100dvh - var(--board-real-h)) / 2));
+        --board-side: calc((100vw - var(--board-w)) / 2);
+        height: 100dvh;
+        overflow: hidden;
+    }
+
+    body.phone .container {
+        max-width: none;
+        padding: 0 var(--pad);
+    }
+
+    body.phone .title,
+    body.phone .controls-hint,
+    body.phone .how-to-play {
+        display: none;
+    }
+
+    body.phone .canvas-wrapper {
+        width: var(--board-w);
+        max-width: var(--board-w);
+        min-width: 0;
+        margin-top: var(--board-top);
+        border-width: 3px;
+        box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.35);
+    }
+
+    /* Compact "← Hub" so it never covers the P1 score block. */
+    body.phone .back-link {
+        position: fixed;
+        top: calc(var(--board-top) + 8px);
+        left: calc(var(--board-side) + 10px);
+        z-index: 30;
+        margin: 0;
+        padding: 0 0.55rem;
+        height: 38px;
+        display: flex;
+        align-items: center;
+        font-size: 0;
+        border-width: 3px;
+        box-shadow: 3px 3px 0 var(--ink);
+    }
+    body.phone .back-link::after {
+        content: '\2190 Hub';
+        font-size: 0.95rem;
+    }
+
+    body.phone .touch-controls {
+        position: static;
+        margin: 0;
+    }
+
+    body.phone .touch-btn {
+        position: fixed;
+        z-index: 30;
+        top: calc(var(--board-top) + 8px);
+        right: calc(var(--board-side) + 62px);
+        width: 40px;
+        height: 38px;
+        font-size: 14px;
+        border-width: 3px;
+        box-shadow: 3px 3px 0 var(--ink);
+    }
+
+    body.phone #duel-settings-btn {
+        position: fixed;
+        top: calc(var(--board-top) + 8px);
+        right: calc(var(--board-side) + 10px);
+        bottom: auto;
+        left: auto;
+        width: 40px;
+        height: 38px;
+        border-radius: 12px;
+        z-index: 30;
+        box-shadow: 3px 3px 0 var(--ink);
+        border-width: 3px;
+    }
+
+    body.phone #duel-settings-btn svg { width: 18px; height: 18px; }
+
+    body.phone #duel-settings-panel {
+        position: fixed;
+        top: calc(var(--board-top) + 52px);
+        right: calc(var(--board-side) + 10px);
+        bottom: auto;
+        left: auto;
+        width: 250px;
+        max-height: calc(100dvh - var(--board-top) - 60px);
+        overflow-y: auto;
+        transform-origin: top right;
+    }
+
+    /* Shorter overlay panels, because the board is short. */
+    body.phone .overlay-content { padding: 0.45rem 0.9rem 0.6rem; max-width: 94%; border-width: 3px; box-shadow: 4px 4px 0 var(--ink); }
+    body.phone #panelMenu { width: min(80%, 540px); }
+    body.phone .overlay-message { font-size: 1.5rem; margin-bottom: 0; }
+    body.phone .overlay-subtext { font-size: 0.78rem; margin-bottom: 2px; }
+    body.phone .menu-row { margin: 3px 0; gap: 8px; }
+    body.phone .menu-label { flex-basis: 3.2rem; font-size: 0.85rem; }
+    body.phone .chip { font-size: 0.78rem; padding: 0.12rem 0.5rem; border-width: 2px; }
+    body.phone .mode-info { min-height: 0; height: 2.4em; font-size: 0.7rem; margin: 1px 0; }
+    body.phone .menu-foot { margin: 0; }
+    body.phone .series { font-size: 0.9rem; }
+    body.phone .menu-keys { font-size: 0.7rem; margin: 2px 0 6px; }
+    body.phone .overlay-btn { font-size: 1rem; padding: 6px 22px; }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+    /* any short, wide window that is not a touch phone (e.g. a small browser window) */
+    body:not(.phone) .container { padding-top: 8px; padding-bottom: 8px; }
+    body:not(.phone) .title { font-size: 1.6rem; margin: 2px 0 6px; }
+    body:not(.phone) .canvas-wrapper { width: min(100%, calc((100dvh - 150px) * var(--board-ar))); }
+}

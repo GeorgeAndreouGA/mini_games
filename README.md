@@ -44,6 +44,7 @@ A self-hosted collection of browser-based mini games, containerised with Docker 
 | **Daily Weave** | A fresh date-seeded logic puzzle every day (one answer, no guessing): paint beads so no three match, every row and column is balanced and no two lines repeat. Streaks, stats, a spoiler-free shareable result and the last six days for practice |
 | **Tidepool Tumble** | Match-3 with reef creatures: Riptide, Urchin and Whirlpool specials, sand-clearing Voyage levels, a 60-second Tide Rush and a relaxed mode |
 | **Pest Patrol** | Tower defense: build and upgrade garden towers along three winding paths and stop the bugs reaching the Prize Pumpkin |
+| **Duel Party** | Two-player party game on one device (split keyboard or two touch halves): Tug Rope, Splash Draw, Bumper Floe, Blind Clock and Hurdle Dash, first to 3, 5 or 7 |
 
 ---
 
@@ -59,7 +60,7 @@ A self-hosted collection of browser-based mini games, containerised with Docker 
 | Web server | Nginx Alpine (per-container + reverse proxy) |
 | Fonts | Google Fonts (Bangers, Inter) — loaded at hub level only |
 
-Games that use Phaser (Snake, 2048, Breakout, Tetris, Minesweeper, Memory Cards, Debris Drift, Sky Stacker, Orbit Hop, Dots & Boxes, Flow Works, Solitaire, Sudoku, Pixel Logic, Shamble Town, Tidepool Tumble, Daily Weave, Pest Patrol) go through a Node 20 build stage: `npm ci` → `esbuild` bundle → static `dist/` artefact copied into a clean Nginx image. Tic-Tac-Toe ships as plain static files with no build step.
+Games that use Phaser (Snake, 2048, Breakout, Tetris, Minesweeper, Memory Cards, Debris Drift, Sky Stacker, Orbit Hop, Dots & Boxes, Flow Works, Solitaire, Sudoku, Pixel Logic, Shamble Town, Tidepool Tumble, Daily Weave, Pest Patrol, Duel Party) go through a Node 20 build stage: `npm ci` → `esbuild` bundle → static `dist/` artefact copied into a clean Nginx image. Tic-Tac-Toe ships as plain static files with no build step.
 
 ---
 
@@ -90,6 +91,7 @@ Host Nginx  (TLS termination, HSTS, port 443)
 │        jet-courier  shamble-town           │    │
 │        daily-weave                         │    │
 │        tidepool-tumble  pest-patrol        │    │
+│        duel-party                          │    │
 │    └───────────────────────────────────────┘    │
 └─────────────────────────────────────────────────┘
 ```
@@ -233,6 +235,7 @@ mini_games-main/
     ├── daily-weave/             # Same pattern: Phaser + esbuild (date-seeded puzzle engine in js/weave-engine.js, checked at build)
     ├── tidepool-tumble/         # Same pattern; rules live in js/engine.js (checked at build time)
     ├── pest-patrol/             # Same pattern; rules live in js/pest-logic.js, balance bot in scripts/simulate.mjs
+    ├── duel-party/              # Same pattern; one scene + five mini-duels in js/minis/, shared mascots/particles in js/common.js
     └── tic-tac-toe/             # Plain static files, no build step
 ```
 

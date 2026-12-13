@@ -49,6 +49,7 @@ body[data-hover="felt"]   { background-color: #a8ecc9; }
 body[data-hover="indigo"] { background-color: #d0c4ff; }
 body[data-hover="fuchsia"] { background-color: #f5c6fb; }
 body[data-hover="clay"]   { background-color: #ecc9a3; }
+body[data-hover="duel"]   { background-color: #e0d7ff; }
 
 /* ===== Container ===== */
 .container {
@@ -618,6 +619,28 @@ body[data-hover="clay"]   { background-color: #ecc9a3; }
   0%, 100% { transform: rotate(0deg) scale(1); }
   30%      { transform: rotate(-9deg) scale(1.08); }
   70%      { transform: rotate(9deg) scale(1.08); }
+}
+
+/* duel — Duel Party: blue vs orange split, coloured shadow + boxing-glove jab */
+.game-card[data-color="duel"] {
+  background:
+    radial-gradient(circle, rgba(30,20,90,0.16) 30%, transparent 30%) 0 0 / 8px 8px,
+    linear-gradient(105deg, #60a5fa 0%, #60a5fa 49%, #fb923c 51%, #fb923c 100%);
+}
+.game-card[data-color="duel"]:is(:hover, .is-touch-active) {
+  box-shadow: 8px 10px 0 #1d4ed8;
+}
+.game-card[data-color="duel"]:is(:hover, .is-touch-active) .card-btn {
+  background: #c2410c;
+  border-color: #c2410c;
+}
+.game-card[data-color="duel"]:is(:hover, .is-touch-active) .card-emoji {
+  animation: duel-jab 0.7s ease-in-out infinite;
+}
+@keyframes duel-jab {
+  0%, 100% { transform: translateX(0) rotate(0deg); }
+  30%      { transform: translateX(8px) rotate(10deg) scale(1.12); }
+  55%      { transform: translateX(-4px) rotate(-6deg); }
 }
 
 /* ===== Footer ===== */

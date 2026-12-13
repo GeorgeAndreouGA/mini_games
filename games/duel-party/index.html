@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="color-scheme" content="light">
+    <title>Duel Party</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='9.5' cy='17' r='7' fill='%233b82f6' stroke='%23111' stroke-width='2'/%3E%3Ccircle cx='22.5' cy='17' r='7' fill='%23f97316' stroke='%23111' stroke-width='2'/%3E%3Ccircle cx='7.5' cy='15' r='1.4' fill='%23fff'/%3E%3Ccircle cx='11.5' cy='15' r='1.4' fill='%23fff'/%3E%3Ccircle cx='20.5' cy='15' r='1.4' fill='%23fff'/%3E%3Ccircle cx='24.5' cy='15' r='1.4' fill='%23fff'/%3E%3Cpath d='M12 4 L16 9 L20 4 L18 1 L16 4 L14 1 Z' fill='%23facc15' stroke='%23111' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css?v=1">
+</head>
+<body class="comic-game duel-game">
+    <div class="container">
+        <a href="../../" class="back-link">&larr; Back to Hub</a>
+        <h1 class="title">Duel Party</h1>
+
+        <div class="canvas-wrapper" id="board">
+            <div id="game-stage" class="game-stage" aria-label="Duel Party arena"></div>
+            <div id="overlay" class="overlay">
+                <div class="overlay-content panel" id="panelMenu">
+                    <p class="overlay-message">Duel Party</p>
+                    <p class="overlay-subtext">Two players, one device, five quick duels.</p>
+                    <div class="menu-row">
+                        <span class="menu-label">Game</span>
+                        <div class="chips" id="modeChips" role="group" aria-label="Which duels to play"></div>
+                    </div>
+                    <p class="mode-info" id="modeInfo"></p>
+                    <div class="menu-row">
+                        <span class="menu-label">First to</span>
+                        <div class="chips" id="targetChips" role="group" aria-label="Points to win">
+                            <button type="button" class="chip" data-target="3">3</button>
+                            <button type="button" class="chip" data-target="5">5</button>
+                            <button type="button" class="chip" data-target="7">7</button>
+                        </div>
+                    </div>
+                    <div class="menu-foot">
+                        <p class="series" id="series" aria-live="polite"></p>
+                        <button type="button" class="link-btn" id="seriesReset">Reset</button>
+                    </div>
+                    <p class="menu-keys">
+                        <span class="desktop-hint"><b class="p1c">P1</b> A W S D &nbsp;&middot;&nbsp; <b class="p2c">P2</b> arrow keys &nbsp;&middot;&nbsp; or click the left / right half</span>
+                        <span class="mobile-hint"><b class="p1c">P1</b> taps the left half &nbsp;&middot;&nbsp; <b class="p2c">P2</b> taps the right half</span>
+                    </p>
+                    <button id="startBtn" class="overlay-btn" type="button">Start!</button>
+                </div>
+
+                <div class="overlay-content panel hidden" id="panelPause">
+                    <p class="overlay-message">Paused</p>
+                    <div class="btn-row">
+                        <button id="resumeBtn" class="overlay-btn" type="button">Resume</button>
+                        <button id="pauseMenuBtn" class="overlay-btn alt" type="button">Menu</button>
+                    </div>
+                </div>
+
+                <div class="overlay-content panel hidden" id="panelOver">
+                    <p id="overMessage" class="overlay-message">P1 wins!</p>
+                    <p id="overSub" class="overlay-subtext"></p>
+                    <p id="overSeries" class="series"></p>
+                    <div class="btn-row">
+                        <button id="rematchBtn" class="overlay-btn" type="button">Rematch</button>
+                        <button id="overMenuBtn" class="overlay-btn alt" type="button">Menu</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <p class="controls-hint">
+            <span class="desktop-hint"><b class="p1c">P1</b> A / W / S / D &middot; <b class="p2c">P2</b> arrow keys &middot; one button each &middot; P to pause</span>
+            <span class="mobile-hint">One thumb each: <b class="p1c">P1</b> left half &middot; <b class="p2c">P2</b> right half</span>
+        </p>
+
+        <div class="touch-controls" id="touch-controls">
+            <button class="touch-btn" id="btn-pause" aria-label="Pause">&#10074;&#10074;</button>
+        </div>
+
+        <details class="how-to-play">
+            <summary>How to Play</summary>
+            <ul>
+                <li>Two players share one screen. Each player only needs <strong>one button</strong>: <strong>P1</strong> uses <strong>A / W / S / D</strong> (any of them), <strong>P2</strong> uses the <strong>arrow keys</strong>. On a phone or tablet <strong>P1 taps the left half</strong> of the screen and <strong>P2 taps the right half</strong>.</li>
+                <li>Pick <strong>Party Mix</strong> for all five duels in random order, or train one duel. Win a duel to score a point. First to 3, 5 or 7 wins the match.</li>
+                <li><strong>Tug Rope</strong>: mash your button to drag the knot to your side. Drag your rival into the mud!</li>
+                <li><strong>Splash Draw</strong>: wait for <strong>DRAW!</strong>, then press first to squirt your rival. Press early and you lose the duel.</li>
+                <li><strong>Bumper Floe</strong>: your arrow keeps spinning. Press to dash where it points and shove your rival off the melting ice. Dashes need a moment to recharge.</li>
+                <li><strong>Blind Clock</strong>: stop the clock at the target time. It goes dark after a second, so count it yourself. Closest wins.</li>
+                <li><strong>Hurdle Dash</strong>: press to jump the hurdles and race to the line. Mashing won&rsquo;t help: you can&rsquo;t jump again right after landing. Hitting a hurdle slows you down.</li>
+                <li>Press <strong>P</strong> or <strong>Esc</strong> to pause. Your match record against each other is kept on this device.</li>
+            </ul>
+        </details>
+    </div>
+
+    <!-- Phones are held sideways to play: shown (by CSS) only on an upright phone. -->
+    <div id="rotate-prompt" class="rotate-prompt" role="alertdialog" aria-modal="true" aria-hidden="true" aria-labelledby="rotate-title" aria-describedby="rotate-text">
+        <div class="rotate-card">
+            <div class="rotate-phone" aria-hidden="true"><span class="rotate-screen"></span></div>
+            <p id="rotate-title" class="rotate-title">Turn your phone sideways</p>
+            <p id="rotate-text" class="rotate-text">Duel Party is played in landscape, one player on each side. The match is paused until you rotate.</p>
+            <button id="rotate-btn" class="rotate-btn" type="button" hidden>Rotate for me</button>
+            <p class="rotate-tip">Not turning? Switch off your phone&rsquo;s rotation lock.</p>
+        </div>
+    </div>
+
+    <script src="../../js/hub-scores.js?v=2"></script>
+    <script src="js/landscape-guard.js?v=1"></script>
+    <script src="js/duel-cursor.js?v=1"></script>
+    <script src="js/duel-ambient.js?v=1"></script>
+    <script src="js/duel-sound.js?v=1"></script>
+    <script src="js/game.js?v=1"></script>
+    <script src="js/duel-settings.js?v=1"></script>
+</body>
+</html>

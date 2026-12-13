@@ -250,6 +250,14 @@
       beepAt(392, 0.08, 'triangle', 0.18, 0.09);
       beepAt(523, 0.16, 'triangle', 0.20, 0.18);
       noiseBand(2400, 2, 0.05, 0.08, 0.30);
+    },
+
+    /* ── DUEL PARTY — two quick bumps and a bell ──────────────────────── */
+    duel: function () {
+      beepAt(160, 0.08, 'sine', 0.26);
+      beepAt(220, 0.08, 'sine', 0.26, 0.1);
+      beepAt(1175, 0.22, 'sine', 0.16, 0.2);
+      noiseBand(1800, 2, 0.05, 0.08, 0.0);
     }
   };
 

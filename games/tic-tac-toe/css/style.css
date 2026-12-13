@@ -5,6 +5,7 @@
   --canary: #ffe600;
   --cherry: #e8103a;
   --x-color: #22d3ee;
+  --x-text: #0e7490; /* darker cyan for text: --x-color is only 1.6:1 on the cream page */
   --o-color: #e8103a;
   --panel-border: 4px solid var(--ink);
   --panel-shadow: 6px 6px 0 var(--ink);
@@ -196,9 +197,9 @@ body {
   border-top-color: var(--ink);
 }
 
-.status.turn-x { color: var(--x-color); }
+.status.turn-x { color: var(--x-text); }
 .status.turn-o { color: var(--o-color); }
-.status.winner-x { color: var(--x-color); }
+.status.winner-x { color: var(--x-text); }
 .status.winner-o { color: var(--o-color); }
 .status.draw { color: #7c5c00; }
 
@@ -659,7 +660,7 @@ body {
   white-space: nowrap;
 }
 
-.score-x strong { color: var(--x-color); }
+.score-x strong { color: var(--x-text); }
 .score-o strong { color: var(--o-color); }
 .score-d strong { color: #7c5c00; }
 
@@ -918,3 +919,13 @@ body.force-reduced-motion .result-burst,
 body.force-reduced-motion .result-speedlines {
   animation: none !important;
 }
+
+/* Text that sits directly on the animated sky. The sky cycles through night (and can
+   be locked to Night in Settings), so fixed dark ink became unreadable. Pick dark or
+   light ink from the current sky colour (browsers without relative colours keep the
+   old dark ink). */
+:root { --sky-ink: var(--ink, #111111); }
+@supports (color: oklch(from red l c h)) {
+  :root { --sky-ink: oklch(from var(--sky-now, #d4eaf7) clamp(0.18, calc((0.62 - l) * 1000), 0.97) 0 0); }
+}
+.title { color: var(--sky-ink); }

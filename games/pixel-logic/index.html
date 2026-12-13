@@ -12,15 +12,15 @@
     <link rel="stylesheet" href="css/style.css?v=2">
 </head>
 <body class="comic-game pixel-game">
-    <div class="container">
+    <div role="main" class="container">
         <a href="../../" class="back-link">&larr; Back to Hub</a>
         <h1 class="title">Pixel Logic</h1>
 
         <div class="picker" id="picker">
-            <div class="size-tabs" role="tablist" aria-label="Grid size">
-                <button class="size-tab" data-size="5" role="tab">5&times;5</button>
-                <button class="size-tab" data-size="10" role="tab">10&times;10</button>
-                <button class="size-tab" data-size="15" role="tab">15&times;15</button>
+            <div class="size-tabs" role="group" aria-label="Grid size">
+                <button class="size-tab" data-size="5">5&times;5</button>
+                <button class="size-tab" data-size="10">10&times;10</button>
+                <button class="size-tab" data-size="15">15&times;15</button>
                 <button class="picker-toggle" id="picker-toggle" aria-expanded="false" aria-controls="puzzle-list" title="Show puzzles">Puzzles &#9662;</button>
             </div>
             <div class="puzzle-list" id="puzzle-list" aria-label="Puzzles"></div>
@@ -56,7 +56,7 @@
         </div>
 
         <div class="grid-wrapper" id="grid-wrapper">
-            <div class="game-stage" id="game-stage" aria-label="Pixel Logic board"></div>
+            <div class="game-stage" id="game-stage" role="group" aria-label="Pixel Logic board"></div>
         </div>
 
         <p class="controls-hint">

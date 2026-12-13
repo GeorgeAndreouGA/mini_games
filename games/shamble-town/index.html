@@ -12,7 +12,7 @@
     <link rel="stylesheet" href="css/style.css?v=2">
 </head>
 <body class="comic-game shamble-game">
-    <div class="container">
+    <div role="main" class="container">
         <div class="top-bar">
             <a href="../../" class="back-link">&larr; Back to Hub</a>
             <button id="pauseBtn" class="icon-btn" aria-label="Pause" disabled>&#10074;&#10074;</button>
@@ -38,7 +38,7 @@
             </div>
         </div>
         <div class="canvas-wrapper">
-            <div id="game-stage" class="game-stage" aria-label="Shamble Town arena"></div>
+            <div id="game-stage" class="game-stage" role="group" aria-label="Shamble Town arena"></div>
             <div id="upgradePanel" class="upgrade-panel hidden" role="dialog" aria-labelledby="upgradeTitle">
                 <div class="upgrade-content">
                     <p id="upgradeTitle" class="upgrade-title">Pick an upgrade</p>

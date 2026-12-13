@@ -12,7 +12,7 @@
     <link rel="stylesheet" href="css/style.css?v=2">
 </head>
 <body class="comic-game dots-game">
-    <div class="container">
+    <div role="main" class="container">
         <a href="../../" class="back-link">&larr; Back to Hub</a>
         <h1 class="title">Dots &amp; Boxes</h1>
 
@@ -46,7 +46,7 @@
         </div>
 
         <div class="canvas-wrapper" data-turn="1">
-            <div id="game-stage" class="game-stage" aria-label="Dots and Boxes board"></div>
+            <div id="game-stage" class="game-stage" role="group" aria-label="Dots and Boxes board"></div>
             <div id="overlay" class="overlay hidden">
                 <div class="overlay-content">
                     <p id="overlayMessage" class="overlay-message">You win!</p>

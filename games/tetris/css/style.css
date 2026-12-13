@@ -18,6 +18,14 @@
     --accent-soft: #dbeafe;
     --tetris-board-aspect: 10 / 20;
     --tetris-board-aspect-num: 0.5;
+
+    /* Locker (css/locker.css) colours */
+    --lk-ink: var(--ink);
+    --lk-paper: #ffffff;
+    --lk-head: var(--accent);
+    --lk-accent: var(--canary);
+    --lk-gold: var(--canary);
+    --lk-display: 'Bangers', 'Inter', cursive;
 }
 
 body {
@@ -197,10 +205,20 @@ body::before {
 }
 
 .info-panel {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
     gap: 12px;
-    min-width: 150px;
+    min-width: 176px;
+    align-content: start;
+}
+
+.info-panel > .info-box,
+.info-panel > .side-locker {
+    grid-column: span 2;
+}
+
+.info-panel > .half-box {
+    grid-column: span 1;
 }
 
 .info-box {
@@ -227,10 +245,69 @@ body::before {
     font-variant-numeric: tabular-nums;
 }
 
-#next-piece {
+#next-piece,
+#hold-piece {
     display: block;
     margin: 0 auto;
     background: transparent;
+    width: 120px;
+    height: auto;
+}
+
+.hold-box {
+    cursor: pointer;
+}
+
+/* Locker button in the side panel (desktop) */
+.side-locker {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 8px 10px 9px;
+    width: 100%;
+}
+
+.side-locker small {
+    font-family: 'Inter', system-ui, sans-serif;
+    font-size: 0.64rem;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    opacity: 0.75;
+}
+
+/* Locker buttons and mission lists on the overlays */
+.overlay-content .overlay-best {
+    font-weight: 800;
+    color: var(--accent-strong);
+    min-height: 0;
+}
+
+.overlay-content .overlay-best:empty {
+    display: none;
+}
+
+.overlay-content .lk-open {
+    display: block;
+    margin: 12px auto 0;
+}
+
+.overlay-content #play-again-btn + .lk-open {
+    margin-top: 10px;
+}
+
+.overlay-content .run-reward {
+    margin: -2px 0 4px;
+    font-size: 1.25rem;
+    color: #a16207;
+}
+
+/* Hold button sits beside the arrows */
+.touch-btn.hold-btn {
+    font-size: 15px;
+    font-weight: 800;
+    font-family: 'Inter', system-ui, sans-serif;
+    background: var(--canary);
 }
 
 .touch-controls {
@@ -422,17 +499,32 @@ body.has-touch .touch-btn.pressed {
 
     .info-panel {
         display: grid;
-        grid-template-columns: minmax(86px, 1.2fr) repeat(3, minmax(0, 1fr));
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 0.8fr) minmax(0, 0.8fr);
         align-items: stretch;
         min-width: auto;
         width: 100%;
         gap: 6px;
     }
 
+    .info-panel > .info-box,
+    .info-panel > .half-box {
+        grid-column: auto;
+    }
+
+    .side-locker { display: none; }
+
     .info-box {
         flex: 1;
         min-width: 0;
-        padding: 4px 8px;
+        padding: 4px 6px;
+    }
+
+    .info-box.hold-box {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        padding: 4px 4px;
     }
 
     .info-box h3 {
@@ -453,9 +545,10 @@ body.has-touch .touch-btn.pressed {
         font-size: 16px;
     }
 
-    #next-piece {
-        width: 48px;
-        height: 48px;
+    #next-piece,
+    #hold-piece {
+        width: 54px;
+        height: auto;
     }
 
     .game-stage {
@@ -507,6 +600,27 @@ body.has-touch .touch-btn.pressed {
     .touch-btn.wide {
         width: 110px;
         font-size: 17px;
+    }
+
+    .touch-btn.hold-btn {
+        font-size: 14px;
+    }
+
+    .overlay-content .lk-open {
+        margin-top: 8px;
+        padding: 4px 12px;
+        font-size: 0.95rem;
+    }
+
+    .overlay-content .mini-missions {
+        margin: 6px auto 4px;
+        padding: 5px 7px;
+        gap: 3px;
+    }
+
+    .overlay-content .mini-missions li {
+        font-size: 0.6rem;
+        gap: 6px;
     }
 }
 
@@ -587,7 +701,7 @@ body.has-touch .touch-btn.pressed {
         grid-area: info;
         order: 0;
         display: grid;
-        grid-template-columns: minmax(70px, 1.2fr) repeat(3, minmax(0, 1fr));
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 0.8fr) minmax(0, 0.8fr);
         align-items: stretch;
         min-width: 0;
         width: 100%;
@@ -607,7 +721,11 @@ body.has-touch .touch-btn.pressed {
     }
     .info-box h3 { font-size: 0.72rem; margin-bottom: 2px; }
     .info-box p { font-size: 1.05rem; }
-    #next-piece { width: 52px; height: 52px; }
+    .info-panel > .info-box,
+    .info-panel > .half-box { grid-column: auto; }
+    .side-locker { display: none; }
+    #next-piece,
+    #hold-piece { width: 48px; height: auto; }
 
     .touch-controls,
     body.has-touch .touch-controls {
@@ -627,6 +745,7 @@ body.has-touch .touch-btn.pressed {
     .touch-btn,
     .touch-btn.wide { flex: 1 1 0; width: auto; max-width: 110px; height: 54px; font-size: 20px; }
     .touch-btn.wide { max-width: 170px; font-size: 16px; }
+    .touch-btn.hold-btn { font-size: 14px; }
 
     .how-to-play { display: none; }
 
@@ -634,4 +753,18 @@ body.has-touch .touch-btn.pressed {
     .overlay-content h2 { font-size: 1.3rem; margin-bottom: 4px; }
     .overlay-content p { font-size: 0.8rem; margin-bottom: 4px; }
     #play-again-btn { margin-top: 6px; padding: 0.4rem 0.9rem; font-size: 0.85rem; }
+
+    .overlay-content .mini-missions { display: none; }
+    .overlay-content .lk-open {
+        margin-top: 6px;
+        padding: 3px 8px;
+        font-size: 0.8rem;
+        line-height: 1.1;
+        max-width: 100%;
+        white-space: normal;
+        border-width: 2px;
+        box-shadow: 2px 2px 0 var(--ink);
+    }
+    .overlay-content #play-again-btn + .lk-open { margin-top: 6px; }
+    .overlay-content .run-reward { margin: 0 0 4px; font-size: 1rem; }
 }

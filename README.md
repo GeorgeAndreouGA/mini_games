@@ -29,8 +29,8 @@ A self-hosted collection of browser-based mini games, containerised with Docker 
 | **Minesweeper** | Uncover tiles without triggering a mine |
 | **Memory Cards** | Flip cards and find matching pairs |
 | **2048** | Slide and merge numbered tiles to reach 2048 |
-| **Breakout** | Control a paddle to smash bricks with a bouncing ball |
-| **Tetris** | Arrange falling tetrominoes to clear lines |
+| **Breakout** | Smash bricks with a bouncing donut: power-ups, tough and bomb bricks, missions, coins and a shop |
+| **Tetris** | Arrange falling tetrominoes to clear lines: hold, next queue, T-spins, combos, missions, coins and a shop |
 | **Debris Drift** | Pilot a tiny ship in a wrap-around arena and blast space junk that splits apart |
 | **Sky Stacker** | Drop swinging blocks to build the tallest tower; overhangs get sliced off |
 | **Orbit Hop** | One-tap arcade: hop between spinning planets, grab stardust, outrun the rising void |

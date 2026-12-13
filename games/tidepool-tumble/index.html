@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="color-scheme" content="light">
+    <title>Tidepool Tumble</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16,3 L19.5,11.5 L28.5,12.2 L21.7,18.2 L23.8,27 L16,22.3 L8.2,27 L10.3,18.2 L3.5,12.2 L12.5,11.5 Z' fill='%23fdba74' stroke='%23111' stroke-width='2' stroke-linejoin='round'/%3E%3Ccircle cx='13' cy='15' r='1.4' fill='%23111'/%3E%3Ccircle cx='19' cy='15' r='1.4' fill='%23111'/%3E%3Cpath d='M13.5,18.5 Q16,21 18.5,18.5' fill='none' stroke='%23111' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css?v=1">
+</head>
+<body class="comic-game tide-game">
+    <div class="container">
+        <a href="../../" class="back-link">&larr; Back to Hub</a>
+        <h1 class="title">Tidepool Tumble</h1>
+
+        <div class="hud">
+            <div class="hud-item">
+                <span id="mode-label" class="hud-label">Level</span>
+                <span id="mode" class="hud-value">1</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">Score</span>
+                <span id="score" class="hud-value">0</span>
+            </div>
+            <div class="hud-item">
+                <span id="moves-label" class="hud-label">Moves</span>
+                <span id="moves" class="hud-value">0</span>
+            </div>
+            <div class="hud-item">
+                <span id="best-label" class="hud-label">Best</span>
+                <span id="best" class="hud-value">0</span>
+            </div>
+        </div>
+
+        <div id="goals" class="goals" aria-live="polite"></div>
+
+        <div class="toolbar">
+            <button id="btn-hint" class="tool-btn" type="button" title="Show a move (H)">💡 Hint</button>
+            <button id="btn-pause" class="icon-btn" type="button" aria-label="Pause" title="Pause (P)">⏸</button>
+            <button id="btn-music" class="icon-btn" type="button" aria-label="Toggle music" title="Toggle music">🎵</button>
+            <button id="btn-mute" class="icon-btn" type="button" aria-label="Toggle sound" title="Mute (M)">🔊</button>
+        </div>
+
+        <div id="time-bar" class="time-bar" aria-hidden="true"><div id="time-fill" class="time-fill"></div></div>
+
+        <div class="canvas-wrapper" id="canvas-wrapper">
+            <div id="game-stage" class="game-stage" aria-label="Tidepool Tumble board"></div>
+
+            <div id="overlay" class="overlay active">
+                <div class="overlay-content">
+                    <p id="overlay-title" class="overlay-message">Tidepool Tumble</p>
+                    <p id="overlay-stars" class="overlay-stars"></p>
+                    <p id="overlay-text" class="overlay-subtext">Swap neighbouring reef creatures to line up three or more.</p>
+                    <div id="overlay-modes" class="overlay-modes">
+                        <button id="btn-voyage" class="overlay-btn" type="button">🧭 Voyage</button>
+                        <button id="btn-rush" class="overlay-btn overlay-btn-alt" type="button">⏱ Tide Rush</button>
+                        <button id="btn-relax" class="overlay-btn overlay-btn-calm" type="button">🧘 Relax</button>
+                    </div>
+                    <div id="overlay-levels" class="level-picker">
+                        <button id="btn-level-prev" class="step-btn" type="button" aria-label="Previous level">◀</button>
+                        <span id="level-pick" class="level-pick">Level 1</span>
+                        <button id="btn-level-next" class="step-btn" type="button" aria-label="Next level">▶</button>
+                    </div>
+                    <div id="overlay-actions" class="overlay-modes" hidden>
+                        <button id="btn-primary" class="overlay-btn" type="button">Next level</button>
+                        <button id="btn-secondary" class="overlay-btn overlay-btn-alt" type="button">Menu</button>
+                        <button id="btn-tertiary" class="overlay-btn overlay-btn-calm" type="button">Restart</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <p class="controls-hint">
+            <span class="desktop-hint">Click a creature, then a neighbour &middot; or drag it &middot; Arrows + SPACE also work &middot; H hint &middot; P pauses</span>
+            <span class="mobile-hint">Tap a creature, then a neighbour &middot; or swipe it</span>
+        </p>
+
+        <details class="how-to-play">
+            <summary>How to Play</summary>
+            <div class="how-to-play-content">
+                <ul>
+                    <li><strong>Swap:</strong> click or tap a creature, then a neighbour (or drag it) to trade places. A swap only counts if it lines up <strong>3 or more</strong> of the same creature in a row or column.</li>
+                    <li><strong>Cascades:</strong> cleared creatures leave gaps, new ones tumble in, and any new lines clear on their own for bigger chain scores.</li>
+                    <li><strong>Riptide:</strong> line up <strong>4</strong> and one creature glows with arrows. Clear it and it sweeps its whole row or column.</li>
+                    <li><strong>Urchin:</strong> an L, T or plus shape of 5 makes a spiky bomb that clears the 3&times;3 around it.</li>
+                    <li><strong>Whirlpool:</strong> line up <strong>5</strong> and you get a whirlpool. Swap it with any creature to sweep up every one of that kind.</li>
+                    <li><strong>Combos:</strong> swap two specials together for a bigger blast. Two whirlpools wipe the whole board.</li>
+                    <li><strong>🧭 Voyage:</strong> every level has a limited number of moves and a goal: reach a score, gather a number of one creature, or clear every patch of 🏖️ sand (clear it by matching on top of it). Finish with moves to spare for up to 3 stars.</li>
+                    <li><strong>⏱ Tide Rush:</strong> 60 seconds, as many points as you can. The clock only runs while you're thinking, and every special you make adds 2 seconds.</li>
+                    <li><strong>🧘 Relax:</strong> no goal and no limit. Stuck? The board shuffles itself.</li>
+                </ul>
+            </div>
+        </details>
+    </div>
+
+    <script src="../../js/hub-scores.js?v=2"></script>
+    <script src="js/tide-cursor.js?v=1"></script>
+    <script src="js/tide-ambient.js?v=1"></script>
+    <script src="js/tide-sound.js?v=1"></script>
+    <script src="js/game.js?v=1"></script>
+    <script src="js/tide-settings.js?v=1"></script>
+</body>
+</html>

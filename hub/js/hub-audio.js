@@ -234,6 +234,14 @@
       beepAt(110, 0.30, 'sawtooth', 0.12);
       beepAt(98,  0.30, 'sawtooth', 0.10, 0.12);
       noiseBand(1800, 1.5, 0.08, 0.14, 0.32);
+    },
+
+    /* ── TIDEPOOL TUMBLE — rising bubble pops ─────────────────────────── */
+    fuchsia: function () {
+      beepAt(523, 0.09, 'sine', 0.2);
+      beepAt(659, 0.09, 'sine', 0.18, 0.07);
+      beepAt(784, 0.12, 'triangle', 0.18, 0.14);
+      noiseBand(3000, 2, 0.05, 0.08, 0.02);
     }
   };
 

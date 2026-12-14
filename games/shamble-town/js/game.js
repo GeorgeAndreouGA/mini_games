@@ -67,10 +67,10 @@ import bossMeta from '../assets/models/boss.json';
     const MODELS = {
         player: { meta: playerMeta, height: 4.6, fps: 1.2 },
         shambler: { meta: shamblerMeta, height: 4.3, fps: 0.85 },
-        runner: { meta: runnerMeta, height: 5.2, fps: 1.5 },
+        runner: { meta: runnerMeta, height: 6.2, fps: 1.5 },
         brute: { meta: bruteMeta, height: 3.5, fps: 0.75 },
         spitter: { meta: spitterMeta, height: 4.4, fps: 0.85 },
-        boss: { meta: bossMeta, height: 3.1, fps: 0.8 }
+        boss: { meta: bossMeta, height: 3.4, fps: 0.8 }
     };
     const DIRS = 16;
     const ATTACK_MS = 520;
@@ -161,7 +161,7 @@ import bossMeta from '../assets/models/boss.json';
 
         loadModel(key) {
             const c = MODELS[key].meta.cell;
-            this.load.spritesheet('m-' + key, 'assets/models/' + key + '.webp?v=1', { frameWidth: c, frameHeight: c });
+            this.load.spritesheet('m-' + key, 'assets/models/' + key + '.webp?v=2', { frameWidth: c, frameHeight: c });
         }
 
         loadLateModels() {

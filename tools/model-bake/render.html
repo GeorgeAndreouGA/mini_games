@@ -91,6 +91,31 @@ function setCam(o) {
   camera.left = -half; camera.right = half; camera.top = half; camera.bottom = -half;
   camera.updateProjectionMatrix();
 }
+// Procedural bone motion, for rigs that only ship an idle clip. A row's `proc` list rotates named bones
+// (in their own local space) on top of the clip's pose, e.g. a walk cycle built from swinging thighs/shins/arms:
+//   {bone, axis:[x,y,z], sin:[amplitudeDeg, phase (turns), offsetDeg]}  or  {bone, axis, keys:[[t, deg], ...]}
+// t runs 0..1 over the row's frames (add `hold: 0.3` to freeze the clip itself at that point); keys are smoothed between. `bob` = [amplitude, phase, cycles] lifts the whole model.
+const smooth = (x) => x * x * (3 - 2 * x);
+function keyAngle(keys, t) {
+  for (let i = 0; i < keys.length - 1; i++) if (t <= keys[i + 1][0]) { const u = (t - keys[i][0]) / ((keys[i + 1][0] - keys[i][0]) || 1); return keys[i][1] + (keys[i + 1][1] - keys[i][1]) * smooth(Math.max(0, Math.min(1, u))); }
+  return keys[keys.length - 1][1];
+}
+const _pq = new THREE.Quaternion(), _pax = new THREE.Vector3();
+// Bones the clip doesn't animate keep whatever we last set, so remember each one's rest rotation and restore it per cell.
+const procRest = new Map();
+function resetProc() { for (const [bone, q] of procRest) bone.quaternion.copy(q); }
+function applyProc(list, t, bob) {
+  for (const p of list) {
+    let bone = null; gltfScene.traverse(o => { if (!bone && o.isBone && o.name === p.bone) bone = o; });
+    if (!bone) throw new Error('proc: no bone ' + p.bone);
+    if (!procRest.has(bone)) procRest.set(bone, bone.quaternion.clone());
+    const deg = p.sin ? p.sin[2] + p.sin[0] * Math.sin((t + p.sin[1]) * Math.PI * 2) : keyAngle(p.keys, t);
+    bone.quaternion.multiply(_pq.setFromAxisAngle(_pax.fromArray(p.axis).normalize(), deg * Math.PI / 180));
+  }
+  if (bob) root.position.y += bob[0] * Math.sin((t * (bob[2] || 1) + bob[1]) * Math.PI * 2);
+  root.updateMatrixWorld(true);
+}
+window.boneNames = () => { const n = []; gltfScene.traverse(o => { if (o.isBone) n.push(o.name); }); return n; };
 // Render atlas: rows = list of {anim, frames, dirs:[yaw...]} ; each cell size px
 window.bake = (o) => {
   const cell = o.cell, ss = o.ss || 2;
@@ -103,15 +128,22 @@ window.bake = (o) => {
     // Camera looks from +Z, so screen angle a faces world (cos a, 0, sin a) -> yaw = atan2(cos a, sin a).
     if (row.dirs) row.yaws = Array.from({ length: row.dirs }, (_, i) => { const a = i / row.dirs * Math.PI * 2; return Math.atan2(Math.cos(a), Math.sin(a)); });
   }
-  for (const row of o.rows) for (const yaw of row.yaws) for (let f = 0; f < row.frames; f++) cells.push({ anim: row.anim, t: row.frames > 1 ? (row.range ? row.range[0] + (row.range[1] - row.range[0]) * f / row.frames : f / row.frames) : (row.t ?? 0), yaw, extra: row });
+  for (const row of o.rows) for (const yaw of row.yaws) for (let f = 0; f < row.frames; f++) {
+    const phase = row.frames > 1 ? f / row.frames : (row.t ?? 0);
+    // `hold` freezes the clip at that point (for procedural rows that only borrow the clip's rest pose).
+    const t = row.hold !== undefined ? row.hold : row.frames > 1 ? (row.range ? row.range[0] + (row.range[1] - row.range[0]) * f / row.frames : f / row.frames) : (row.t ?? 0);
+    cells.push({ anim: row.anim, t, phase, yaw, extra: row });
+  }
   const cols = o.cols || Math.min(cells.length, Math.floor(o.maxW / cell));
   const rowsN = Math.ceil(cells.length / cols);
   const atlas = document.createElement('canvas'); atlas.width = cols * cell; atlas.height = rowsN * cell;
   const ctx = atlas.getContext('2d');
   const tmp = document.createElement('canvas'); tmp.width = tmp.height = cell; const tctx = tmp.getContext('2d');
   cells.forEach((c, i) => {
+    resetProc();
     pose(c.anim, c.t, c.yaw, o);
     if (c.extra.hook) window[c.extra.hook]?.(c, root, gltfScene);
+    if (c.extra.proc) applyProc(c.extra.proc, c.phase, c.extra.bob);
     window.syncAttach();
     renderer.render(scene, camera);
     tctx.clearRect(0, 0, cell, cell);

@@ -4,6 +4,10 @@ A self-hosted collection of **21 browser games** with a hub landing page, contai
 
 Release notes: [GitHub Releases](https://github.com/GeorgeAndreouGA/mini_games/releases) (first release: [v1.0.0](https://github.com/GeorgeAndreouGA/mini_games/releases/tag/v1.0.0)).
 
+<p align="center">
+  <img src="docs/screenshots/hub.jpg" width="860" alt="The Mini Games Hub: a yellow title banner, a search box with Favorites and Scores buttons, and a grid of colourful game cards">
+</p>
+
 ---
 
 ## Table of Contents
@@ -12,7 +16,6 @@ Release notes: [GitHub Releases](https://github.com/GeorgeAndreouGA/mini_games/r
 - [Hub Features](#hub-features)
 - [Phones, Tablets and Accessibility](#phones-tablets-and-accessibility)
 - [Tech Stack](#tech-stack)
-- [Architecture](#architecture)
 - [Security](#security)
 - [Project Structure](#project-structure)
 - [Prerequisites](#prerequisites)
@@ -27,7 +30,7 @@ Release notes: [GitHub Releases](https://github.com/GeorgeAndreouGA/mini_games/r
 
 ## Games
 
-All games work with mouse or keyboard and on touch screens, and all of them have a settings gear (sound, motion, cursor, day/night theme).
+All games work with mouse or keyboard and on touch screens, and all of them have a settings gear (sound, motion, cursor, day/night theme). The pictures are screenshots of the production build in play; click one to open that game's source folder.
 
 ### Arcade
 
@@ -43,6 +46,24 @@ All games work with mouse or keyboard and on touch screens, and all of them have
 | **Shamble Town** | Top-down zombie wave shooter: twin-stick aim, pick upgrades and new goo weapons between waves. Characters are 3D models pre-rendered into sprites |
 | **Pest Patrol** | Tower defense: build and upgrade four garden towers along three winding paths and stop six kinds of bug (with a boss every fifth wave) reaching the Prize Pumpkin. Survive to wave 20, then keep going in endless mode |
 
+<table>
+  <tr>
+    <td align="center"><a href="games/snake/"><img src="docs/screenshots/snake.jpg" width="270" alt="Snake: a green snake gliding across a checkered lawn, with a combo counter"></a><br><sub><b>Snake</b></sub></td>
+    <td align="center"><a href="games/breakout/"><img src="docs/screenshots/breakout.jpg" width="270" alt="Breakout: rainbow rows of bricks, a ball, a paddle and a falling power-up"></a><br><sub><b>Breakout</b></sub></td>
+    <td align="center"><a href="games/tetris/"><img src="docs/screenshots/tetris.jpg" width="270" alt="Tetris: a tidy stack of coloured blocks next to the hold box, next queue and score"></a><br><sub><b>Tetris</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="games/debris-drift/"><img src="docs/screenshots/debris-drift.jpg" width="270" alt="Debris Drift: a small ship among glowing pink and purple space junk"></a><br><sub><b>Debris Drift</b></sub></td>
+    <td align="center"><a href="games/sky-stacker/"><img src="docs/screenshots/sky-stacker.jpg" width="270" alt="Sky Stacker: a tall rainbow tower with a PERFECT combo popup"></a><br><sub><b>Sky Stacker</b></sub></td>
+    <td align="center"><a href="games/orbit-hop/"><img src="docs/screenshots/orbit-hop.jpg" width="270" alt="Orbit Hop: an astronaut hopping between a green, a yellow and a pink planet along a stardust trail"></a><br><sub><b>Orbit Hop</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="games/jet-courier/"><img src="docs/screenshots/jet-courier.jpg" width="270" alt="Jet Courier: a pixel-art courier on a jetpack flying over a city skyline next to a laser wall"></a><br><sub><b>Jet Courier</b></sub></td>
+    <td align="center"><a href="games/shamble-town/"><img src="docs/screenshots/shamble-town.jpg" width="270" alt="Shamble Town: a top-down survivor shooting zombies at a graveyard crossroads"></a><br><sub><b>Shamble Town</b></sub></td>
+    <td align="center"><a href="games/pest-patrol/"><img src="docs/screenshots/pest-patrol.jpg" width="270" alt="Pest Patrol: garden towers shooting bugs that march along a winding dirt path"></a><br><sub><b>Pest Patrol</b></sub></td>
+  </tr>
+</table>
+
 ### Puzzle
 
 | Game | What you do |
@@ -57,6 +78,24 @@ All games work with mouse or keyboard and on touch screens, and all of them have
 | **Daily Weave** | A fresh logic puzzle every day, the same for everyone, with one answer and no guessing: paint beads so no three in a row match, every row and column is balanced and no two lines repeat. Streaks, stats, a spoiler-free shareable result and the last six days for practice |
 | **Tidepool Tumble** | Original match-3 with reef creatures. Riptide (four in a row), Urchin (L/T) and Whirlpool (five in a row) specials, endless sand-clearing Voyage levels with stars, a 60-second Tide Rush and a relaxed mode |
 
+<table>
+  <tr>
+    <td align="center"><a href="games/2048/"><img src="docs/screenshots/2048.jpg" width="270" alt="2048: a 4x4 grid of numbered tiles"></a><br><sub><b>2048</b></sub></td>
+    <td align="center"><a href="games/minesweeper/"><img src="docs/screenshots/minesweeper.jpg" width="270" alt="Minesweeper: a big board with several opened areas and number hints"></a><br><sub><b>Minesweeper</b></sub></td>
+    <td align="center"><a href="games/memory-cards/"><img src="docs/screenshots/memory-cards.jpg" width="270" alt="Memory Cards: a 4x4 grid with three matched pairs of emoji cards and one card flipped over"></a><br><sub><b>Memory Cards</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="games/sudoku/"><img src="docs/screenshots/sudoku.jpg" width="270" alt="Sudoku: a half-filled 9x9 grid with a number pad and the hint tools"></a><br><sub><b>Sudoku</b></sub></td>
+    <td align="center"><a href="games/pixel-logic/"><img src="docs/screenshots/pixel-logic.jpg" width="270" alt="Pixel Logic: a half-painted pixel picture next to its row and column clues"></a><br><sub><b>Pixel Logic</b></sub></td>
+    <td align="center"><a href="games/flow-works/"><img src="docs/screenshots/flow-works.jpg" width="270" alt="Flow Works: a grid of pipe tiles between a water pump and the drains, with a valve countdown"></a><br><sub><b>Flow Works</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="games/solitaire/"><img src="docs/screenshots/solitaire.jpg" width="270" alt="Solitaire: a freshly dealt Klondike table with a drawn card"></a><br><sub><b>Solitaire</b></sub></td>
+    <td align="center"><a href="games/daily-weave/"><img src="docs/screenshots/daily-weave.jpg" width="270" alt="Daily Weave: a 6x6 grid of rose circles and sea-blue diamonds with the rules panel"></a><br><sub><b>Daily Weave</b></sub></td>
+    <td align="center"><a href="games/tidepool-tumble/"><img src="docs/screenshots/tidepool-tumble.jpg" width="270" alt="Tidepool Tumble: a board of crabs, jellyfish, starfish, shells and pufferfish to match"></a><br><sub><b>Tidepool Tumble</b></sub></td>
+  </tr>
+</table>
+
 ### Two players
 
 | Game | What you do |
@@ -64,6 +103,14 @@ All games work with mouse or keyboard and on touch screens, and all of them have
 | **Tic-Tac-Toe** | X vs O on a 3×3 grid |
 | **Dots & Boxes** | Draw lines between dots and claim boxes, against a friend or the CPU |
 | **Duel Party** | Party game on one device (split keyboard or two touch halves): Tug Rope, Splash Draw, Bumper Floe, Blind Clock and Hurdle Dash, first to 3, 5 or 7 |
+
+<table>
+  <tr>
+    <td align="center"><a href="games/tic-tac-toe/"><img src="docs/screenshots/tic-tac-toe.jpg" width="270" alt="Tic-Tac-Toe: a 3x3 board with red and blue playing pieces"></a><br><sub><b>Tic-Tac-Toe</b></sub></td>
+    <td align="center"><a href="games/dots-boxes/"><img src="docs/screenshots/dots-boxes.jpg" width="270" alt="Dots & Boxes: a 4x4 dot grid with red and blue claimed boxes"></a><br><sub><b>Dots &amp; Boxes</b></sub></td>
+    <td align="center"><a href="games/duel-party/"><img src="docs/screenshots/duel-party.jpg" width="270" alt="Duel Party: two blob mascots facing off in the Splash Draw duel"></a><br><sub><b>Duel Party</b></sub></td>
+  </tr>
+</table>
 
 ### Arcade upgrades: Snake, Breakout and Tetris
 
@@ -138,44 +185,12 @@ window.HubScores && HubScores.report('sudoku', seconds, { lower: true, fmt: 'tim
 
 ---
 
-## Architecture
-
-```
-Browser
-   │
-   ▼
-Host Nginx  (TLS termination, HSTS, port 443)
-   │  proxy_pass → 127.0.0.1:3007
-   ▼
-┌───────────────────────────────────────────────────────┐
-│  Docker network: frontend (bridge)                    │
-│                                                       │
-│  nginx (reverse proxy)                                │
-│    ├─ /mini-games/                 → hub              │
-│    └─ /mini-games/games/<slug>/    → <slug> container │
-│                                                       │
-│  hub                                                  │
-│  snake  breakout  tetris  debris-drift  sky-stacker   │
-│  orbit-hop  jet-courier  shamble-town  pest-patrol    │
-│  game-2048  minesweeper  memory-cards  sudoku         │
-│  pixel-logic  flow-works  solitaire  daily-weave      │
-│  tidepool-tumble  tic-tac-toe  dots-boxes  duel-party │
-└───────────────────────────────────────────────────────┘
-```
-
-- The **reverse proxy** container handles all inbound traffic. It strips the prefix path and forwards each request to the right upstream using Docker's internal DNS (`127.0.0.11`).
-- The **hub** container serves only the landing page and its static assets (HTML, CSS, JS). It also serves `js/hub-scores.js`, which the games load from the same origin.
-- Each **game container** is a self-contained Nginx instance serving only that game's built static files. There is no cross-container file sharing.
-- That makes 23 containers in total (proxy, hub and 21 games). Only the reverse proxy publishes a port to the host (`127.0.0.1:3007`).
-- The Compose service for 2048 is called `game-2048`; its URL is still `/games/2048/`.
-
----
-
 ## Security
 
 The stack is built with a defence-in-depth approach:
 
 **Container hardening**
+- Only the reverse proxy publishes a port, and only on `127.0.0.1:3007`; the hub and every game are reachable through it and nothing else.
 - `read_only: true` filesystem on all containers
 - `no-new-privileges: true` security option on all containers
 - Every Nginx process (master and workers) runs as the non-root `nginx` user (uid 101) and listens on unprivileged port `8080` inside the container
@@ -218,8 +233,11 @@ The stack is built with a defence-in-depth approach:
 
 ```
 mini_games/
-├── docker-compose.yml          # Orchestrates the proxy, the hub and all 21 games
+├── docker-compose.yml          # Orchestrates the proxy, the hub and all 21 games (2048's service is `game-2048`)
 ├── host-nginx.conf             # Host-level Nginx config (TLS, HSTS, proxy to Docker)
+├── LICENSE                     # MIT
+├── docs/
+│   └── screenshots/            # The pictures used in this README (one JPEG per game and the hub)
 ├── nginx/
 │   └── default.conf.template   # Reverse proxy config (envsubst on BASE_PATH)
 ├── hub/                        # Landing page (no build step)
@@ -430,6 +448,7 @@ npx serve games/tic-tac-toe
 3. In `nginx/default.conf.template` add an `upstream` and a `location ${BASE_PATH}/games/<slug>/` block, copying an existing pair.
 4. In `hub/index.html` add a card: `<a href="games/<slug>/" class="game-card" data-color="...">` with `.card-emoji`, `.card-title` and `.card-desc`. Optional `data-tags="puzzle logic ..."` adds search keywords. Each `data-color` has its own rules in `hub/css/style.css`, so add one there for a new colour. Search, favorites, recently played and the score board then pick the card up on their own.
 5. Load `../../js/hub-scores.js` in the game's `index.html` and call `HubScores.report(...)` when a run ends (see [Reporting a best score](#reporting-a-best-score-from-a-game)).
+6. Add the game to the README: a row in its category table, and a picture in the gallery below it. Pictures are 960×780 JPEGs (quality 80) in `docs/screenshots/<slug>.jpg`, made from a 1280×1040 browser window with the game mid-play on the production build.
 
 Two things to remember when you test a new game:
 

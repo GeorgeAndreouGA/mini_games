@@ -348,6 +348,28 @@ body::before {
     color: var(--ink);
 }
 
+.how-to-play a {
+    color: var(--ink);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.how-to-play a:focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 2px;
+}
+
+/* The panel clips overflow, so draw the summary's focus ring inside it. */
+.how-to-play summary:focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: -6px;
+}
+
+.how-to-play.credits {
+    margin-top: 10px;
+}
+
 .touch-controls {
     display: none;
     margin-top: 16px;

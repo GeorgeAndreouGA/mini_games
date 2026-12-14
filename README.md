@@ -456,7 +456,7 @@ Only the survivor, shambler, hazmat and brute models ship with ready-made walk a
 
 ## Credits
 
-- **Shamble Town's 3D characters** are from [Sketchfab](https://sketchfab.com). They are baked into sprites, and their names, authors and licences are recorded in `tools/model-bake/models.json` and in each atlas's `.json`. All six are licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), which allows commercial use as long as the author is credited, and this table is that credit. The sprites are modified versions of the models (posed, lit and rendered from above):
+- **Shamble Town's 3D characters** are from [Sketchfab](https://sketchfab.com). They are baked into sprites, and their names, authors and licences are recorded in `tools/model-bake/models.json` and in each atlas's `.json`. All six are licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), which allows commercial use as long as the author is credited, and this table is that credit (the same credits are in the game, in a Credits panel under the arena). The sprites are modified versions of the models (posed, lit and rendered from above):
 
   | Used for | Model | Author | Licence |
   |---|---|---|---|

@@ -241,6 +241,17 @@
         '</svg>'
     },
 
+    /* ---- Porchlight Stories: little house ---- */
+    'porch': {
+      w: 38, h: 38, hx: 19, hy: 4,
+      svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 38 38" width="38" height="38">' +
+        '<path d="M7 18 L19 7 L31 18 V34 H7 Z" fill="#fff3d6" stroke="#111" stroke-width="2.6" stroke-linejoin="round"/>' +
+        '<path d="M3 19 L19 4 L35 19" fill="none" stroke="#e2604f" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<rect x="15" y="23" width="8" height="11" fill="#8a5a3b" stroke="#111" stroke-width="2"/>' +
+        '<circle cx="27" cy="25" r="3" fill="#ffe14d" stroke="#111" stroke-width="1.6"/>' +
+        '</svg>'
+    },
+
     /* ---- Duel Party: boxing glove ---- */
     'duel': {
       w: 38, h: 38, hx: 6, hy: 6,
@@ -266,6 +277,7 @@
     'ash':     { chars: ['\u2022', '\u25CF', '\u00B7'],            color: '#4d7c0f'           },
     'fuchsia': { chars: ['\u25CB', '\u2022', '\u25EF'],            color: '#a21caf'           },
     'clay':    { chars: ['*', '\u00B7', '\u2022', '+'],             color: '#7c4a1e'           },
+    'porch':   { chars: ['\u2665', '\u2022', '\u2736'],            color: '#c2410c'           },
     'duel':    { chars: ['\u2605', '\u2022', '\u2736'],            color: '#c2410c'           }
   };
 

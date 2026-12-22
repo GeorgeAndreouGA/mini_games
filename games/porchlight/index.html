@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light">
+    <title>Porchlight Stories</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23ffb38a'/%3E%3Cpath d='M4 16 L16 5 L28 16 V28 H4 Z' fill='%23fff3d6' stroke='%23111' stroke-width='2.4' stroke-linejoin='round'/%3E%3Cpath d='M2 17 L16 4 L30 17' fill='none' stroke='%23e2604f' stroke-width='3.4' stroke-linecap='round'/%3E%3Crect x='13' y='18' width='7' height='10' fill='%238a5a3b' stroke='%23111' stroke-width='1.6'/%3E%3Ccircle cx='24' cy='20' r='2.6' fill='%23ffe14d' stroke='%23111' stroke-width='1.2'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css?v=1">
+</head>
+<body class="comic-game porch-game">
+    <div role="main" class="container">
+        <a href="../../" class="back-link">&larr; Back to Hub</a>
+        <h1 class="title">Porchlight Stories</h1>
+
+        <div class="stage" id="stage">
+            <canvas id="view" tabindex="0" role="application" aria-label="Your neighbourhood. Press Q or E to step through things you can use, then Enter."></canvas>
+
+            <div class="hud" id="hud" hidden>
+                <div class="hud-bar">
+                    <div class="status-card">
+                        <span id="clock">Day 1</span>
+                        <span id="money" class="money">$0</span>
+                        <span id="mood" role="img" aria-label="Mood">🙂</span>
+                    </div>
+                    <div class="speed" role="group" aria-label="Game speed">
+                        <button type="button" data-speed="0" aria-pressed="false" aria-label="Pause">&#10074;&#10074;</button>
+                        <button type="button" data-speed="1" aria-pressed="true">1&times;</button>
+                        <button type="button" data-speed="2" aria-pressed="false">2&times;</button>
+                        <button type="button" data-speed="3" aria-pressed="false">3&times;</button>
+                        <button type="button" id="menuBtn" aria-label="Save and go to the map menu">&#9776;</button>
+                    </div>
+                </div>
+                <section class="quest" id="quest" aria-label="Current quest">
+                    <button type="button" class="quest-head" id="questToggle" aria-expanded="true">
+                        <span id="questStep"></span>
+                        <strong id="questTitle"></strong>
+                    </button>
+                    <div class="quest-body">
+                        <ul id="questList"></ul>
+                        <button type="button" id="showMe">Show me &#10140;</button>
+                    </div>
+                </section>
+                <div class="queue" id="queue" role="group" aria-label="To-do list"></div>
+            </div>
+
+            <div class="action-menu" id="menu" role="menu" hidden></div>
+            <div class="toast" id="toast" role="status" aria-live="polite"></div>
+            <div class="paused-badge" aria-hidden="true">PAUSED</div>
+
+            <div class="dialog" id="dialog" role="dialog" aria-label="Conversation" hidden>
+                <canvas id="portrait" width="144" height="144" aria-hidden="true"></canvas>
+                <div class="dialog-body">
+                    <strong id="speaker"></strong>
+                    <p id="line" aria-live="polite"></p>
+                </div>
+                <button type="button" id="next">Next &#9654;</button>
+            </div>
+
+            <div class="overlay" id="overlay">
+                <div class="overlay-card" id="overlayCard"></div>
+            </div>
+        </div>
+
+        <div class="side">
+            <div class="needs" id="needs" role="group" aria-label="Needs. Press one to look after it."></div>
+            <div class="bag" id="bag" role="group" aria-label="Bag, skills and friends"></div>
+        </div>
+        <p id="sr" class="sr-only" role="status" aria-live="polite"></p>
+
+        <p class="controls-hint">
+            <span class="desktop-hint">Click anything to use it &middot; click the ground to walk &middot; tap a need bar to fix it &middot; SPACE pause &middot; 1&ndash;3 speed &middot; Q/E + Enter pick &middot; G show me &middot; ESC cancel</span>
+            <span class="mobile-hint">Tap things to use them &middot; tap a need bar to fix it &middot; drag to look around</span>
+        </p>
+
+        <details class="how-to-play">
+            <summary>How to Play</summary>
+            <ul>
+                <li>Pick one of three places: <strong>Maple Court</strong>, <strong>Gull Harbor</strong> or <strong>Pine Hollow</strong>. Each has its own story of quests, ending in a party.</li>
+                <li>Keep an eye on <strong>Food, Energy, Clean, Fun and Social</strong>. Tap a bar to send your character to the right spot. A good mood means faster skills and better pay.</li>
+                <li>Tap furniture, neighbours and spots outside to choose an action. Actions line up in your <strong>to-do list</strong>; tap one to cancel it.</li>
+                <li>The quest card shows your goal. <strong>Show me</strong> points at the next thing to do.</li>
+                <li>Pick a <strong>trait</strong> when you move in: it changes how you cook, make friends, rest or earn.</li>
+                <li>Finish a story quickly for <strong>three stars</strong>. Your game is saved on this device as you play.</li>
+            </ul>
+        </details>
+    </div>
+    <script src="../../js/hub-scores.js?v=2"></script>
+    <script src="js/porch-cursor.js?v=1"></script>
+    <script src="js/porch-ambient.js?v=1"></script>
+    <script src="js/porch-sound.js?v=1"></script>
+    <script src="js/game.js?v=1"></script>
+    <script src="js/porch-settings.js?v=1"></script>
+</body>
+</html>

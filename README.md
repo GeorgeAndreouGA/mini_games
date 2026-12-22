@@ -1,6 +1,6 @@
 # Mini Games Hub
 
-A self-hosted collection of **21 browser games** with a hub landing page, containerised with Docker and served through a hardened Nginx reverse proxy. Every game runs in its own container. Everything a player does (scores, favorites, missions, coins, settings) stays on their own device in `localStorage`: no accounts, no tracking, no database.
+A self-hosted collection of **22 browser games** with a hub landing page, containerised with Docker and served through a hardened Nginx reverse proxy. Every game runs in its own container. Everything a player does (scores, favorites, missions, coins, settings) stays on their own device in `localStorage`: no accounts, no tracking, no database.
 
 Release notes: [GitHub Releases](https://github.com/GeorgeAndreouGA/mini_games/releases) (first release: [v1.0.0](https://github.com/GeorgeAndreouGA/mini_games/releases/tag/v1.0.0)).
 
@@ -112,6 +112,18 @@ All games work with mouse or keyboard and on touch screens, and all of them have
   </tr>
 </table>
 
+### Life sim
+
+| Game | What you do |
+|---|---|
+| **Porchlight Stories** | A quick-paced life sim with a story mode. Create a character, pick one of three places (a suburb, a harbor beach or a mountain village), look after food, energy, hygiene, fun and social needs, make friends, learn skills and finish a nine-quest story that ends in a party. Saves on your device, so you can stop and continue |
+
+<table>
+  <tr>
+    <td align="center"><a href="games/porchlight/"><img src="docs/screenshots/porchlight.jpg" width="270" alt="Porchlight Stories: an isometric dollhouse view of a small house with its owner, neighbours and a quest card"></a><br><sub><b>Porchlight Stories</b></sub></td>
+  </tr>
+</table>
+
 ### Arcade upgrades: Snake, Breakout and Tetris
 
 Snake, Breakout and Tetris share one reusable **Locker** (`js/arcade-meta.js` + `css/locker.css`, copied into each game because each game builds in its own image). It gives each game:
@@ -181,7 +193,7 @@ window.HubScores && HubScores.report('sudoku', seconds, { lower: true, fmt: 'tim
 | Fonts | [Google Fonts](https://fonts.google.com/) (Bangers, Inter) on the hub and on every game except Jet Courier, which serves Press Start 2P itself. Fonts are the only external request at runtime and the pages fall back to system fonts without them |
 | Sound and art | Generated in code (Web Audio and canvas). The only image files are the Shamble Town sprite atlases |
 
-20 of the 21 games use Phaser and go through a Node 20 build stage: `npm ci` → `esbuild` bundle → static `dist/` artefact copied into a clean Nginx image. Tic-Tac-Toe ships as plain static files with no build step, and so does the hub.
+20 of the 22 games use Phaser, and 21 of them go through a Node 20 build stage: `npm ci` → `esbuild` bundle → static `dist/` artefact copied into a clean Nginx image. Porchlight Stories draws with plain Canvas 2D instead of Phaser. Tic-Tac-Toe ships as plain static files with no build step, and so does the hub.
 
 ---
 
@@ -233,7 +245,7 @@ The stack is built with a defence-in-depth approach:
 
 ```
 mini_games/
-├── docker-compose.yml          # Orchestrates the proxy, the hub and all 21 games (2048's service is `game-2048`)
+├── docker-compose.yml          # Orchestrates the proxy, the hub and all 22 games (2048's service is `game-2048`)
 ├── host-nginx.conf             # Host-level Nginx config (TLS, HSTS, proxy to Docker)
 ├── LICENSE                     # MIT
 ├── docs/
@@ -294,6 +306,7 @@ Most games also have a `<game>-sound.js` (Web Audio sound effects). Where a game
 | Tidepool Tumble | `js/engine.js` (match-3 rules), `js/levels.js`; `scripts/check-engine.mjs` runs at build, `scripts/bot.mjs` is a level-tuning bot |
 | Pest Patrol | `js/pest-logic.js` (waves, towers, bugs), `js/pest-art.js`; `scripts/simulate.mjs` is a balance bot |
 | Duel Party | `js/scene.js`, `js/stage.js`, `js/common.js`, one file per duel in `js/minis/`, `js/landscape-guard.js` |
+| Porchlight Stories | `js/porch-data.js` (maps, actions, stories), `js/porch-sim.js` (rules), `js/porch-art.js` (isometric drawing); `scripts/check-story.mjs` plays every story at build |
 
 ---
 
@@ -313,7 +326,7 @@ No Node.js is required on the host: the build runs inside Docker.
 git clone https://github.com/GeorgeAndreouGA/mini_games.git
 cd mini_games
 
-# 2. Build and start all services (the first build installs npm packages for 20 games, so give it a few minutes)
+# 2. Build and start all services (the first build installs npm packages for 21 games, so give it a few minutes)
 docker compose up -d --build
 
 # 3. Open the hub
@@ -433,7 +446,7 @@ The build script (`scripts/build.mjs`) uses esbuild to:
 - Bundle `js/game.js` (and Phaser) into a single IIFE, minified, targeting ES2019
 - Copy static assets (`index.html`, `css/`, non-bundled JS) into `dist/`
 
-Three games also check their content before bundling, so a rules bug fails the image build instead of shipping: Daily Weave and Pixel Logic (`npm run check` verifies every puzzle has exactly one answer reachable by logic) and Tidepool Tumble (`npm run check` runs the match-3 rules checks). Balance helpers that are not part of the build: `node scripts/simulate.mjs` in Pest Patrol (plays whole games with bots) and `node scripts/bot.mjs` in Tidepool Tumble (plays Voyage levels).
+Four games also check their content before bundling, so a rules bug fails the image build instead of shipping: Daily Weave and Pixel Logic (`npm run check` verifies every puzzle has exactly one answer reachable by logic), Tidepool Tumble (`npm run check` runs the match-3 rules checks) and Porchlight Stories (a bot finishes all three stories). Balance helpers that are not part of the build: `node scripts/simulate.mjs` in Pest Patrol (plays whole games with bots) and `node scripts/bot.mjs` in Tidepool Tumble (plays Voyage levels).
 
 The same build also runs for a game on its own, but the hub and the games are meant to be served from one origin. To try a game as it runs in production, build it, copy `dist/` to `<site>/games/<slug>/`, copy `hub/js/hub-scores.js` to `<site>/js/`, and serve `<site>` with any static file server. For games without a build step (Tic-Tac-Toe, hub), serve the directory directly:
 

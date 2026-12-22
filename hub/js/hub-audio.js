@@ -252,6 +252,14 @@
       noiseBand(2400, 2, 0.05, 0.08, 0.30);
     },
 
+    /* ── PORCHLIGHT STORIES — doorbell and a warm chord ────────────────── */
+    porch: function () {
+      beepAt(784, 0.18, 'sine', 0.2);
+      beepAt(622, 0.28, 'sine', 0.2, 0.14);
+      beepAt(311, 0.3, 'triangle', 0.1, 0.14);
+      beepAt(392, 0.3, 'triangle', 0.1, 0.14);
+    },
+
     /* ── DUEL PARTY — two quick bumps and a bell ──────────────────────── */
     duel: function () {
       beepAt(160, 0.08, 'sine', 0.26);

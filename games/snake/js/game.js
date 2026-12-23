@@ -1273,7 +1273,8 @@ import { samplePath, strokeBody, strokeSoft, drawBulge, drawHead } from "./snake
       const skin = SKINS[meta.skin("skin")] || SKINS.meadow;
       const c0 = deathFlash ? "rgba(255,255,255,0.95)" : skin.c0;
       const c1 = deathFlash ? "rgba(200,200,200,0.90)" : skin.c1;
-      const bodyGrad = ctx.createLinearGradient(hd.x, hd.y, tl.x, tl.y);
+      // the gradient runs a little past the tail, so the thin tip still shows on the board
+      const bodyGrad = ctx.createLinearGradient(hd.x, hd.y, hd.x + (tl.x - hd.x) * 1.35, hd.y + (tl.y - hd.y) * 1.35);
       if (skin.rainbow && !deathFlash) {
         for (let i = 0; i < 6; i++) {
           bodyGrad.addColorStop(i / 5, `hsl(${Math.round((now * 0.06 + i * 60) % 360)},85%,55%)`);

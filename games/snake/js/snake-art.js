@@ -60,7 +60,7 @@ function tailIndex(path, cell) {
 export function strokeBody(ctx, path, cell, width, shadow) {
   const k = tailIndex(path, cell);
   const d0 = path[k].d, d1 = path[path.length - 1].d;
-  const thin = (d) => width * (1 - 0.52 * Math.max(0, Math.min(1, (d - d0) / (d1 - d0 || 1))));
+  const thin = (d) => width * (1 - 0.45 * Math.max(0, Math.min(1, (d - d0) / (d1 - d0 || 1))));
   const dashed = ctx.getLineDash().length > 0;
 
   ctx.save();

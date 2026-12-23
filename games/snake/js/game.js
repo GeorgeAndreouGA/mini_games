@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { meta, hooks, SKINS, TRAILS } from "./snake-meta.js";
+import { samplePath, strokeBody, strokeSoft, drawBulge, drawHead } from "./snake-art.js";
 
 (() => {
   "use strict";
@@ -809,6 +810,9 @@ import { meta, hooks, SKINS, TRAILS } from "./snake-meta.js";
   }
 
   /* ── Init / Reset ────────────────────────────────────────── */
+  let swallows = [];      // when each apple still travelling down the body was eaten
+  let ateAt = -10000;
+
   function initGame() {
     const mid  = Math.floor(COLS / 2);
     const midY = Math.floor(ROWS / 2);
@@ -855,6 +859,9 @@ import { meta, hooks, SKINS, TRAILS } from "./snake-meta.js";
     shakeAmount = 0;
     deathFlash  = false;
     deathPos    = null;
+
+    swallows = [];
+    ateAt = -10000;
 
     // Hide NEW BEST label
     if (newBestLabel) newBestLabel.classList.add("hidden");
@@ -945,6 +952,8 @@ import { meta, hooks, SKINS, TRAILS } from "./snake-meta.js";
       }
       lastFoodTime = nowMs;
       foodEaten++;
+      ateAt = nowMs;
+      if (!prefersReducedMotion) swallows.push(nowMs);
       updateComboHUD();
 
       const mult   = comboCount + 1;
@@ -1247,15 +1256,19 @@ import { meta, hooks, SKINS, TRAILS } from "./snake-meta.js";
     // ── Snake ──────────────────────────────────────────────────
     if (snake.length > 0) {
       const isGhostVis = ghostActive && performance.now() < ghostEnd;
+      const done = gameState === "dying" || gameState === "over";
+      const still = prefersReducedMotion;
 
+      // Wrapping round the board jumps there instead of sliding across it
+      const glide = (from, to) => (Math.abs(to - from) > 1 ? to : lerp(from, to, t));
       const pts = snake.map(seg => ({
-        x: lerp(seg.px, seg.x, t) * cellSize + cellSize / 2,
-        y: lerp(seg.py, seg.y, t) * cellSize + cellSize / 2,
+        x: glide(seg.px, seg.x) * cellSize + cellSize / 2,
+        y: glide(seg.py, seg.y) * cellSize + cellSize / 2,
       }));
       const hd    = pts[0];
       const tl    = pts[pts.length - 1];
       const dx    = direction.x, dy = direction.y;
-      const perpX = -dy, perpY = dx;
+      const path  = samplePath(pts, cellSize, done ? dyingStartTime : now, still ? 0 : cellSize * 0.12);
 
       const skin = SKINS[meta.skin("skin")] || SKINS.meadow;
       const c0 = deathFlash ? "rgba(255,255,255,0.95)" : skin.c0;
@@ -1276,26 +1289,19 @@ import { meta, hooks, SKINS, TRAILS } from "./snake-meta.js";
         ctx.globalAlpha *= 0.28;
         ctx.strokeStyle = skin.glow;
         ctx.lineCap = "round"; ctx.lineJoin = "round";
-        ctx.lineWidth = cellSize * 1.25;
-        ctx.beginPath(); ctx.moveTo(hd.x, hd.y);
-        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
-        ctx.stroke();
+        strokeSoft(ctx, path, cellSize, cellSize * 1.25);
         ctx.restore();
       }
 
       ctx.save();
       if (isGhostVis) ctx.globalAlpha = 0.48;
-      if (!MOBILE_PERF_MODE) {
+      ctx.lineCap = "round"; ctx.lineJoin = "round";
+      ctx.strokeStyle = bodyGrad;
+      strokeBody(ctx, path, cellSize, cellSize * 0.85, MOBILE_PERF_MODE ? null : () => {
         ctx.shadowColor   = "rgba(0,0,0,0.55)";
         ctx.shadowBlur    = cellSize * 0.45;
         ctx.shadowOffsetY = cellSize * 0.08;
-      }
-      ctx.lineCap = "round"; ctx.lineJoin = "round";
-      ctx.lineWidth   = cellSize * 0.85;
-      ctx.strokeStyle = bodyGrad;
-      ctx.beginPath(); ctx.moveTo(hd.x, hd.y);
-      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
-      ctx.stroke();
+      });
       ctx.restore();
 
       const sheenGrad = ctx.createLinearGradient(hd.x, hd.y, tl.x, tl.y);
@@ -1305,12 +1311,20 @@ import { meta, hooks, SKINS, TRAILS } from "./snake-meta.js";
       ctx.save();
       if (isGhostVis) ctx.globalAlpha = 0.48;
       ctx.lineCap = "round"; ctx.lineJoin = "round";
-      ctx.lineWidth   = cellSize * 0.42;
       ctx.strokeStyle = sheenGrad;
-      ctx.beginPath(); ctx.moveTo(hd.x, hd.y);
-      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
-      ctx.stroke();
+      strokeSoft(ctx, path, cellSize, cellSize * 0.42, true);
       ctx.restore();
+
+      // Swallowed apples travel down the body
+      if (swallows.length) {
+        const clock = performance.now();
+        const reach = path[path.length - 1].d;
+        swallows = swallows.filter(born => (clock - born) * 0.008 * cellSize < reach);
+        ctx.save();
+        if (isGhostVis) ctx.globalAlpha = 0.48;
+        for (const born of swallows) drawBulge(ctx, path, (clock - born) * 0.008 * cellSize, cellSize, bodyGrad);
+        ctx.restore();
+      }
 
       // Striped skins: light bands along the body
       if (skin.stripe && !deathFlash) {
@@ -1318,16 +1332,13 @@ import { meta, hooks, SKINS, TRAILS } from "./snake-meta.js";
         if (isGhostVis) ctx.globalAlpha = 0.48;
         ctx.setLineDash([cellSize * 0.32, cellSize * 0.32]);
         ctx.lineCap = "butt"; ctx.lineJoin = "round";
-        ctx.lineWidth = cellSize * 0.85;
         ctx.strokeStyle = skin.stripe;
-        ctx.beginPath(); ctx.moveTo(hd.x, hd.y);
-        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
-        ctx.stroke();
+        strokeBody(ctx, path, cellSize, cellSize * 0.85);
         ctx.restore();
       }
 
       // Bomb shield: a bubble around the head until it pops
-      if (shieldReady && gameState !== "dying" && gameState !== "over") {
+      if (shieldReady && !done) {
         ctx.save();
         ctx.strokeStyle = "rgba(255,255,255,0.9)";
         ctx.fillStyle = "rgba(255,255,255,0.12)";
@@ -1335,7 +1346,7 @@ import { meta, hooks, SKINS, TRAILS } from "./snake-meta.js";
         ctx.setLineDash([cellSize * 0.22, cellSize * 0.16]);
         ctx.lineDashOffset = -(now * 0.02);
         ctx.beginPath();
-        ctx.arc(hd.x, hd.y, cellSize * 0.78, 0, Math.PI * 2);
+        ctx.arc(hd.x, hd.y, cellSize * 0.82, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
         ctx.restore();
@@ -1346,73 +1357,66 @@ import { meta, hooks, SKINS, TRAILS } from "./snake-meta.js";
         ctx.save();
         ctx.globalAlpha = 0.35 + Math.sin(performance.now() * 0.005) * 0.15;
         ctx.strokeStyle = "#80deea";
-        ctx.lineWidth   = cellSize * 0.92;
         ctx.lineCap     = "round";
         ctx.lineJoin    = "round";
         if (!MOBILE_PERF_MODE) {
           ctx.shadowColor = "#80deea";
           ctx.shadowBlur  = cellSize * 0.6;
         }
-        ctx.beginPath(); ctx.moveTo(hd.x, hd.y);
-        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
-        ctx.stroke();
+        strokeSoft(ctx, path, cellSize, cellSize * 0.92);
         ctx.restore();
       }
 
-      if (gameState !== "dying") {
-        const tonguePhase = Math.sin(now * 0.004);
-        if (tonguePhase > 0) {
-          const tLen  = cellSize * 0.38 * tonguePhase;
-          const fLen  = cellSize * 0.13;
-          const tBase = { x: hd.x + dx * cellSize * 0.40, y: hd.y + dy * cellSize * 0.40 };
-          const tTip  = { x: tBase.x + dx * tLen, y: tBase.y + dy * tLen };
-          ctx.save();
-          ctx.strokeStyle = "#e53935";
-          ctx.lineWidth   = Math.max(1, cellSize * 0.065);
-          ctx.lineCap     = "round";
-          ctx.beginPath();
-          ctx.moveTo(tBase.x, tBase.y); ctx.lineTo(tTip.x, tTip.y);
-          ctx.moveTo(tTip.x, tTip.y);
-          ctx.lineTo(tTip.x + dx * fLen * 0.5 + perpX * fLen,
-                     tTip.y + dy * fLen * 0.5 + perpY * fLen);
-          ctx.moveTo(tTip.x, tTip.y);
-          ctx.lineTo(tTip.x + dx * fLen * 0.5 - perpX * fLen,
-                     tTip.y + dy * fLen * 0.5 - perpY * fLen);
-          ctx.stroke();
-          ctx.restore();
-        }
-      }
-
-      if (!deathFlash) {
-        const eyeFwd    = cellSize * 0.14;
-        const eyeSpread = cellSize * 0.19;
-        const eyeR      = cellSize * 0.095;
-        const pupilR    = cellSize * 0.052;
-        const pOff      = pupilR * 0.35;
-        const e1 = { x: hd.x + dx * eyeFwd + perpX * eyeSpread,
-                     y: hd.y + dy * eyeFwd + perpY * eyeSpread };
-        const e2 = { x: hd.x + dx * eyeFwd - perpX * eyeSpread,
-                     y: hd.y + dy * eyeFwd - perpY * eyeSpread };
-        ctx.save();
-        if (isGhostVis) ctx.globalAlpha = 0.7;
-        ctx.fillStyle = "#f0f0f0";
-        ctx.beginPath(); ctx.arc(e1.x, e1.y, eyeR, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(e2.x, e2.y, eyeR, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#111";
-        ctx.beginPath();
-        ctx.arc(e1.x + dx * pOff, e1.y + dy * pOff, pupilR, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(e2.x + dx * pOff, e2.y + dy * pOff, pupilR, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
+      drawSnakeHead(hd, dx, dy, now, bodyGrad, isGhostVis, done);
     }
 
     // ── 3e: Countdown overlay ──────────────────────────────────
     if (gameState === "countdown") {
       drawCountdownOverlay(now);
     }
+  }
+
+  // What the head is doing: eyes on the food (or a bomb that is too close),
+  // mouth opening for the next bite, tongue out, and dizzy eyes after a crash.
+  function drawSnakeHead(hd, dx, dy, now, fill, isGhostVis, done) {
+    const head = snake[0];
+    const still = prefersReducedMotion;
+    const ahead = (o) => (o.x - head.x) * dx + (o.y - head.y) * dy;
+    const away = (o) => Math.abs(o.x - head.x) + Math.abs(o.y - head.y);
+    const danger = bombs.find(b => away(b) <= 2 && ahead(b) > 0);
+    const target = danger || food;
+
+    // the pupils turn towards the target, in the head's own frame (+x forward)
+    const look = { x: 1, y: 0 };
+    if (target) {
+      const tx = target.x * cellSize + cellSize / 2 - hd.x;
+      const ty = target.y * cellSize + cellSize / 2 - hd.y;
+      const len = Math.hypot(tx, ty) || 1;
+      look.x = (tx * dx + ty * dy) / len;
+      look.y = (ty * dx - tx * dy) / len;
+    }
+
+    let open = 0;
+    const sinceBite = performance.now() - ateAt;
+    if (!done) {
+      if (sinceBite < 330) open = still ? 0 : Math.abs(Math.sin((sinceBite / 110) * Math.PI)) * 0.7;
+      else if (food && away(food) <= 2 && ahead(food) > 0) open = 1;
+    }
+
+    // two quick flicks, then a rest
+    const flick = now % 1700;
+    const tongue = !done && !still && !danger && flick < 420 ? Math.abs(Math.sin((flick / 210) * Math.PI)) : 0;
+
+    const shudder = gameState === "dying" && !still ? Math.sin(now * 0.09) * cellSize * 0.08 : 0;
+    ctx.save();
+    if (isGhostVis) ctx.globalAlpha = 0.6;
+    drawHead(ctx, hd.x - dy * shudder, hd.y + dx * shudder, Math.atan2(dy, dx), cellSize, fill, {
+      open, tongue, look,
+      mood: done ? "dizzy" : danger ? "scared" : "calm",
+      blink: !still && !done && !danger && now % 3400 > 3260,
+      flash: deathFlash,
+    });
+    ctx.restore();
   }
 
   /* ── Countdown overlay renderer (3e) — Comic-book style ─── */

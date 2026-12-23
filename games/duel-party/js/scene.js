@@ -372,7 +372,7 @@ export class DuelScene extends Phaser.Scene {
 
     shake(intensity, ms) {
         if (motionOff()) return;
-        this.cameras.main.shake(ms || 120, intensity);
+        this.cameras.main.shake(ms || 120, intensity * view.shakeScale);
     }
 
     /* ---------- frame ---------- */

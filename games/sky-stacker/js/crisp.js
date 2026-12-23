@@ -30,6 +30,14 @@ export function crisp(Phaser, config) {
         return updateText.call(this);
     };
 
+    // Phaser applies a camera shake through the zoom twice, which would make the same
+    // shake k times k stronger on screen. Scale it back to what the game asked for.
+    const shake = Phaser.Cameras.Scene2D.Effects.Shake.prototype;
+    const startShake = shake.start;
+    shake.start = function (duration, intensity, ...rest) {
+        return startShake.call(this, duration, typeof intensity === 'number' ? intensity / (k * k) : intensity, ...rest);
+    };
+
     return {
         k,
         config: {

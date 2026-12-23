@@ -5,7 +5,7 @@ export const WHITE = 0xffffff;
 export const FONT = "Bangers, 'Arial Black', Impact, 'Inter', sans-serif";
 
 // Logical board size. W is wider on phones so the board fills the whole screen (set in game.js).
-export const view = { W: 960, H: 540, RES: 1, phone: false, touch: false, finePointer: true };
+export const view = { W: 960, H: 540, RES: 1, shakeScale: 1, phone: false, touch: false, finePointer: true };
 
 export const PLAYERS = [
     null,

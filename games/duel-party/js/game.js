@@ -46,6 +46,7 @@ import { DuelScene, MINIS, loadSeries, saveSeries } from './scene.js';
         W = clamp(Math.round((H * ar) / 4) * 4, 960, 1300);
     }
     let RES = clamp(Math.round(window.devicePixelRatio || 1), 1, 2);
+    const baseRES = RES;
     // The desktop layout (css/desktop-fit.css in the hub) shows the board much bigger
     // than its own size, so render more pixels there.
     if (window.matchMedia('(min-width: 1000px) and (min-height: 560px) and (min-aspect-ratio: 5/4) and (hover: hover) and (pointer: fine)').matches) {
@@ -55,6 +56,8 @@ import { DuelScene, MINIS, loadSeries, saveSeries } from './scene.js';
     view.W = W;
     view.H = H;
     view.RES = RES;
+    // Camera shake grows with the square of the zoom; keep the extra desktop zoom out of it.
+    view.shakeScale = (baseRES / RES) ** 2;
     view.phone = PHONE;
     view.touch = TOUCH;
     view.finePointer = FINE;

@@ -45,7 +45,7 @@ function builder(R, P, s, ox, oy, J) {
 const WHITE = { ramp: [0xffd8c8c8, 0xffe8dede, 0xfff4f0f0, 0xffffffff, 0xfff4f0f0, 0xff1a1018], glow: true };
 
 // Draws one pose onto a fresh canvas. ox/oy is where the floor under the hips goes.
-export function renderPose(char, pose, { scale = 1, w = FRAME_W, h = FRAME_H, ox = ORIGIN_X, oy = ORIGIN_Y, t = 0, variant = 0, outline = true } = {}) {
+export function renderPose(char, pose, { scale = 1, w = FRAME_W, h = FRAME_H, ox = ORIGIN_X, oy = ORIGIN_Y, t = 0, variant = 0, outline = true, crop = true } = {}) {
   const holder = raster(w, h);
   const R = holder.r;
   const s = scale * BODY[char].scale;
@@ -55,9 +55,12 @@ export function renderPose(char, pose, { scale = 1, w = FRAME_W, h = FRAME_H, ox
   const m = materialsFor(char, variant);
   look.draw(builder(R, P, s, ox, oy, J), J, m, t, pose);
 
+  // Keep only the part of the frame the figure covers, to save memory.
+  const x0 = crop ? Math.max(0, Math.min(w - 1, R.x0 - 1)) : 0, y0 = crop ? Math.max(0, Math.min(h - 1, R.y0 - 1)) : 0;
+  const x1 = crop ? Math.max(x0, Math.min(w - 1, R.x1 + 1)) : w - 1, y1 = crop ? Math.max(y0, Math.min(h - 1, R.y1 + 1)) : h - 1;
   const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
+  canvas.width = x1 - x0 + 1;
+  canvas.height = y1 - y0 + 1;
   const g = canvas.getContext('2d');
   const img = holder.img || (holder.img = g.createImageData(w, h));
   const out = new Uint32Array(img.data.buffer);
@@ -65,18 +68,22 @@ export function renderPose(char, pose, { scale = 1, w = FRAME_W, h = FRAME_H, ox
   R.finish(out, Math.max(4.5, 5 * s), outline);
   if (variant === 1) tint(out, 0.72, 0.62, 0.9, 18, 0, 30);        // the second fighter of a mirror match
   if (variant === 2) tint(out, 0.55, 0.45, 0.5, 26, 6, 10);        // ash-touched
-  g.putImageData(img, 0, 0);
+  g.putImageData(img, -x0, -y0);
 
   const at = (p) => [p[0] * s, -p[1] * s];
   const anchors = {
     neck: at([J.collar[0] - 5, J.collar[1] - 1]),
     waist: at([J.pelvis[0] - 6, J.pelvis[1] + 2]),
+    hips: at(J.pelvis),
     head: at(J.head),
     chest: at(J.chest),
     handN: at(J.armN.hand),
-    handF: at(J.armF.hand)
+    handF: at(J.armF.hand),
+    footN: at(J.legN.toe),
+    footF: at(J.legF.toe)
   };
-  return { canvas, anchors, ox, oy };
+  if (look.tip) anchors.tip = at(look.tip(J, pose));
+  return { canvas, anchors, ox: ox - x0, oy: oy - y0 };
 }
 
 function tint(out, r, g, b, ar, ag, ab) {
@@ -106,10 +113,6 @@ export function spriteFor(f, variant = 0) {
   return remember(`${f.char}|${variant}|${name}`, () => renderPose(f.char, pose(), { t: phase, variant }));
 }
 
-export function stanceSprite(char, phase = 0, variant = 0) {
-  return remember(`${char}|${variant}|stance${phase}`, () => renderPose(char, stanceOf(char), { t: phase, variant }));
-}
-
 // Head and shoulders, drawn larger so the face has detail.
 export function portrait(char, size, variant = 0) {
   return remember(`${char}|${variant}|face${size}`, () => {
@@ -118,7 +121,7 @@ export function portrait(char, size, variant = 0) {
     const P = propsFor(char);
     const J = solve(P, pose);
     const s = scale * BODY[char].scale;
-    return renderPose(char, pose, { scale, w: size, h: size, ox: Math.round(size * 0.47 - J.head[0] * s), oy: Math.round(size * 0.46 + J.head[1] * s), variant });
+    return renderPose(char, pose, { scale, w: size, h: size, ox: Math.round(size * 0.47 - J.head[0] * s), oy: Math.round(size * 0.46 + J.head[1] * s), variant, crop: false });
   }).canvas;
 }
 

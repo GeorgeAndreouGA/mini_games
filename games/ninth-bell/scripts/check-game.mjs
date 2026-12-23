@@ -5,7 +5,10 @@ import { newMatch, step, cloneState, hashState } from '../js/sim/match.js';
 import { createAI } from '../js/sim/ai.js';
 import { createRollback } from '../js/net/rollback.js';
 import { B, SUB } from '../js/sim/consts.js';
-import { FIGHTER_IDS, SPECIALS, NORMALS } from '../js/sim/moves.js';
+import { FIGHTER_IDS, SPECIALS, NORMALS, BODY, moveOf } from '../js/sim/moves.js';
+import { frameFor } from '../js/art/anims.js';
+import { solve } from '../js/art/rig.js';
+import { propsFor } from '../js/art/looks.js';
 
 let seed = 12345;
 const random = () => {
@@ -153,5 +156,46 @@ for (const lag of [1, 5, 11]) {
   assert.ok(lag < 3 || rewinds > 0, 'a slow line makes it rewind');
 }
 
-console.log(`check-game: ${matches} computer matches (${rites} last rites, ${Math.round(frames / matches / 60)}s each on average), every move lands, rollback agrees`);
+// Animation: every state of every fighter can be posed, posing never writes to
+// the fight (online play depends on that), and a frame's name always stands for
+// the same picture, because pictures are kept by name.
+const pictures = new Map();
+function posed(state) {
+  const f = Object.freeze({ side: 0, mv: '', t: 0, x: 38000, y: 0, vy: 0, face: 1, stun: 0, jx: 0, combo: 0, hp: 500, landT: 4, airUsed: false, ...state });
+  const [name, build] = frameFor(f);
+  const pose = build();
+  const joints = solve(propsFor(f.char), pose);
+  const where = `${f.char} ${f.st} ${f.mv} t${f.t}`;
+  assert.ok(Object.values(joints.head).every(Number.isFinite), `posed: ${where}`);
+  for (const limb of [joints.armN, joints.armF]) assert.ok(limb.hand.every(Number.isFinite), `arms: ${where}`);
+  for (const limb of [joints.legN, joints.legF]) assert.ok(limb.toe.every(Number.isFinite), `legs: ${where}`);
+  const key = `${f.char}|${name}`, picture = JSON.stringify(pose);
+  if (pictures.has(key)) assert.equal(picture, pictures.get(key), `one name, one picture: ${key} (${where})`);
+  else pictures.set(key, picture);
+}
+
+for (const char of FIGHTER_IDS) {
+  for (const mv of [...Object.keys(NORMALS), ...Object.keys(SPECIALS[char])]) {
+    const { s, a, r } = moveOf(char, mv);
+    for (let t = 0; t <= s + a + r; t++) posed({ char, st: 'attack', mv, t });
+  }
+  for (let t = 0; t < 130; t++) {
+    for (const st of ['idle', 'crouch', 'jumpstart', 'dashf', 'dashb', 'block', 'cblock', 'airhit', 'thrown', 'down', 'collapsed', 'getup', 'dizzy', 'thrower', 'win', 'rite']) posed({ char, st, t });
+    posed({ char, st: 'walkf', t, x: 30000 + t * BODY[char].walk });
+    posed({ char, st: 'walkb', t, x: 30000 - t * BODY[char].back, face: -1 });
+  }
+  for (let t = 0; t <= 18; t++) posed({ char, st: 'land', t, landT: 18 });
+  for (let vy = -BODY[char].jump; vy <= BODY[char].jump; vy += 20) {
+    for (const jx of [-1, 0, 1]) for (const airUsed of [false, true]) posed({ char, st: 'jump', vy, jx, airUsed });
+  }
+  for (let stun = 1; stun <= 60; stun++) {
+    for (let t = 0; t < stun; t++) {
+      for (const jx of [0, 1]) posed({ char, st: 'blockstun', t, stun: stun - t, jx });
+      for (const combo of [1, 2, 3]) posed({ char, st: 'hitstun', t, stun: stun - t, combo });
+      posed({ char, st: 'hitstun', t, stun: stun - t, jx: 1 });
+    }
+  }
+}
+
+console.log(`check-game: ${matches} computer matches (${rites} last rites, ${Math.round(frames / matches / 60)}s each on average), every move lands, rollback agrees, ${pictures.size} animation frames pose cleanly`);
 if (process.env.VERBOSE) console.log(wins);

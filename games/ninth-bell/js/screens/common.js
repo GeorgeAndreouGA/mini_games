@@ -1,15 +1,12 @@
 // Pieces the menus share.
 import { drawStage, FLOOR_Y } from '../art/stages.js';
 import { figure } from '../art/sprites.js';
-import { stanceOf, breathe, blend } from '../art/anims.js';
-import { LOOKS } from '../art/looks.js';
+import { idlePose, winPose, IDLE_FRAMES } from '../art/anims.js';
 
 // A figure standing and breathing, its feet at (x, y).
 export function standee(g, char, x, y, t, { face = 1, scale = 1, variant = 0, pose = 'stance', alpha = 1 } = {}) {
-  const i = Math.floor(t / 9) % 6;
-  const stance = stanceOf(char);
-  const base = pose === 'win' ? blend(stance, { ...stance, ...LOOKS[char].win }, 1) : stance;
-  const s = figure(char, breathe(base, i / 6), scale, pose + i, variant);
+  const i = Math.floor(t / 5) % IDLE_FRAMES;
+  const s = figure(char, pose === 'win' ? winPose(char, i) : idlePose(char, i), scale, pose + i, variant);
   g.save();
   g.globalAlpha = alpha;
   g.translate(Math.round(x), Math.round(y));

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light">
+    <title>Bramble Bee</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cellipse cx='12' cy='8' rx='5' ry='7' fill='%23eaf7ff' stroke='%23111' stroke-width='1.6'/%3E%3Cellipse cx='16' cy='19' rx='12' ry='10' fill='%23ffcf24' stroke='%23111' stroke-width='2.4'/%3E%3Cpath d='M11 11 V28 M17 9 V29' stroke='%2333261f' stroke-width='3.4'/%3E%3Ccircle cx='23' cy='17' r='3' fill='%23fff' stroke='%23111' stroke-width='1.2'/%3E%3Ccircle cx='24' cy='17.4' r='1.4' fill='%23111'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css?v=1">
+</head>
+<body class="comic-game bee-game">
+    <div role="main" class="container">
+        <a href="../../" class="back-link">&larr; Back to Hub</a>
+        <h1 class="title">Bramble Bee</h1>
+
+        <div class="hud">
+            <div class="hud-item">
+                <span class="hud-label">Flowers</span>
+                <span id="score" class="hud-value">0</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">Pollen</span>
+                <span class="hud-value">
+                    <span id="jar" class="jar" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                    <span id="jarText" class="sr-only">0 of 5 pollen</span>
+                </span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">Best</span>
+                <span id="best" class="hud-value">0</span>
+            </div>
+        </div>
+
+        <div class="canvas-wrapper" id="board">
+            <canvas id="view" tabindex="0" role="application" aria-label="Bramble Bee. Press Space to flap and fly between the flowers."></canvas>
+            <button type="button" id="pauseBtn" class="pause-btn" aria-label="Pause" hidden>&#10074;&#10074;</button>
+            <div id="overlay" class="overlay">
+                <div class="overlay-content">
+                    <p id="overlayMessage" class="overlay-message">Tap to fly</p>
+                    <p id="overlaySubtext" class="overlay-subtext">Slip between the flowers.</p>
+                    <p id="overlayRank" class="overlay-rank" hidden></p>
+                    <button id="overlayBtn" class="overlay-btn" type="button" hidden>Fly Again</button>
+                </div>
+            </div>
+        </div>
+        <p id="sr" class="sr-only" role="status" aria-live="polite"></p>
+
+        <p class="controls-hint">
+            <span class="desktop-hint">SPACE, &uarr;, W or click to flap &middot; P or ESC to pause</span>
+            <span class="mobile-hint">Tap the meadow to flap &middot; &#10074;&#10074; to pause</span>
+        </p>
+
+        <details class="how-to-play">
+            <summary>How to Play</summary>
+            <ul>
+                <li><strong>Tap</strong>, <strong>click</strong> or press <strong>SPACE</strong> (or <strong>&uarr;</strong>, <strong>W</strong>, <strong>ENTER</strong>) to beat your wings. Stop, and you sink.</li>
+                <li>Fly through the gap between each pair of <strong>flowers</strong>. Every pair you pass counts one.</li>
+                <li>Touching a flower, a thorny stem or the grass ends the flight.</li>
+                <li>Grab <strong>pollen</strong>. Five fill your jar and wrap you in a <strong>honey bubble</strong> that saves you from one bump.</li>
+                <li>The meadow gets a little faster as you go, and from the 13th pair some flowers start to <strong>sway</strong>.</li>
+                <li>Every ten flowers the day moves on: <strong>morning, noon, sunset, night</strong>.</li>
+                <li>Press <strong>P</strong> or <strong>ESC</strong> (or &#10074;&#10074;) to pause. Your best is saved on this device.</li>
+            </ul>
+        </details>
+    </div>
+    <script src="../../js/hub-scores.js?v=2"></script>
+    <script src="js/bee-cursor.js?v=1"></script>
+    <script src="js/bee-ambient.js?v=1"></script>
+    <script src="js/bee-sound.js?v=1"></script>
+    <script src="js/game.js?v=1"></script>
+    <script src="js/bee-settings.js?v=1"></script>
+</body>
+</html>

@@ -260,6 +260,14 @@
       beepAt(392, 0.3, 'triangle', 0.1, 0.14);
     },
 
+    /* ── BRAMBLE BEE — two wingbeats and a sparkle ─────────────────────── */
+    honey: function () {
+      beepAt(196, 0.09, 'sawtooth', 0.09);
+      beepAt(247, 0.09, 'sawtooth', 0.09, 0.09);
+      beepAt(988, 0.12, 'triangle', 0.18, 0.2);
+      beepAt(1319, 0.18, 'sine', 0.16, 0.28);
+    },
+
     /* ── DUEL PARTY — two quick bumps and a bell ──────────────────────── */
     duel: function () {
       beepAt(160, 0.08, 'sine', 0.26);

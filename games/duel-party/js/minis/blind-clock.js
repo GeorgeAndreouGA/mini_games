@@ -1,5 +1,6 @@
 import { Mini } from './base.js';
 import { view, PLAYERS, INK, WHITE, clamp, lerp, rand, drawMascot, skyBands, playSound, motionOff } from '../common.js';
+import { Spring, hands } from '../anim.js';
 
 const SHOW_FOR = 1.0;    // the clock goes dark after this many seconds
 const TARGETS = [3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7];
@@ -17,6 +18,8 @@ export class BlindClock extends Mini {
         this.winner = 0;
         this.running = false;
         this.hidden = false;
+        this.jelly = [null, new Spring(), new Spring()];
+        this.cheerT = 0;
         this.cx = view.W / 2;
         this.cy = 306;
         this.drawBg();
@@ -83,6 +86,7 @@ export class BlindClock extends Mini {
         if (this.ended || this.phase !== 'run' || this.lock[p] !== null || !this.running) return;
         this.lock[p] = this.nowTime();
         this.status[p].setText('LOCKED!');
+        this.jelly[p].kick(-3.2);
         playSound('lock', p);
         this.s.fx.ring(this.cx + (p === 1 ? -this.sideX() : this.sideX()), 306, PLAYERS[p].main, 10, 90, 0.4);
         if (this.lock[1] !== null && this.lock[2] !== null) this.startReveal();
@@ -98,6 +102,9 @@ export class BlindClock extends Mini {
 
     update(dt) {
         this.t += dt;
+        this.jelly[1].update(dt);
+        this.jelly[2].update(dt);
+        if (this.decided) this.cheerT += dt;
         if (this.running && this.phase === 'run' && this.s.state === 'play') {
             this.time += dt;
             const vis = this.time < SHOW_FOR;
@@ -188,13 +195,50 @@ export class BlindClock extends Mini {
             const dir = p === 1 ? 1 : -1;
             const x = cx + (p === 1 ? -this.sideX() : this.sideX());
             const locked = this.lock[p] !== null;
+            const clock = still ? 0 : this.t;
+            const jelly = still ? 0 : this.jelly[p].x;
             let face = locked ? 'smirk' : 'determined';
-            if (this.decided || (this.phase === 'reveal' && this.winner)) {
-                face = this.winner === p ? 'cheer' : (this.winner ? 'sad' : 'shock');
+            let sx = 1 - jelly * 0.7, sy = 1 + jelly + (still ? 0 : Math.sin(this.t * 2.6 + p) * 0.025);
+            let y = 290;
+            let lookX = dir * 0.4, lookY = 0.2;
+            let arms = hands.rest(clock);
+            let sweat = false, tears = false;
+            if (this.decided) {
+                if (this.winner === p) {
+                    const air = still ? 0 : Math.abs(Math.sin(this.cheerT * 8));
+                    y -= air * 30;
+                    face = 'joy';
+                    arms = hands.cheer(clock);
+                } else if (this.winner) {
+                    face = 'sad';
+                    sy -= 0.08;
+                    sx += 0.06;
+                    y += 5;
+                    arms = hands.cry(clock);
+                    tears = !still;
+                } else {
+                    face = 'shock';
+                    arms = hands.shrug();
+                }
+            } else if (this.phase === 'reveal') {
+                // drum roll: both hold their breath
+                face = 'shock';
+                arms = hands.wish(clock);
+                sweat = !still;
+                lookX = 0;
+            } else if (locked) {
+                arms = hands.wish(clock);
+                if (!still) y += Math.sin(this.t * 5.3 + p) * 1.5;
+            } else if (this.running && !still) {
+                // fidget on an uneven rhythm, so it can't be used to count the seconds
+                const n = Math.sin(this.t * 1.7 + p * 2) + Math.sin(this.t * 2.93 + p);
+                lookX = dir * 0.4 + Math.sin(this.t * 1.31 + p) * 0.6;
+                lookY = 0.2 + Math.sin(this.t * 2.17) * 0.4;
+                if (n > 1.1) arms = [[-1.12, 0.38], [0.3, 0.6]];          // hand on chin
+                else if (n < -1.2) arms = [[-0.3, 0.6], [1.12, 0.38]];
             }
-            const bob = still ? 0 : Math.sin(this.t * 2.6 + p) * 0.025;
-            drawMascot(g, x, 290, 64, PLAYERS[p], {
-                face, lookX: dir * 0.4, lookY: 0.2, sy: 1 + bob, sx: 1 - bob,
+            drawMascot(g, x, y, 64, PLAYERS[p], {
+                face, lookX, lookY, sx, sy, hands: arms, sweat, tears, t: clock, grounded: true,
                 crown: this.decided && this.winner === p
             });
             if (locked) {

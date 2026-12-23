@@ -50,22 +50,47 @@ function tex(scene, key, w, h, draw) {
 function ink(g, w) { g.lineStyle(w || 3, INK, 1); }
 
 // ── Bugs (80 x 80, centre 40,40, facing right) ────────────────────────────
+// Every bug is a loop of FRAMES pictures; `ph` is how far round the loop it is (radians).
+export const FRAMES = 8;
+export const BUG_COLOR = { aphid: 0x8ee05c, ant: 0xc9552b, beetle: 0x3f6fe0, wasp: 0xffd23f, snail: 0xff9a4a, stag: 0x8a2424 };
+
+// Jointed legs seen from above, walking in the alternating tripod that real insects use:
+// three feet push back on the ground while the other three swing forward.
+function walkLegs(g, ph, cy, hips, reach, amp, width) {
+    g.lineStyle(width, INK, 1);
+    hips.forEach(([x, splay], i) => {
+        for (const side of [-1, 1]) {
+            const p = ph + ((i + (side > 0 ? 1 : 0)) % 2) * Math.PI;
+            const swing = -Math.cos(p) * amp;
+            const lift = Math.max(0, Math.sin(p));
+            const fx = x + splay + swing;
+            const fy = cy + side * reach * (1 - lift * 0.2);
+            const kx = x + splay * 0.3 + swing * 0.3 + (splay < 0 ? -3 : 3);
+            const ky = cy + side * reach * (0.68 + lift * 0.06);
+            g.lineBetween(x, cy, kx, ky);
+            g.lineBetween(kx, ky, fx, fy);
+            g.fillStyle(INK, 1);
+            g.fillCircle(fx, fy, width * 0.62);
+        }
+    });
+}
+
 function drawAphid(g, ph) {
+    const s = Math.sin(ph);
+    walkLegs(g, ph, 40, [[28, -6], [37, 0], [46, 6]], 18, 5, 3);
     ink(g);
-    for (let i = 0; i < 3; i++) {
-        const x = 26 + i * 9;
-        const o = (i + ph) % 2 ? 5 : -5;
-        g.lineBetween(x, 40, x + o, 24);
-        g.lineBetween(x, 40, x + o, 56);
-    }
-    g.lineBetween(60, 35, 72, 26);
-    g.lineBetween(60, 45, 72, 54);
+    // long feelers that sway
+    g.lineBetween(60, 35, 68, 27 + s * 3);
+    g.lineBetween(68, 27 + s * 3, 74, 26 + s * 5);
+    g.lineBetween(60, 45, 68, 53 + s * 3);
+    g.lineBetween(68, 53 + s * 3, 74, 54 + s * 5);
+    const w = 44 + Math.sin(ph * 2) * 3, h = 32 - Math.sin(ph * 2) * 2;
     g.fillStyle(0x8ee05c, 1);
-    g.fillEllipse(36, 40, 44, 32);
-    g.strokeEllipse(36, 40, 44, 32);
+    g.fillEllipse(36, 40 + s, w, h);
+    g.strokeEllipse(36, 40 + s, w, h);
     g.fillStyle(0x6cc13f, 1);
-    g.fillCircle(26, 44, 4);
-    g.fillCircle(38, 49, 3);
+    g.fillCircle(26, 44 + s, 4);
+    g.fillCircle(38, 49 + s, 3);
     g.fillStyle(0x8ee05c, 1);
     g.fillCircle(56, 40, 10);
     g.strokeCircle(56, 40, 10);
@@ -78,91 +103,96 @@ function drawAphid(g, ph) {
     g.fillCircle(61.5, 35, 1.8);
     g.fillCircle(61.5, 45, 1.8);
     g.fillStyle(WHITE, 0.5);
-    g.fillEllipse(30, 32, 16, 6);
+    g.fillEllipse(30, 32 + s, 16, 6);
 }
 
 function drawAnt(g, ph) {
+    const s = Math.sin(ph);
+    walkLegs(g, ph, 40, [[34, -9], [38, -1], [42, 9]], 19, 7, 2.6);
     ink(g, 2.6);
-    for (let i = 0; i < 3; i++) {
-        const x = 32 + i * 4;
-        const o = (i + ph) % 2 ? 6 : -6;
-        g.lineBetween(x, 40, x + o, 25);
-        g.lineBetween(x, 40, x + o, 55);
-    }
-    g.lineBetween(55, 36, 66, 28);
-    g.lineBetween(66, 28, 72, 31);
-    g.lineBetween(55, 44, 66, 52);
-    g.lineBetween(66, 52, 72, 49);
+    g.lineBetween(55, 36, 66, 28 + s * 3);
+    g.lineBetween(66, 28 + s * 3, 73, 31 + s * 4);
+    g.lineBetween(55, 44, 66, 52 - s * 3);
+    g.lineBetween(66, 52 - s * 3, 73, 49 - s * 4);
     ink(g, 3);
     g.fillStyle(0xc9552b, 1);
-    g.fillEllipse(19, 40, 24, 20);
-    g.strokeEllipse(19, 40, 24, 20);
+    g.fillEllipse(19, 40 + s * 2.6, 24, 20);
+    g.strokeEllipse(19, 40 + s * 2.6, 24, 20);
     g.fillCircle(35, 40, 7);
     g.strokeCircle(35, 40, 7);
-    g.fillEllipse(50, 40, 18, 16);
-    g.strokeEllipse(50, 40, 18, 16);
+    g.fillEllipse(50, 40 - s, 18, 16);
+    g.strokeEllipse(50, 40 - s, 18, 16);
     g.fillStyle(WHITE, 1);
-    g.fillCircle(53, 35, 3.2);
-    g.fillCircle(53, 45, 3.2);
+    g.fillCircle(53, 35 - s, 3.2);
+    g.fillCircle(53, 45 - s, 3.2);
     g.fillStyle(INK, 1);
-    g.fillCircle(54, 35, 1.5);
-    g.fillCircle(54, 45, 1.5);
+    g.fillCircle(54, 35 - s, 1.5);
+    g.fillCircle(54, 45 - s, 1.5);
     g.fillStyle(WHITE, 0.4);
-    g.fillEllipse(16, 34, 10, 4);
+    g.fillEllipse(16, 34 + s * 2.6, 10, 4);
 }
 
 function drawBeetle(g, ph) {
+    const s = Math.sin(ph);
+    walkLegs(g, ph, 40, [[22, -9], [34, 0], [46, 9]], 27, 6, 3.4);
     ink(g);
-    for (let i = 0; i < 3; i++) {
-        const x = 22 + i * 12;
-        const o = (i + ph) % 2 ? 5 : -5;
-        g.lineBetween(x, 40, x + o, 18);
-        g.lineBetween(x, 40, x + o, 62);
-    }
+    // the shell rocks from side to side over the legs
+    const y = 40 + s * 1.8;
     g.fillStyle(0x3f6fe0, 1);
-    g.fillEllipse(34, 40, 54, 46);
-    g.strokeEllipse(34, 40, 54, 46);
-    g.lineBetween(10, 40, 58, 40);
+    g.fillEllipse(34, y, 54, 46);
+    g.strokeEllipse(34, y, 54, 46);
+    g.lineBetween(10, y, 58, y);
     g.lineStyle(2, INK, 0.7);
-    g.lineBetween(22, 22, 22, 58);
-    g.lineBetween(40, 20, 40, 60);
+    g.lineBetween(22, y - 18, 22, y + 18);
+    g.lineBetween(40, y - 20, 40, y + 20);
     g.fillStyle(0x86a8ff, 0.55);
-    g.fillEllipse(32, 28, 26, 8);
-    g.fillEllipse(32, 52, 26, 6);
+    g.fillEllipse(32, y - 12 - s * 2, 26, 8);
+    g.fillEllipse(32, y + 12 - s * 2, 26, 6);
     ink(g);
     g.fillStyle(0x223d8f, 1);
-    g.fillCircle(62, 40, 9);
-    g.strokeCircle(62, 40, 9);
+    g.fillCircle(62, 40 - s, 9);
+    g.strokeCircle(62, 40 - s, 9);
     g.fillStyle(WHITE, 1);
-    g.fillCircle(65, 35, 3);
-    g.fillCircle(65, 45, 3);
+    g.fillCircle(65, 35 - s, 3);
+    g.fillCircle(65, 45 - s, 3);
     g.fillStyle(INK, 1);
-    g.fillCircle(66, 35, 1.4);
-    g.fillCircle(66, 45, 1.4);
+    g.fillCircle(66, 35 - s, 1.4);
+    g.fillCircle(66, 45 - s, 1.4);
 }
 
 function drawWasp(g, ph) {
+    const s = Math.sin(ph);
     ink(g, 2.6);
+    // legs trail underneath and swing
     for (let i = 0; i < 2; i++) {
-        const x = 36 + i * 6;
-        g.lineBetween(x, 40, x + (ph ? 4 : -4), 24);
-        g.lineBetween(x, 40, x + (ph ? -4 : 4), 56);
+        const x = 36 + i * 7;
+        g.lineBetween(x, 40, x - 6 + s * 2, 25 + i * 2);
+        g.lineBetween(x, 40, x - 6 + s * 2, 55 - i * 2);
     }
-    // wings (flap)
-    const wh = ph ? 10 : 15;
-    g.fillStyle(0xdff6ff, 0.75);
-    g.fillEllipse(36, 40 - 16, 26, wh);
-    g.fillEllipse(36, 40 + 16, 26, wh);
-    g.lineStyle(2, INK, 0.8);
-    g.strokeEllipse(36, 40 - 16, 26, wh);
-    g.strokeEllipse(36, 40 + 16, 26, wh);
+    // wings beat out and in, with a faint blur where they have just been
+    const wing = (beat, alpha, edge) => {
+        const span = 17 + beat * 13;
+        for (const side of [-1, 1]) {
+            const y = 40 + side * (8 + span / 2);
+            g.fillStyle(0xdff6ff, alpha);
+            g.fillEllipse(34 - beat * 3, y, 17 - beat * 3, span);
+            if (edge) {
+                g.lineStyle(2, INK, 0.8);
+                g.strokeEllipse(34 - beat * 3, y, 17 - beat * 3, span);
+            }
+        }
+    };
+    wing(Math.cos(ph + 1.6), 0.28, false);
+    wing(Math.cos(ph), 0.78, true);
     ink(g);
+    // the striped tail curls as it flies
+    const ty = 40 + s * 1.6;
     g.fillStyle(0xffd23f, 1);
-    g.fillEllipse(24, 40, 34, 24);
-    g.strokeEllipse(24, 40, 34, 24);
+    g.fillEllipse(24, ty, 34, 24);
+    g.strokeEllipse(24, ty, 34, 24);
     g.fillStyle(INK, 1);
-    g.fillRect(14, 31, 5, 18);
-    g.fillRect(24, 29, 5, 22);
+    g.fillRect(14, ty - 9, 5, 18);
+    g.fillRect(24, ty - 11, 5, 22);
     g.fillStyle(0xffd23f, 1);
     g.fillCircle(42, 40, 8);
     g.strokeCircle(42, 40, 8);
@@ -173,66 +203,72 @@ function drawWasp(g, ph) {
     g.fillCircle(57, 35, 3.2);
     g.fillCircle(57, 45, 3.2);
     g.fillStyle(INK, 1);
-    g.fillTriangle(7, 40, 14, 36, 14, 44);
+    g.fillTriangle(7 - Math.max(0, s) * 3, ty, 14, ty - 4, 14, ty + 4);
 }
 
 function drawSnail(g, ph) {
     ink(g);
+    const s = Math.sin(ph);
+    // the foot stretches forward, then drags the shell up behind it
+    const stretch = s * 4.5;
+    const head = 60 + stretch * 0.8;
     g.fillStyle(0xcfe69a, 1);
-    const sq = ph ? 3 : 0;
-    g.fillEllipse(34, 42, 58 + sq, 22);
-    g.strokeEllipse(34, 42, 58 + sq, 22);
-    g.fillCircle(60, 40, 10);
-    g.strokeCircle(60, 40, 10);
-    g.lineBetween(62, 33, 72, 24);
-    g.lineBetween(62, 47, 72, 56);
+    g.fillEllipse(34 + stretch * 0.4, 42, 56 + stretch, 22 - s * 2);
+    g.strokeEllipse(34 + stretch * 0.4, 42, 56 + stretch, 22 - s * 2);
+    g.fillCircle(head, 40, 10);
+    g.strokeCircle(head, 40, 10);
+    const sway = Math.sin(ph * 2) * 2.5;
+    const ex = Math.min(75, head + 12);
+    g.lineBetween(head + 2, 33, ex, 24 + sway);
+    g.lineBetween(head + 2, 47, ex, 56 + sway);
     g.fillStyle(WHITE, 1);
-    g.fillCircle(72, 24, 4);
-    g.fillCircle(72, 56, 4);
-    g.strokeCircle(72, 24, 4);
-    g.strokeCircle(72, 56, 4);
+    g.fillCircle(ex, 24 + sway, 4);
+    g.fillCircle(ex, 56 + sway, 4);
+    g.strokeCircle(ex, 24 + sway, 4);
+    g.strokeCircle(ex, 56 + sway, 4);
     g.fillStyle(INK, 1);
-    g.fillCircle(73, 24, 1.8);
-    g.fillCircle(73, 56, 1.8);
+    g.fillCircle(ex + 1, 24 + sway, 1.8);
+    g.fillCircle(ex + 1, 56 + sway, 1.8);
     // shell
+    const sx = 30 - Math.cos(ph) * 2.5;
     g.fillStyle(0xff9a4a, 1);
-    g.fillCircle(30, 40, 19);
-    g.strokeCircle(30, 40, 19);
+    g.fillCircle(sx, 40, 19 + s);
+    g.strokeCircle(sx, 40, 19 + s);
     g.lineStyle(2.5, INK, 0.85);
-    g.strokeCircle(30, 40, 12);
-    g.strokeCircle(30, 40, 5.5);
+    g.strokeCircle(sx, 40, 12);
+    g.strokeCircle(sx, 40, 5.5);
     g.fillStyle(WHITE, 0.4);
-    g.fillEllipse(23, 30, 12, 6);
+    g.fillEllipse(sx - 7, 30, 12, 6);
 }
 
 function drawStag(g, ph) {
+    const s = Math.sin(ph);
+    walkLegs(g, ph, 56, [[30, -10], [46, 0], [62, 10]], 38, 8, 4.6);
     ink(g, 4);
-    for (let i = 0; i < 3; i++) {
-        const x = 30 + i * 16;
-        const o = (i + ph) % 2 ? 7 : -7;
-        g.lineBetween(x, 56, x + o, 24);
-        g.lineBetween(x, 56, x + o, 88);
-    }
+    const y = 56 + s * 2;
     g.fillStyle(0x8a2424, 1);
-    g.fillEllipse(48, 56, 78, 66);
-    g.strokeEllipse(48, 56, 78, 66);
-    g.lineBetween(12, 56, 82, 56);
+    g.fillEllipse(48, y, 78, 66);
+    g.strokeEllipse(48, y, 78, 66);
+    g.lineBetween(12, y, 82, y);
     g.lineStyle(3, INK, 0.7);
-    g.lineBetween(30, 28, 30, 84);
-    g.lineBetween(54, 26, 54, 86);
+    g.lineBetween(30, y - 28, 30, y + 28);
+    g.lineBetween(54, y - 30, 54, y + 30);
     g.fillStyle(0xd35a52, 0.6);
-    g.fillEllipse(44, 38, 40, 10);
-    g.fillEllipse(44, 74, 40, 8);
+    g.fillEllipse(44, y - 18 - s * 2, 40, 10);
+    g.fillEllipse(44, y + 18 - s * 2, 40, 8);
     ink(g, 4);
     g.fillStyle(0x4a1414, 1);
     g.fillCircle(88, 56, 15);
     g.strokeCircle(88, 56, 15);
-    // mandibles
-    g.fillStyle(0x6b1c1c, 1);
-    g.fillPoints([{ x: 96, y: 46 }, { x: 112, y: 36 }, { x: 108, y: 48 }, { x: 98, y: 54 }], true);
-    g.strokePoints([{ x: 96, y: 46 }, { x: 112, y: 36 }, { x: 108, y: 48 }, { x: 98, y: 54 }], true);
-    g.fillPoints([{ x: 96, y: 66 }, { x: 112, y: 76 }, { x: 108, y: 64 }, { x: 98, y: 58 }], true);
-    g.strokePoints([{ x: 96, y: 66 }, { x: 112, y: 76 }, { x: 108, y: 64 }, { x: 98, y: 58 }], true);
+    // the pincers snap open and shut
+    const gape = Math.max(0, Math.sin(ph * 2)) * 7;
+    for (const side of [-1, 1]) {
+        const pts = [[96, 10], [112, 20 + gape], [108, 8 + gape * 0.6], [98, 2]]
+            .map(([x, dy]) => ({ x, y: 56 + side * dy }));
+        g.fillStyle(0x6b1c1c, 1);
+        g.fillPoints(pts, true);
+        g.strokePoints(pts, true);
+    }
     g.fillStyle(0xffe14d, 1);
     g.fillCircle(92, 49, 4.2);
     g.fillCircle(92, 63, 4.2);
@@ -240,7 +276,9 @@ function drawStag(g, ph) {
     g.fillCircle(93.5, 49, 2);
     g.fillCircle(93.5, 63, 2);
     // crown
-    const crown = [{ x: 74, y: 44 }, { x: 80, y: 30 }, { x: 85, y: 40 }, { x: 91, y: 26 }, { x: 96, y: 40 }, { x: 101, y: 30 }, { x: 102, y: 46 }];
+    const b = -s * 2.5;
+    const crown = [[74, 44], [80, 30], [85, 40], [91, 26], [96, 40], [101, 30], [102, 46]]
+        .map(([x, cy]) => ({ x, y: cy + b }));
     g.fillStyle(0xffd23f, 1);
     g.fillPoints(crown, true);
     g.lineStyle(3, INK, 1);
@@ -255,6 +293,47 @@ const BUG_ART = {
     snail: [drawSnail, 80, 80],
     stag: [drawStag, 120, 112]
 };
+
+// A beaten bug rolls onto its back, kicking, with crosses for eyes.
+function drawBelly(g, type, ph) {
+    const big = type === 'stag';
+    const cx = big ? 56 : 38, cy = big ? 56 : 40;
+    const k = big ? 1.75 : 1;
+    const w = (type === 'ant' ? 40 : 46) * k, h = (type === 'ant' ? 22 : 34) * k;
+    const c = lighten(BUG_COLOR[type]);
+    ink(g, 3 * (big ? 1.4 : 1));
+    for (let i = -1; i <= 1; i++) {
+        for (const side of [-1, 1]) {
+            const kick = Math.sin(ph + i * 2 + side) * 5 * k;
+            const hx = cx + i * 10 * k;
+            const kx = hx + i * 6 * k + kick, ky = cy + side * (h / 2 + 9 * k);
+            g.lineBetween(hx, cy + side * 6, kx, ky);
+            g.lineBetween(kx, ky, kx - kick * 1.6, ky - side * 7 * k);
+        }
+    }
+    g.fillStyle(c, 1);
+    g.fillEllipse(cx, cy, w, h);
+    g.strokeEllipse(cx, cy, w, h);
+    g.lineStyle(2, INK, 0.45);
+    for (let i = -1; i <= 1; i++) g.lineBetween(cx + i * 9 * k, cy - h * 0.36, cx + i * 9 * k, cy + h * 0.36);
+    const hx = cx + w / 2 + 4 * k;
+    ink(g, 3);
+    g.fillStyle(BUG_COLOR[type], 1);
+    g.fillCircle(hx, cy, 10 * k);
+    g.strokeCircle(hx, cy, 10 * k);
+    g.lineStyle(2.2 * k, INK, 1);
+    for (const side of [-1, 1]) {
+        const ex = hx + 2 * k, ey = cy + side * 4.6 * k, r = 2.6 * k;
+        g.lineBetween(ex - r, ey - r, ex + r, ey + r);
+        g.lineBetween(ex - r, ey + r, ex + r, ey - r);
+    }
+}
+
+// halfway to white
+function lighten(c) {
+    const mix = (v) => Math.round(v + (255 - v) * 0.45);
+    return (mix((c >> 16) & 255) << 16) | (mix((c >> 8) & 255) << 8) | mix(c & 255);
+}
 
 // ── Towers ────────────────────────────────────────────────────────────────
 function drawBase(g, fill, rim, ringCount) {
@@ -275,7 +354,9 @@ function drawHoneyBase(g) { drawBase(g, 0xd7b378, 0xa77b3c, 1); }
 function drawPepperBase(g) { drawBase(g, 0xb4bcc6, 0x7e8794, 1); }
 function drawHawkBase(g) { drawBase(g, 0x9a6a3b, 0x6d4624, 3); }
 
-function drawSlingHead(g) {
+// pull: 0 = just let fly (bands snapped forward), 1 = drawn right back
+function drawSlingHead(g, pull) {
+    const px = 52 - pull * 30;
     ink(g, 3);
     g.lineStyle(9, INK, 1);
     g.lineBetween(10, 32, 38, 32);
@@ -286,12 +367,14 @@ function drawSlingHead(g) {
     g.lineBetween(38, 32, 54, 17);
     g.lineBetween(38, 32, 54, 47);
     g.lineStyle(2.5, 0xc0392b, 1);
-    g.lineBetween(54, 17, 30, 32);
-    g.lineBetween(54, 47, 30, 32);
-    g.fillStyle(0x9aa3ad, 1);
-    g.fillCircle(30, 32, 6);
-    ink(g, 2.5);
-    g.strokeCircle(30, 32, 6);
+    g.lineBetween(54, 17, px, 32);
+    g.lineBetween(54, 47, px, 32);
+    if (pull > 0.2) {
+        g.fillStyle(0x9aa3ad, 1);
+        g.fillCircle(px, 32, 6);
+        ink(g, 2.5);
+        g.strokeCircle(px, 32, 6);
+    }
 }
 
 function drawHoneyHead(g) {
@@ -310,12 +393,6 @@ function drawHoneyHead(g) {
     g.fillCircle(27, 38, 3.5);
     g.fillStyle(WHITE, 0.55);
     g.fillEllipse(27, 25, 7, 4);
-    // a little bee
-    g.fillStyle(0xffe14d, 1);
-    g.fillEllipse(44, 18, 9, 7);
-    g.fillStyle(INK, 1);
-    g.fillRect(43, 15, 1.6, 7);
-    g.fillRect(46, 15, 1.6, 7);
 }
 
 function drawPepperHead(g) {
@@ -371,6 +448,53 @@ function drawHawkHead(g) {
     g.fillCircle(47, 35.5, 1.6);
 }
 
+// The honey pot's bee, two wing positions.
+function drawBee(g, up) {
+    g.fillStyle(0xdff6ff, 0.9);
+    g.fillEllipse(9, up ? 4 : 8, 8, up ? 9 : 5);
+    g.fillStyle(0xffe14d, 1);
+    g.fillEllipse(11, 11, 13, 10);
+    g.lineStyle(1.6, INK, 1);
+    g.strokeEllipse(11, 11, 13, 10);
+    g.fillStyle(INK, 1);
+    g.fillRect(8, 7, 2, 8);
+    g.fillRect(12, 7, 2, 8);
+    g.fillCircle(17, 10, 1.6);
+}
+
+// The Hawk Perch's hawk in the air, facing right. beat: -1 wings swept forward, 1 swept back.
+function drawHawkFlying(g, beat) {
+    ink(g, 3);
+    for (const side of [-1, 1]) {
+        const tipX = 44 - beat * 22;
+        const tipY = 48 + side * (44 - Math.abs(beat) * 9 - (beat > 0.8 ? 12 : 0));
+        const pts = [
+            { x: 58, y: 48 + side * 8 }, { x: tipX + 14, y: tipY - side * 6 }, { x: tipX, y: tipY },
+            { x: tipX + 2, y: tipY - side * 9 }, { x: tipX - 4, y: tipY - side * 14 }, { x: 38, y: 48 + side * 8 }
+        ];
+        g.fillStyle(0x6b4423, 1);
+        g.fillPoints(pts, true);
+        g.strokePoints(pts, true);
+    }
+    g.fillStyle(0xa8794a, 1);
+    const tail = [{ x: 34, y: 42 }, { x: 16, y: 36 }, { x: 16, y: 60 }, { x: 34, y: 54 }];
+    g.fillPoints(tail, true);
+    g.strokePoints(tail, true);
+    g.fillStyle(0x8a5a2b, 1);
+    g.fillEllipse(48, 48, 34, 22);
+    g.strokeEllipse(48, 48, 34, 22);
+    g.fillStyle(0xf3e9d2, 1);
+    g.fillCircle(66, 48, 9);
+    g.strokeCircle(66, 48, 9);
+    g.fillStyle(0xffc83d, 1);
+    g.fillTriangle(72, 43, 84, 48, 72, 53);
+    g.lineStyle(2.5, INK, 1);
+    g.strokeTriangle(72, 43, 84, 48, 72, 53);
+    g.fillStyle(INK, 1);
+    g.fillCircle(68, 44, 1.8);
+    g.fillCircle(68, 52, 1.8);
+}
+
 const TOWER_ART = {
     sling: [drawSlingBase, drawSlingHead],
     honey: [drawHoneyBase, drawHoneyHead],
@@ -379,7 +503,7 @@ const TOWER_ART = {
 };
 
 // ── Prize pumpkin (the thing being defended) ──────────────────────────────
-function drawPumpkin(g, mood) {
+function drawPumpkin(g, mood, eyes) {
     ink(g, 4);
     g.fillStyle(INK, 0.22);
     g.fillEllipse(54, 70, 78, 40);
@@ -403,12 +527,28 @@ function drawPumpkin(g, mood) {
     g.fillEllipse(70, 22, 22, 10);
     g.strokeEllipse(70, 22, 22, 10);
     // face
-    g.fillStyle(0xffe14d, 1);
-    g.fillTriangle(40, 40, 49, 40, 44, 49);
-    g.fillTriangle(59, 40, 68, 40, 64, 49);
-    g.lineStyle(2.5, INK, 1);
-    g.strokeTriangle(40, 40, 49, 40, 44, 49);
-    g.strokeTriangle(59, 40, 68, 40, 64, 49);
+    if (eyes === 'open') {
+        g.fillStyle(0xffe14d, 1);
+        g.fillTriangle(40, 40, 49, 40, 44, 49);
+        g.fillTriangle(59, 40, 68, 40, 64, 49);
+        g.lineStyle(2.5, INK, 1);
+        g.strokeTriangle(40, 40, 49, 40, 44, 49);
+        g.strokeTriangle(59, 40, 68, 40, 64, 49);
+    } else if (eyes === 'blink') {
+        g.lineStyle(3, INK, 1);
+        g.lineBetween(39, 44, 50, 44);
+        g.lineBetween(58, 44, 69, 44);
+    } else {
+        // screwed shut: > <
+        g.lineStyle(3.5, INK, 1);
+        g.lineBetween(40, 39, 49, 44);
+        g.lineBetween(49, 44, 40, 49);
+        g.lineBetween(68, 39, 59, 44);
+        g.lineBetween(59, 44, 68, 49);
+        g.fillStyle(INK, 1);
+        g.fillEllipse(54, 61, 14, 13);
+        return;
+    }
     g.lineStyle(3, INK, 1);
     if (mood === 0) {
         g.beginPath();
@@ -443,13 +583,21 @@ function drawBurrow(g) {
 
 export function makeTextures(scene) {
     for (const [type, [fn, w, h]] of Object.entries(BUG_ART)) {
-        for (let ph = 0; ph < 2; ph++) tex(scene, 'bug_' + type + ph, w, h, (g) => fn(g, ph));
+        for (let f = 0; f < FRAMES; f++) tex(scene, 'bug_' + type + f, w, h, (g) => fn(g, (f / FRAMES) * Math.PI * 2));
+        for (let f = 0; f < 2; f++) tex(scene, 'belly_' + type + f, w, h, (g) => drawBelly(g, type, f * Math.PI));
     }
     for (const [type, [base, head]] of Object.entries(TOWER_ART)) {
         tex(scene, 'tb_' + type, 80, 80, base);
-        tex(scene, 'th_' + type, 64, 64, head);
+        tex(scene, 'th_' + type, 64, 64, type === 'sling' ? (g) => head(g, 0.75) : head);
     }
-    for (let m = 0; m < 3; m++) tex(scene, 'pumpkin' + m, 108, 90, (g) => drawPumpkin(g, m));
+    for (let i = 0; i <= 4; i++) tex(scene, 'sling' + i, 64, 64, (g) => drawSlingHead(g, i / 4));
+    for (let i = 0; i < 2; i++) tex(scene, 'bee' + i, 22, 20, (g) => drawBee(g, i === 0));
+    [-0.8, 0.1, 0.8, 1].forEach((beat, i) => tex(scene, 'hawk' + i, 96, 96, (g) => drawHawkFlying(g, beat)));
+    for (let m = 0; m < 3; m++) {
+        tex(scene, 'pumpkin' + m, 108, 90, (g) => drawPumpkin(g, m, 'open'));
+        tex(scene, 'pumpkin' + m + 'b', 108, 90, (g) => drawPumpkin(g, m, 'blink'));
+    }
+    tex(scene, 'pumpkin_ouch', 108, 90, (g) => drawPumpkin(g, 2, 'ouch'));
     tex(scene, 'burrow', 80, 80, drawBurrow);
     tex(scene, 'dot', 16, 16, (g) => { g.fillStyle(WHITE, 1); g.fillCircle(8, 8, 8); });
 }

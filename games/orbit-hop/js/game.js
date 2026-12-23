@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { crisp } from './crisp.js';
+import { Astronaut } from './astro.js';
 
 (() => {
     'use strict';
@@ -22,7 +23,6 @@ import { crisp } from './crisp.js';
     const LS_BEST_HEIGHT = 'orbit:bestHeight';
 
     const PLAYER_R = 13;
-    const ASTRO_SCALE = 1.4;
     const HOP_SPEED = 610;
     const SPIN_CARRY = 0.35;
     const CAPTURE_RANGE = 44;
@@ -41,7 +41,6 @@ import { crisp } from './crisp.js';
     const INK = 0x111111;
     const WHITE = 0xffffff;
     const SPACE = 0x1b1f4b;
-    const VISOR = 0x22d3ee;
     const DUST = 0xffe600;
     const VOID_EDGE = 0xd946ef;
     const VOID_FILL = 0x0b0620;
@@ -120,6 +119,9 @@ import { crisp } from './crisp.js';
             this.particles = [];
             this.floaters.forEach((f) => f.text.destroy());
             this.floaters = [];
+            this.astro = new Astronaut();
+            this.waveIn = 2.5;          // seconds until the next hello on the start screen
+            this.wreck = null;          // the astronaut's last tumble after a game over
             this.shake = 0;
             this.cometTimer = 7;
             this.flightTime = 0;
@@ -301,6 +303,13 @@ import { crisp } from './crisp.js';
             this.hopDustTotal = this.dust.filter((d) => d.seg === p.idx + 1).length;
             this.voidActive = true;
             this.burst(pl.x, pl.y, p.color, 8, 120);
+            if (!motionOff()) {
+                // a puff from the jetpack
+                for (let i = 0; i < 6; i++) {
+                    this.particles.push({ x: pl.x + rand(-4, 4), y: pl.y + rand(-4, 4), vx: -ux * rand(90, 200) + rand(-40, 40), vy: -uy * rand(90, 200) + rand(-40, 40), life: 0.8, color: i % 2 ? 0xfb923c : 0xfde68a, size: rand(2.5, 5) });
+                }
+            }
+            this.astro.play('jump', 'fly', 2.4);
             playSound('hop');
         }
 
@@ -312,6 +321,7 @@ import { crisp } from './crisp.js';
             pl.vy = 0;
             this.placeOnPlanet();
             this.burst(pl.x, pl.y, WHITE, 10, 150);
+            this.astro.play('land', 'idle', 1.5);
             playSound('land');
 
             if (p.idx > this.height) {
@@ -322,6 +332,7 @@ import { crisp } from './crisp.js';
                 if (this.hopDustTotal > 0 && this.hopDust >= this.hopDustTotal && climbed === 1) {
                     this.score += TRAIL_BONUS;
                     this.addFloater(p.x, p.y - p.r - 62, 'FULL TRAIL +' + TRAIL_BONUS, '#ffe600');
+                    this.astro.play('land', 'wave', 2.4);       // well flown: a cheer
                     playSound('best');
                 }
             }
@@ -333,6 +344,16 @@ import { crisp } from './crisp.js';
             if (this.state !== 'playing') return;
             this.state = 'over';
             this.overAt = this.time.now;
+            const pl = this.player;
+            const sinking = reason === 'Swallowed by the void!';
+            this.astro.play('hit', 'hit', 1.6);
+            this.wreck = {
+                t: 0,
+                spin: sinking ? 1.6 : 7,
+                vx: sinking ? (pl.vx || 0) * 0.1 : (pl.vx || 0) * 0.5 + rand(-60, 60),
+                vy: sinking ? 34 : (pl.vy || 0) * 0.5 - 60,
+                angle: pl.planet ? pl.angle : pl.tumble - Math.PI / 2
+            };
             playSound('lose');
             if (!motionOff()) this.shake = 12;
             this.burst(this.player.x, this.player.y, WHITE, 18, 220);
@@ -405,6 +426,8 @@ import { crisp } from './crisp.js';
                 this.updateParticles(dt);
             }
 
+            if (this.state !== 'paused') this.updateAstronaut(dt);
+
             if (running) this.updatePlaying(dt);
             else if (this.state === 'ready' || this.state === 'over') {
                 if (this.player.planet && this.state === 'ready') {
@@ -415,6 +438,25 @@ import { crisp } from './crisp.js';
 
             if (this.shake > 0) this.shake = Math.max(0, this.shake - dt * 30);
             this.draw();
+        }
+
+        updateAstronaut(dt) {
+            this.astro.update(dt);
+            if (this.state === 'ready') {
+                this.waveIn -= dt;
+                if (this.waveIn <= 0) {
+                    this.waveIn = 4.5;
+                    this.astro.play('wave');
+                }
+            }
+            const w = this.wreck;
+            if (!w) return;
+            w.t += dt;
+            if (motionOff()) return;
+            const pl = this.player;
+            w.angle += w.spin * dt;
+            pl.x += w.vx * dt;
+            pl.y += w.vy * dt;
         }
 
         updatePlaying(dt) {
@@ -624,9 +666,10 @@ import { crisp } from './crisp.js';
                 g.strokeCircle(c.x - cx, y, 11);
             }
 
-            // player
-            if (!(this.state === 'over' && pl.planet === null && this.time.now - this.overAt > 120)) {
-                this.drawAstronaut(g, pl.x - cx, pl.y - cy, pl.planet ? pl.angle : pl.tumble - Math.PI / 2, pl.facing);
+            // player (the last tumble stays on show for a moment after a game over)
+            if (!(this.state === 'over' && this.wreck && this.wreck.t > 1.4)) {
+                const angle = this.wreck && !still ? this.wreck.angle : pl.planet ? pl.angle : pl.tumble - Math.PI / 2;
+                this.astro.draw(g, pl.x - cx, pl.y - cy, angle, pl.facing, still);
             }
 
             // particles
@@ -718,49 +761,6 @@ import { crisp } from './crisp.js';
             g.fillStyle(WHITE, 1);
             g.fillRect(x - 1.5, y - 6, 3, 9);
             g.fillRect(x - 1.5, y + 5, 3, 3);
-        }
-
-        drawAstronaut(g, x, y, angle, facing) {
-            const ux = Math.cos(angle);
-            const uy = Math.sin(angle);
-            const vx = -uy * facing;
-            const vy = ux * facing;
-            const K = ASTRO_SCALE;
-            const P = (lx, ly) => ({ x: x + (ux * ly + vx * lx) * K, y: y + (uy * ly + vy * lx) * K });
-
-            const pack = P(-7, 11);
-            g.fillStyle(0x9ca3af, 1);
-            g.fillCircle(pack.x, pack.y, 6 * K);
-            g.lineStyle(2.5, INK, 1);
-            g.strokeCircle(pack.x, pack.y, 6 * K);
-
-            for (const lx of [-3.5, 3.5]) {
-                const foot = P(lx, 3);
-                g.fillStyle(WHITE, 1);
-                g.fillCircle(foot.x, foot.y, 3.6 * K);
-                g.lineStyle(2.5, INK, 1);
-                g.strokeCircle(foot.x, foot.y, 3.6 * K);
-            }
-            const body = P(0, 10);
-            g.fillStyle(WHITE, 1);
-            g.fillCircle(body.x, body.y, 7.5 * K);
-            g.lineStyle(2.5, INK, 1);
-            g.strokeCircle(body.x, body.y, 7.5 * K);
-
-            const head = P(0, 21);
-            g.fillStyle(WHITE, 1);
-            g.fillCircle(head.x, head.y, 8.5 * K);
-            g.lineStyle(2.5, INK, 1);
-            g.strokeCircle(head.x, head.y, 8.5 * K);
-
-            const visor = P(3, 22);
-            g.fillStyle(VISOR, 1);
-            g.fillCircle(visor.x, visor.y, 4.8 * K);
-            g.lineStyle(2, INK, 1);
-            g.strokeCircle(visor.x, visor.y, 4.8 * K);
-            const glint = P(4.5, 24);
-            g.fillStyle(WHITE, 0.85);
-            g.fillCircle(glint.x, glint.y, 1.5 * K);
         }
 
         drawVoid(g, top, cx) {

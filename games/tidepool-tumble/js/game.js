@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { ROWS, COLS, createState, play, findMoves, sandLeft } from './engine.js';
 import { levelDef, goalStatus, allDone, starsFor } from './levels.js';
-import { CELL, TEX, KIND_COLORS, bakeTextures, texKey, iconURL } from './art.js';
+import { CELL, TEX, KIND_COLORS, FRAMES, bakeTextures, texKey, iconURL } from './art.js';
 
 (() => {
     'use strict';
@@ -95,6 +95,8 @@ import { CELL, TEX, KIND_COLORS, bakeTextures, texKey, iconURL } from './art.js'
             this.token = 0;           // bumped on every new run so old animations stop
             this.sprites = new Map();
             this.sandSprites = new Map();
+            this.acts = new Map();    // creature sprites that are mid-routine or mid-blink
+            this.fidgetIn = 600;
             this.sel = null;
             this.cursor = null;
             this.grab = false;
@@ -169,6 +171,7 @@ import { CELL, TEX, KIND_COLORS, bakeTextures, texKey, iconURL } from './art.js'
         clearBoard() {
             this.sprites.forEach((s) => { this.tweens.killTweensOf(s); s.destroy(); });
             this.sprites.clear();
+            this.acts.clear();
             this.sandSprites.forEach((s) => s.destroy());
             this.sandSprites.clear();
             this.hintObjs.forEach((o) => o.destroy());
@@ -178,6 +181,7 @@ import { CELL, TEX, KIND_COLORS, bakeTextures, texKey, iconURL } from './art.js'
         makeSprite(tile, r, c, y) {
             const img = this.add.image(cellX(c), y === undefined ? cellY(r) : y, texKey(tile.kind, tile.sp))
                 .setScale(SCALE).setDepth(5);
+            img.setData('kind', tile.sp ? -1 : tile.kind);     // specials have their own animation
             this.sprites.set(tile.id, img);
             if (tile.sp && !noMotion()) {
                 if (tile.sp === 'whirl') {
@@ -526,10 +530,13 @@ import { CELL, TEX, KIND_COLORS, bakeTextures, texKey, iconURL } from './art.js'
             if (!s) return Promise.resolve();
             this.sprites.delete(info.id);
             this.tweens.killTweensOf(s);
+            this.acts.delete(s);
+            const kind = s.getData('kind');
+            if (kind >= 0) s.setTexture('c' + kind + '-happy');
             this.particles(s.x, s.y, KIND_COLORS[info.kind] !== undefined ? KIND_COLORS[info.kind] : 0xbae6fd, big ? 2 : 6, 46);
             return new Promise((resolve) => {
                 this.tweens.add({
-                    targets: s, scale: SCALE * 1.28, duration: D(110), ease: 'Quad.easeOut',
+                    targets: s, scale: SCALE * 1.28, duration: D(150), ease: 'Quad.easeOut',
                     onComplete: () => {
                         this.tweens.add({
                             targets: s, scale: 0, alpha: 0, duration: D(150), ease: 'Back.easeIn',
@@ -660,6 +667,8 @@ import { CELL, TEX, KIND_COLORS, bakeTextures, texKey, iconURL } from './art.js'
             const bonus = left * 100;
             this.stats.score += bonus;
             sound('win');
+            // the whole reef joins in, rippling from the top left
+            if (!noMotion()) this.sprites.forEach((s) => { if (s.getData('kind') >= 0) this.acts.set(s, { t: -(s.x + s.y) * 0.7, blink: false }); });
             for (let i = 0; i < 18; i++) {
                 this.particles(PAD + Math.random() * CELL * COLS, PAD + Math.random() * CELL * COLS * 0.7, KIND_COLORS[i % KIND_COLORS.length], 5, 80);
             }
@@ -737,8 +746,43 @@ import { CELL, TEX, KIND_COLORS, bakeTextures, texKey, iconURL } from './art.js'
             hideOverlay();
         }
 
+        // ── creatures fidget, blink and perk up when picked or hinted ──
+        animateCreatures(delta) {
+            if (this.paused) return;
+            const dt = Math.min(delta, 60);
+            if (!noMotion()) {
+                this.fidgetIn -= dt;
+                if (this.fidgetIn <= 0) {
+                    this.fidgetIn = 90 + Math.random() * 220;
+                    const free = [...this.sprites.values()].filter((s) => s.getData('kind') >= 0 && !this.acts.has(s));
+                    if (free.length) this.acts.set(free[Math.floor(Math.random() * free.length)], { t: 0, blink: Math.random() < 0.55 });
+                }
+                const keen = this.hintObjs.filter((o) => o.active && o.getData('kind') >= 0);
+                const picked = this.sel && this.spriteAt(this.sel.r, this.sel.c);
+                if (picked && picked.getData('kind') >= 0) keen.push(picked);
+                keen.forEach((s) => {
+                    const act = this.acts.get(s);
+                    if (!act || act.blink) this.acts.set(s, { t: 0, blink: false });
+                });
+            }
+            this.acts.forEach((act, s) => {
+                if (!s.active) { this.acts.delete(s); return; }
+                act.t += dt;
+                let key = 'c' + s.getData('kind');
+                if (act.blink) {
+                    if (act.t < 140) key += '-blink'; else this.acts.delete(s);
+                } else if (act.t >= 0) {
+                    const f = Math.floor(act.t / 105);
+                    if (f >= FRAMES) this.acts.delete(s);
+                    else if (f > 0) key += '-a' + f;
+                }
+                if (s.texture.key !== key) s.setTexture(key);
+            });
+        }
+
         // rush clock: only runs while the board is waiting for you
         update(time, delta) {
+            this.animateCreatures(delta);
             if (this.mode !== 'rush' || this.state !== 'idle' || this.paused) return;
             this.timeLeft -= Math.min(delta, 100) / 1000;
             const whole = Math.ceil(this.timeLeft);

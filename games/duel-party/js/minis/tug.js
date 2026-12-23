@@ -1,5 +1,6 @@
 import { Mini } from './base.js';
 import { view, PLAYERS, INK, WHITE, clamp, lerp, drawMascot, skyBands, playSound, motionOff } from '../common.js';
+import { Spring, hands } from '../anim.js';
 
 const STEP = 0.045;   // how far one press moves the knot (the knot wins at +/-1)
 const SPAN = 200;     // how far the knot travels either way, in board pixels
@@ -15,6 +16,10 @@ export class Tug extends Mini {
         this.fall = 0;
         this.loser = 0;
         this.splashed = false;
+        this.jelly = [null, new Spring(), new Spring()];
+        this.pulls = [0, 0, 0];     // presses so far: the feet take turns stepping back
+        this.skid = [0, 0, 0];
+        this.hop = 0;
         this.cx = view.W / 2;
         this.gy = 410;
         this.drawBg();
@@ -77,6 +82,9 @@ export class Tug extends Mini {
         if (this.ended || this.s.state !== 'play') return;
         this.k = clamp(this.k + (p === 2 ? STEP : -STEP), -1, 1);
         this.lean[p] = Math.min(1, this.lean[p] + 0.55);
+        this.jelly[p].kick(-1.6);
+        this.jelly[3 - p].kick(0.7);
+        this.pulls[p]++;
         const { cx, gy } = this;
         const hx = cx + (p === 1 ? -GAP : GAP) + this.kShown * SPAN;
         this.s.fx.drops(hx + (p === 1 ? -20 : 20), gy - 110, 2, 0xbae6fd, p === 1 ? -120 : 120, -160);
@@ -93,34 +101,72 @@ export class Tug extends Mini {
         this.kShown += (this.k - this.kShown) * Math.min(1, dt * 16);
         this.lean[1] = Math.max(0, this.lean[1] - dt * 3);
         this.lean[2] = Math.max(0, this.lean[2] - dt * 3);
-        if (this.ended) this.fall += dt;
+        this.jelly[1].update(dt);
+        this.jelly[2].update(dt);
+        if (this.ended) {
+            this.fall += dt;
+            // the winner jumps for joy and squashes on every landing
+            const hop = Math.floor(this.fall * 9 / Math.PI);
+            if (hop !== this.hop) {
+                this.hop = hop;
+                this.jelly[3 - this.loser].kick(-2);
+            }
+        } else if (this.s.state === 'play' && !motionOff()) {
+            // whoever is being dragged kicks up dirt from their heels
+            for (const p of [1, 2]) {
+                const dir = p === 1 ? 1 : -1;
+                if (this.kShown * dir > -0.2) continue;
+                this.skid[p] += dt;
+                if (this.skid[p] < 0.13) continue;
+                this.skid[p] = 0;
+                const x = this.cx - dir * GAP + this.kShown * SPAN + dir * 34;
+                this.s.fx.drops(x, this.gy - 4, 1, 0x84cc16, dir * 90, -90);
+            }
+        }
     }
 
     draw(g) {
         const { cx, gy } = this;
         const ks = this.kShown;
         const r = 44;
-        const ry = gy - 104;                       // rope height
+        const ry = gy - 70;                        // rope height
         const pos = [0, cx - GAP + ks * SPAN, cx + GAP + ks * SPAN];
         const baseY = gy - r * 0.95;
 
         const still = motionOff();
+        const clock = still ? 0 : this.t;
         const poses = [null, null, null];
         for (const p of [1, 2]) {
             const dir = p === 1 ? 1 : -1;               // direction towards the opponent
             const pulse = this.lean[p];
+            const dragged = ks * dir < -0.2;
+            const jelly = still ? 0 : this.jelly[p].x;
             let x = pos[p];
             let y = baseY;
-            let rot = -dir * (0.1 + pulse * 0.3);
+            let rot = -dir * (0.12 + pulse * 0.3);
             let face = pulse > 0.2 ? 'shout' : 'determined';
             let alpha = 1;
-            let sx = 1 + pulse * 0.04, sy = 1 - pulse * 0.04;
+            let sx = 1 - jelly * 0.7, sy = 1 + jelly + (still ? 0 : Math.sin(this.t * 3.4 + p * 2) * 0.018);
+            // heels dug in towards the pit; each pull lifts one foot and plants it further back
+            const step = [[dir * 0.22, 0], [dir * 0.22, 0]];
+            const foot = (this.pulls[p] + (dir > 0 ? 0 : 1)) % 2;
+            if (!still) {
+                step[foot][0] -= dir * pulse * 0.34;
+                step[foot][1] -= Math.sin(Math.min(1, pulse) * Math.PI) * 0.42;
+            }
+            let grip = true;
+            let arms = null;
+            let feet = step;
+            let tears = false;
             if (this.ended) {
+                grip = false;
+                const f = this.fall;
                 if (p === this.loser) {
-                    const f = this.fall;
                     x = lerp(x, cx, clamp(f * 3, 0, 1));
                     face = 'dizzy';
                     rot = dir * f * 6;
+                    arms = hands.flail(clock);
+                    feet = [[Math.sin(f * 22) * 0.3, -0.2], [-Math.sin(f * 22) * 0.3, -0.2]];
                     if (f > 0.3) y += Math.pow(f - 0.3, 2) * 1500;
                     if (y > gy + 20) alpha = clamp(1 - (y - gy - 20) / 70, 0, 1);
                     if (y > gy + 8 && !this.splashed) {
@@ -131,14 +177,20 @@ export class Tug extends Mini {
                         this.s.shake(0.006, 160);
                     }
                 } else {
-                    face = 'cheer';
-                    rot = 0;
-                    if (!still) y -= Math.abs(Math.sin(this.fall * 9)) * 16;
+                    // let go, stagger back, then jump for joy
+                    const air = still ? 0 : Math.abs(Math.sin(f * 9));
+                    x -= dir * 18 * clamp(f * 4, 0, 1);
+                    face = 'joy';
+                    rot = still ? 0 : Math.sin(f * 4.5) * 0.14;
+                    y -= air * 30;
+                    arms = hands.cheer(clock);
+                    feet = [[0.08 * air, -0.22 * air], [-0.08 * air, -0.22 * air]];
                 }
             } else if (Math.abs(ks) > 0.5 && ks * dir < 0) {
                 face = 'shock';                          // being dragged towards the pit
+                if (!still) x += Math.sin(this.t * 34) * 1.5;
             }
-            poses[p] = { x, y, rot, face, alpha, sx, sy };
+            poses[p] = { x, y, rot, face, alpha, sx, sy, grip, arms, feet, tears, sweat: !still && !this.ended && dragged };
         }
 
         // rope
@@ -146,10 +198,13 @@ export class Tug extends Mini {
         const gripX2 = pos[2] - 66;
         const taut = 1 - Math.min(1, Math.abs(ks)) * 0.5;
         const wob = still ? 0 : Math.sin(this.t * 40) * 1.5 * Math.max(this.lean[1], this.lean[2]);
+        // once somebody lets go the rope drops to the grass
+        const drop = this.ended ? clamp(this.fall * 2.4, 0, 1) : 0;
         const pts = [];
         for (let i = 0; i <= 24; i++) {
             const u = i / 24;
-            pts.push({ x: lerp(gripX1, gripX2, u), y: ry + Math.sin(Math.PI * u) * (16 * taut + wob) });
+            const hang = ry + Math.sin(Math.PI * u) * (16 * taut + wob);
+            pts.push({ x: lerp(gripX1, gripX2, u), y: lerp(hang, gy - 6, drop * drop) });
         }
         g.lineStyle(13, INK, 1);
         g.strokePoints(pts, false, false);
@@ -157,11 +212,11 @@ export class Tug extends Mini {
         g.strokePoints(pts, false, false);
         // knot + ribbon in the middle
         const kx = (gripX1 + gripX2) / 2;
-        const ky = ry + 16 * taut + wob;
+        const ky = lerp(ry + 16 * taut + wob, gy - 6, drop * drop);
         g.fillStyle(0xef4444, 1);
-        g.fillTriangle(kx - 14, ky + 6, kx + 14, ky + 6, kx, ky + 54);
+        g.fillTriangle(kx - 14, ky + 6, kx + 14, ky + 6, kx, ky + 54 - drop * 30);
         g.lineStyle(3.5, INK, 1);
-        g.strokeTriangle(kx - 14, ky + 6, kx + 14, ky + 6, kx, ky + 54);
+        g.strokeTriangle(kx - 14, ky + 6, kx + 14, ky + 6, kx, ky + 54 - drop * 30);
         g.fillStyle(0xfacc15, 1);
         g.fillCircle(kx, ky, 12);
         g.strokeCircle(kx, ky, 12);
@@ -169,28 +224,47 @@ export class Tug extends Mini {
         // shadows
         for (const p of [1, 2]) {
             const q = poses[p];
+            const air = clamp((baseY - q.y) / 60, 0, 1);
             g.fillStyle(0x000000, 0.18 * q.alpha);
-            g.fillEllipse(q.x, gy + 2, r * 1.7, 16);
+            g.fillEllipse(q.x, gy + 2, r * (1.7 - air * 0.6), 16 - air * 5);
         }
 
-        // arms + mascots
+        // mascots, both hands on the rope while the pull is on
         for (const p of [1, 2]) {
             const q = poses[p];
             const dir = p === 1 ? 1 : -1;
-            const gx = p === 1 ? gripX1 : gripX2;
-            if (!this.ended || p !== this.loser) {
-                g.lineStyle(14, INK, 1);
-                g.lineBetween(q.x + dir * r * 0.55, q.y - 6, gx, ry + 3);
-                g.lineStyle(8, PLAYERS[p].dark, 1);
-                g.lineBetween(q.x + dir * r * 0.55, q.y - 6, gx, ry + 3);
-                g.fillStyle(PLAYERS[p].light, 1);
-                g.fillCircle(gx, ry + 3, 9);
-                g.lineStyle(3, INK, 1);
-                g.strokeCircle(gx, ry + 3, 9);
+            let arms = q.arms;
+            if (q.grip) {
+                const gx = p === 1 ? gripX1 : gripX2;
+                const local = (wx, wy) => {
+                    const dx = wx - q.x, dy = wy - q.y;
+                    const c = Math.cos(-q.rot), s = Math.sin(-q.rot);
+                    return [(dx * c - dy * s) / r / q.sx, (dx * s + dy * c) / r / q.sy];
+                };
+                const front = local(gx, ry + 3);
+                const back = local(gx - dir * 24, ry + 5);
+                arms = dir > 0 ? [back, front] : [front, back];
             }
             drawMascot(g, q.x, q.y, r, PLAYERS[p], {
-                face: q.face, rot: q.rot, alpha: q.alpha, sx: q.sx, sy: q.sy, lookX: dir
+                face: q.face, rot: q.rot, alpha: q.alpha, sx: q.sx, sy: q.sy, lookX: dir,
+                hands: arms, step: q.feet, sweat: q.sweat, t: clock
             });
+        }
+
+        // the loser bobs back up in the mud
+        if (this.ended && this.splashed && this.fall > 1.1) {
+            const u = clamp((this.fall - 1.1) * 3, 0, 1);
+            const bob = still ? 0 : Math.sin(this.t * 3) * 3;
+            const y = gy + lerp(60, 14, u) + bob;
+            drawMascot(g, cx, y, r * 0.9, PLAYERS[this.loser], {
+                face: 'sad', feet: false, lookY: -0.2, t: clock, tears: !still && this.fall > 1.5
+            });
+            g.fillStyle(MUD, 1);
+            g.fillRect(cx - 62, gy + 22, 124, view.H - gy - 58);
+            g.lineStyle(4, 0x5a3416, 1);
+            g.strokeEllipse(cx, gy + 22, 100 + (still ? 0 : Math.sin(this.t * 3) * 8), 14);
+            g.fillStyle(0x92602f, 1);
+            g.fillEllipse(cx + 2, gy - 16 + bob, 26, 10);
         }
     }
 }

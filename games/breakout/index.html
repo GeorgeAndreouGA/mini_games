@@ -10,10 +10,11 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/locker.css?v=1">
-    <link rel="stylesheet" href="css/style.css?v=8">
+    <link rel="stylesheet" href="css/style.css?v=9">
+    <link rel="stylesheet" href="../../css/desktop-fit.css?v=1">
 </head>
-<body class="comic-game breakout-game">
-    <div role="main" class="container">
+<body class="comic-game breakout-game fit">
+    <div role="main" class="container fit-root">
         <a href="../../" class="back-link">&larr; Back to Hub</a>
         <h1 class="title">Breakout</h1>
 
@@ -31,7 +32,7 @@
                 <span id="lives" class="hud-value hearts">&hearts;&hearts;&hearts;</span>
             </div>
         </div>
-        <div class="canvas-wrapper">
+        <div class="canvas-wrapper fit-board">
             <div id="game-stage" class="game-stage" role="group" aria-label="Breakout board"></div>
             <div id="overlay" class="overlay">
                 <div class="overlay-content">
@@ -75,7 +76,7 @@
     <script src="js/breakout-cursor.js?v=1"></script>
     <script src="js/breakout-ambient.js?v=1"></script>
     <script src="js/breakout-sound.js?v=2"></script>
-    <script src="js/game.js?v=12"></script>
+    <script src="js/game.js?v=13"></script>
     <script src="js/breakout-settings.js?v=3"></script>
 </body>
 </html>

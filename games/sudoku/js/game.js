@@ -109,6 +109,18 @@ import {
 
     let scene = null;
 
+    // Desktop layout (css/desktop-fit.css in the hub): the space kept for the board, or
+    // null on phones and tablets, where the board is sized as before.
+    const FIT_QUERY = '(min-width: 1000px) and (min-height: 560px) and (min-aspect-ratio: 5/4) and (hover: hover) and (pointer: fine)';
+    function fitBoardArea() {
+        if (!window.matchMedia(FIT_QUERY).matches) return null;
+        const style = getComputedStyle(document.querySelector('.fit-root'));
+        const column = parseFloat(String(style.gridTemplateColumns).split(' ')[1]);
+        if (!column) return null;
+        // Less the padding above and below, the drop shadow and the 4px frame.
+        return { w: column - 8, h: window.innerHeight - 2 * parseFloat(style.paddingTop) - 14 };
+    }
+
     class SudokuScene extends Phaser.Scene {
         constructor() {
             super('SudokuScene');
@@ -128,6 +140,8 @@ import {
         }
 
         computeCssCell() {
+            const fit = fitBoardArea();
+            if (fit) return Phaser.Math.Clamp(Math.floor(Math.min(fit.w, fit.h) / 9), 40, 130);
             const vw = window.innerWidth;
             const vh = window.innerHeight;
             if (window.matchMedia('(orientation: landscape) and (max-height: 500px)').matches) {

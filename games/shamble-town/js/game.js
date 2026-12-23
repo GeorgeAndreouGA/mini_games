@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { crisp } from './crisp.js';
 import playerMeta from '../assets/models/player.json';
 import shamblerMeta from '../assets/models/shambler.json';
 import runnerMeta from '../assets/models/runner.json';
@@ -1388,7 +1389,7 @@ import bossMeta from '../assets/models/boss.json';
         pauseBtn.setAttribute('aria-label', st === 'paused' ? 'Resume' : 'Pause');
     }
 
-    const game = new Phaser.Game({
+    const game = new Phaser.Game(crisp(Phaser, {
         type: Phaser.AUTO,
         parent: stageEl,
         width: W,
@@ -1401,7 +1402,7 @@ import bossMeta from '../assets/models/boss.json';
         loader: { imageLoadType: 'HTMLImageElement' },
         input: { touch: false, mouse: false, keyboard: false },
         scene: [ShambleScene]
-    });
+    }).config);
 
     function withScene(fn) {
         if (activeScene) fn(activeScene);

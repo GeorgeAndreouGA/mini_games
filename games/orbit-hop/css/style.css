@@ -500,3 +500,8 @@ body.has-touch .touch-btn.pressed {
   :root { --sky-ink: oklch(from var(--sky-now, #d4eaf7) clamp(0.18, calc((0.62 - l) * 1000), 0.97) 0 0); }
 }
 .title { color: var(--sky-ink); }
+
+/* ===== Desktop: board fills the window (css/desktop-fit.css in the hub) ===== */
+body.fit {
+    --fit-ar: 0.6667;
+}

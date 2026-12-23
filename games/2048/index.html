@@ -9,12 +9,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=8">
+  <link rel="stylesheet" href="css/style.css?v=9">
+  <link rel="stylesheet" href="../../css/desktop-fit.css?v=1">
 </head>
-<body class="comic-game g2048-game">
+<body class="comic-game g2048-game fit fit-root">
   <a href="../../" class="back-link">&larr; Back to Hub</a>
 
-  <div role="main" class="game-wrapper">
+  <div role="main" class="game-wrapper fit-flat">
     <h1 class="title">2048</h1>
     <div class="score-bar">
       <span class="score-label">Score: <span id="score">0</span></span>
@@ -27,7 +28,7 @@
       <button class="diff-btn" data-size="5" id="diff-5">Big 5&times;5</button>
     </div>
 
-    <div id="game-container" class="game-container">
+    <div id="game-container" class="game-container fit-board">
       <div id="game-stage" class="game-stage" role="group" aria-label="2048 board"></div>
 
       <div id="overlay-gameover" class="overlay overlay-gameover hidden">
@@ -67,7 +68,7 @@
   <script src="js/g2048-cursor.js?v=1"></script>
   <script src="js/g2048-ambient.js?v=1"></script>
   <script src="js/g2048-sound.js?v=1"></script>
-  <script src="js/game.js?v=5"></script>
+  <script src="js/game.js?v=6"></script>
   <script src="js/g2048-settings.js?v=3"></script>
 </body>
 </html>

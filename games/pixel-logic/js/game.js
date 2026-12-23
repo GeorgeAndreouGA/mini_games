@@ -185,6 +185,18 @@ import { gridClues, lineClue, sameClue, generatePuzzle } from './pixel-solver.mj
 
     let activeScene = null;
 
+    // Desktop layout (css/desktop-fit.css in the hub): the space kept for the board, or
+    // null on phones and tablets, where the board is sized as before.
+    const FIT_QUERY = '(min-width: 1000px) and (min-height: 560px) and (min-aspect-ratio: 5/4) and (hover: hover) and (pointer: fine)';
+    function fitBoardArea() {
+        if (!window.matchMedia(FIT_QUERY).matches) return null;
+        const style = getComputedStyle(document.querySelector('.fit-root'));
+        const column = parseFloat(String(style.gridTemplateColumns).split(' ')[1]);
+        if (!column) return null;
+        // Less the padding above and below, the drop shadow and the 4px frame.
+        return { w: column - 8, h: window.innerHeight - 2 * parseFloat(style.paddingTop) - 14 };
+    }
+
     class PixelLogicScene extends Phaser.Scene {
         constructor() {
             super('PixelLogicScene');
@@ -398,6 +410,7 @@ import { gridClues, lineClue, sameClue, generatePuzzle } from './pixel-solver.mj
             // on the left and is sized by height; see the last CSS block.
             const landscape = LANDSCAPE_MQ.matches;
             const mobile = vw <= 600 || landscape;
+            const fit = fitBoardArea();
             let availW;
             let availH;
             if (landscape) {
@@ -409,13 +422,17 @@ import { gridClues, lineClue, sameClue, generatePuzzle } from './pixel-solver.mj
                 // Phones: body side padding (2 x 4px) + board border (2 x 4px) + 2px slack.
                 availW = Math.max(260, vw - 18);
                 availH = Infinity;
+            } else if (fit) {
+                availW = fit.w;
+                availH = fit.h;
             } else {
                 availW = Math.min(860, vw - 64);
                 availH = Math.max(300, vh - 400);
             }
             const unitsW = n + rowSlots * SLOT_K + 0.5;
             const unitsH = n + colSlots * SLOT_K + 0.5;
-            const maxCell = n <= 5 ? 64 : n <= 10 ? 48 : 40;
+            let maxCell = n <= 5 ? 64 : n <= 10 ? 48 : 40;
+            if (fit && !mobile) maxCell = n <= 5 ? 130 : n <= 10 ? 86 : 60;
             const cell = Phaser.Math.Clamp(Math.floor(Math.min(availW / unitsW, availH / unitsH)), landscape ? 12 : 16, maxCell);
             const slot = cell * SLOT_K;
             const gridX = Math.round(rowSlots * slot + cell * 0.4);

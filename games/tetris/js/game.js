@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { crisp } from './crisp.js';
 import { meta, hooks, THEMES, paintBlock, canvasPainter } from './tetris-meta.js';
 
 (() => {
@@ -1109,7 +1110,7 @@ import { meta, hooks, THEMES, paintBlock, canvasPainter } from './tetris-meta.js
         startBestEl.textContent = b > 0 ? 'Best: ' + b : '';
     }
 
-    const game = new Phaser.Game({
+    const game = new Phaser.Game(crisp(Phaser, {
         type: Phaser.AUTO,
         parent: stageEl,
         width: BOARD_W,
@@ -1117,7 +1118,7 @@ import { meta, hooks, THEMES, paintBlock, canvasPainter } from './tetris-meta.js
         backgroundColor: '#111111',
         antialias: false,
         scene: [TetrisScene]
-    });
+    }).config);
 
     // The preview canvases show one piece on small screens and three on big ones.
     const onNarrowChange = () => { if (activeScene) activeScene.drawPreviews(); };

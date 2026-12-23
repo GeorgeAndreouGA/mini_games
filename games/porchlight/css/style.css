@@ -656,3 +656,24 @@ body:not(.playing) .side { display: none; }
     color: var(--ink);
     color: oklch(from var(--sky-now, #ffe9d2) clamp(0.22, (0.62 - l) * 1000, 0.98) 0 h);
 }
+
+/* ===== Desktop: board fills the window (css/desktop-fit.css in the hub) ===== */
+/* The map view adapts to any shape, so it takes all the width there is. */
+body.fit {
+    --fit-ar: 1.9;
+}
+
+@media (min-width: 1000px) and (min-height: 560px) and (min-aspect-ratio: 5/4) and (hover: hover) and (pointer: fine) {
+    .stage.fit-board {
+        height: var(--fit-board-h);
+    }
+
+    .container > .side {
+        margin-bottom: 14px;
+    }
+
+    .container > .side .needs {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 6px;
+    }
+}

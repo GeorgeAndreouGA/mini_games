@@ -9,12 +9,13 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=9">
+    <link rel="stylesheet" href="css/style.css?v=10">
+    <link rel="stylesheet" href="../../css/desktop-fit.css?v=1">
 </head>
-<body class="comic-game memory-game">
+<body class="comic-game memory-game fit fit-root">
     <a href="../../" class="back-link">&larr; Back to Hub</a>
 
-    <div role="main" class="container">
+    <div role="main" class="container fit-flat">
         <h1 class="title">Memory Cards</h1>
 
         <div class="stats-bar">
@@ -28,7 +29,7 @@
             <button class="diff-btn" data-difficulty="hard">Hard</button>
         </div>
 
-        <div class="game-stage" id="game-stage" role="group" aria-label="Memory Cards board"></div>
+        <div class="game-stage fit-board" id="game-stage" role="group" aria-label="Memory Cards board"></div>
 
         <button class="btn" id="new-game-btn">New Game</button>
 
@@ -58,7 +59,7 @@
     <script src="js/memory-cursor.js?v=1"></script>
     <script src="js/memory-ambient.js?v=1"></script>
     <script src="js/memory-sound.js?v=1"></script>
-    <script src="js/game.js?v=10"></script>
+    <script src="js/game.js?v=11"></script>
     <script src="js/memory-settings.js?v=3"></script>
 </body>
 </html>

@@ -45,7 +45,13 @@ import { DuelScene, MINIS, loadSeries, saveSeries } from './scene.js';
         const ar = (long - 18) / Math.max(1, short - 18);
         W = clamp(Math.round((H * ar) / 4) * 4, 960, 1300);
     }
-    const RES = clamp(Math.round(window.devicePixelRatio || 1), 1, 2);
+    let RES = clamp(Math.round(window.devicePixelRatio || 1), 1, 2);
+    // The desktop layout (css/desktop-fit.css in the hub) shows the board much bigger
+    // than its own size, so render more pixels there.
+    if (window.matchMedia('(min-width: 1000px) and (min-height: 560px) and (min-aspect-ratio: 5/4) and (hover: hover) and (pointer: fine)').matches) {
+        const needed = (document.getElementById('board').clientWidth * (window.devicePixelRatio || 1)) / W;
+        RES = clamp(Math.ceil((needed - 0.1) * 2) / 2, RES, 2);
+    }
     view.W = W;
     view.H = H;
     view.RES = RES;

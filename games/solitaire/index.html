@@ -9,10 +9,11 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=2">
+    <link rel="stylesheet" href="css/style.css?v=3">
+    <link rel="stylesheet" href="../../css/desktop-fit.css?v=1">
 </head>
-<body class="comic-game solitaire-game">
-    <div role="main" class="container">
+<body class="comic-game solitaire-game fit">
+    <div role="main" class="container fit-root">
         <a href="../../" class="back-link">&larr; Back to Hub</a>
         <h1 class="title">Solitaire</h1>
 
@@ -38,7 +39,7 @@
             <button class="tool-btn" id="btn-pause" aria-label="Pause">&#10074;&#10074; Pause</button>
         </div>
 
-        <div class="canvas-wrapper">
+        <div class="canvas-wrapper fit-board">
             <div id="game-stage" class="game-stage" role="group" aria-label="Solitaire table"></div>
             <div id="overlay" class="overlay">
                 <div class="overlay-content">

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { crisp } from './crisp.js';
 import { meta, hooks, BALLS, PADDLES } from './breakout-meta.js';
 
 (() => {
@@ -1384,7 +1385,7 @@ import { meta, hooks, BALLS, PADDLES } from './breakout-meta.js';
     };
     meta.init();
 
-    const game = new Phaser.Game({
+    const game = new Phaser.Game(crisp(Phaser, {
         type: Phaser.AUTO,
         parent: stageEl,
         width: W,
@@ -1396,7 +1397,7 @@ import { meta, hooks, BALLS, PADDLES } from './breakout-meta.js';
             roundPixels: true
         },
         scene: [BreakoutScene]
-    });
+    }).config);
 
     function clearKeys() {
         for (const k of Object.keys(keys)) keys[k] = false;

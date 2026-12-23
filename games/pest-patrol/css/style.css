@@ -1259,3 +1259,15 @@ body.force-reduced-motion .hud-value.flash { animation: none !important; }
   :root { --sky-ink: oklch(from var(--sky-now, #d4eaf7) clamp(0.18, calc((0.62 - l) * 1000), 0.97) 0 0); }
 }
 .title { color: var(--sky-ink); }
+
+/* ===== Desktop: board fills the window (css/desktop-fit.css in the hub) ===== */
+body.fit {
+    --fit-ar: 1.5;
+}
+
+@media (min-width: 1000px) and (min-height: 560px) and (min-aspect-ratio: 5/4) and (hover: hover) and (pointer: fine) {
+    .td-dock {
+        width: 100%;
+        margin-bottom: 14px;
+    }
+}

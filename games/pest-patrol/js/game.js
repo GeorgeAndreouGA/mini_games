@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { crisp } from './crisp.js';
 import {
     Sim, MAPS, TOWERS, TOWER_ORDER, TARGET_LABELS, BUGS, TILE, COLS, ROWS, WIDTH, HEIGHT,
     WIN_WAVE, MAX_LEVEL, makeWave, towerStats, SELL_RATE
@@ -47,6 +48,7 @@ import { makeTextures, drawGarden, makeCtx, INK } from './pest-art.js';
     let portrait = portraitMQ.matches;
     let scene = null;
     let game = null;
+    let renderK = 1; // backing pixels per game pixel on big desktop boards (crisp.js)
 
     const state = {
         phase: 'menu',          // menu | playing | paused | over | victory
@@ -157,7 +159,7 @@ import { makeTextures, drawGarden, makeCtx, INK } from './pest-art.js';
             boardEl.dataset.orient = portrait ? 'portrait' : 'landscape';
             const w = frameW();
             const h = frameH();
-            if (this.scale.width !== w || this.scale.height !== h) this.scale.resize(w, h);
+            if (this.scale.width !== w * renderK || this.scale.height !== h * renderK) this.scale.resize(w * renderK, h * renderK);
             this.uiCtx = makeCtx(this.uiGfx, portrait);
             this.fxCtx = makeCtx(this.fxGfx, portrait);
             this.particles.length = 0;
@@ -1259,7 +1261,7 @@ import { makeTextures, drawGarden, makeCtx, INK } from './pest-art.js';
 
     if (TOUCH_DEVICE) document.body.classList.add('has-touch');
 
-    game = new Phaser.Game({
+    const sharp = crisp(Phaser, {
         type: Phaser.AUTO,
         parent: stageEl,
         width: frameW(),
@@ -1270,6 +1272,8 @@ import { makeTextures, drawGarden, makeCtx, INK } from './pest-art.js';
         input: { keyboard: false, mouse: false, touch: false, gamepad: false },
         scene: [PestScene]
     });
+    renderK = sharp.k;
+    game = new Phaser.Game(sharp.config);
 
     // Small hook for automated checks and debugging.
     window.__pestPhaserGame = game;

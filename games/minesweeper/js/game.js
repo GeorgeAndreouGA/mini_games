@@ -10,6 +10,7 @@ import Phaser from 'phaser';
     const MINE_COUNT = 60;
     const MIN_CELL = 14;
     const MAX_CELL = 56;
+    const FIT_MAX_CELL = 80;
     const TOUCH_HOLD_DELAY_MS = window.matchMedia('(max-width: 640px)').matches ? 260 : 300;
     const TOUCH_CANCEL_MOVE_PX = window.matchMedia('(max-width: 640px)').matches ? 11 : 13;
     const TOUCH_CANCEL_MOVE_SQ = TOUCH_CANCEL_MOVE_PX * TOUCH_CANCEL_MOVE_PX;
@@ -42,6 +43,18 @@ import Phaser from 'phaser';
     const overlayMsgEl = document.getElementById('overlay-message');
     const overlayTimeEl = document.getElementById('overlay-time');
     const playAgainBtn = document.getElementById('play-again-btn');
+
+    // Desktop layout (css/desktop-fit.css in the hub): the space kept for the board, or
+    // null on phones and tablets, where the board is sized as before.
+    const FIT_QUERY = '(min-width: 1000px) and (min-height: 560px) and (min-aspect-ratio: 5/4) and (hover: hover) and (pointer: fine)';
+    function fitBoardArea() {
+        if (!window.matchMedia(FIT_QUERY).matches) return null;
+        const style = getComputedStyle(document.querySelector('.fit-root'));
+        const column = parseFloat(String(style.gridTemplateColumns).split(' ')[1]);
+        if (!column) return null;
+        // Less the padding above and below, the drop shadow and the 4px frame.
+        return { w: column - 8, h: window.innerHeight - 2 * parseFloat(style.paddingTop) - 14 };
+    }
 
     let activeScene = null;
 
@@ -93,6 +106,11 @@ import Phaser from 'phaser';
                 const boardH = vh - 28 - border;
                 const fit = Math.floor(Math.min(boardW / this.cols, boardH / this.rows));
                 return Phaser.Math.Clamp(fit, MIN_CELL, MAX_CELL);
+            }
+            const fit = fitBoardArea();
+            if (fit) {
+                const size = Math.floor(Math.min(fit.w / this.cols, fit.h / this.rows));
+                return Phaser.Math.Clamp(size, MIN_CELL, FIT_MAX_CELL);
             }
             const availW = containerEl.clientWidth - border;
             const top = wrapperEl.getBoundingClientRect().top + window.scrollY;

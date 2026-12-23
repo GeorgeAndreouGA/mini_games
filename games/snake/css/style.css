@@ -885,3 +885,25 @@ body.force-reduced-motion #snake-star-layer {
   :root { --sky-ink: oklch(from var(--sky-now, #d4eaf7) clamp(0.18, calc((0.62 - l) * 1000), 0.97) 0 0); }
 }
 .controls-hint { color: var(--sky-ink); }
+
+/* ===== Desktop: the board takes all the height under the header =====
+   The hint and How to Play scroll below it. */
+@media (min-width: 1000px) and (min-height: 560px) and (min-aspect-ratio: 5/4) and (hover: hover) and (pointer: fine) {
+    body {
+        padding: 10px 14px;
+    }
+
+    .game-header {
+        margin-bottom: 8px;
+    }
+
+    /* 96px = body padding, header, frame, shadow and room for the combo bar. */
+    .canvas-wrapper {
+        width: min(calc(100vw - 42px), calc((100vh - 96px) * var(--grid-aspect, 1)));
+    }
+
+    .how-to-play,
+    .combo-bar-wrap {
+        max-width: min(calc(100vw - 42px), calc((100vh - 96px) * var(--grid-aspect, 1)));
+    }
+}

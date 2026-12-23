@@ -191,6 +191,7 @@ window.HubScores && HubScores.report('sudoku', seconds, { lower: true, fmt: 'tim
 
 - **Phone landscape layouts.** Every game has a layout for a phone held sideways, with a settings gear (a settings menu in Bazaar Breach) and on-screen controls that fit the screen, as well as layouts for portrait phones, tablets and desktop.
 - **Landscape-only games.** Shamble Town, Jet Courier, Duel Party and Bazaar Breach are made for a phone held sideways. In portrait a full-screen "turn your phone" card is shown (pure CSS, so it works before any script runs) and the game pauses. On Chrome for Android the first tap also goes fullscreen and locks the orientation to landscape; iOS cannot lock the screen, so there the card waits for the player to rotate. The logic lives in `js/landscape-guard.js` in each of those games.
+- **Big boards on a PC.** In a desktop browser window (at least 1000×560, wider than 5:4, mouse input) the board fills the height of the window, and the title, scores and buttons sit in a column beside it. Phones, tablets and narrow windows keep the stacked layouts. The shared rules are in `hub/css/desktop-fit.css`; games with a fixed pixel size also render at a higher resolution there (`js/crisp.js`). Snake keeps its own header and Bazaar Breach is already full screen.
 - **Reduced motion.** The hub and the games follow the OS "reduce motion" setting by default, and every settings panel has a Motion toggle.
 - **Keyboard and screen readers.** The hub's search box and score board are labelled and work from the keyboard. In every settings panel the toggles are labelled groups with pressed states, and a closed panel cannot be reached with Tab. Text that sits on the animated sky switches colour so it stays readable at night. A cross-game QA sweep (axe checks, real-pixel contrast, layouts at 12 screen sizes) fixed the problems it found; see the v1.0.0 release notes.
 
@@ -273,7 +274,8 @@ mini_games/
 │   ├── index.html              # One <a class="game-card"> per game
 │   ├── css/
 │   │   ├── style.css
-│   │   └── library.css         # Search bar, favorites, quick-play chips, high-score board
+│   │   ├── library.css         # Search bar, favorites, quick-play chips, high-score board
+│   │   └── desktop-fit.css     # Big-board layout on PCs (loaded by the games)
 │   └── js/
 │       ├── main.js             # Card interactions
 │       ├── hub-scores.js       # Shared data layer: scores, favorites, recent (also loaded by games)
@@ -467,7 +469,7 @@ The build script (`scripts/build.mjs`) uses esbuild to:
 
 Five games also check their content before bundling, so a rules bug fails the image build instead of shipping: Daily Weave and Pixel Logic (`npm run check` verifies every puzzle has exactly one answer reachable by logic), Tidepool Tumble (`npm run check` runs the match-3 rules checks), Porchlight Stories (a bot finishes all three stories) and Bramble Bee (a bot flies every course to 200 flowers). Balance helpers that are not part of the build: `node scripts/simulate.mjs` in Pest Patrol (plays whole games with bots), `node scripts/bot.mjs` in Tidepool Tumble (plays Voyage levels) and `npm test` in Bazaar Breach (bot matches and rules).
 
-The same build also runs for a game on its own, but the hub and the games are meant to be served from one origin. To try a game as it runs in production, build it, copy `dist/` to `<site>/games/<slug>/`, copy `hub/js/hub-scores.js` to `<site>/js/`, and serve `<site>` with any static file server. For games without a build step (Tic-Tac-Toe, hub), serve the directory directly:
+The same build also runs for a game on its own, but the hub and the games are meant to be served from one origin. To try a game as it runs in production, build it, copy `dist/` to `<site>/games/<slug>/`, copy `hub/js/hub-scores.js` to `<site>/js/` and `hub/css/desktop-fit.css` to `<site>/css/`, and serve `<site>` with any static file server. For games without a build step (Tic-Tac-Toe, hub), serve the directory directly:
 
 ```bash
 npx serve games/tic-tac-toe
@@ -480,7 +482,8 @@ npx serve games/tic-tac-toe
 3. In `nginx/default.conf.template` add an `upstream` and a `location ${BASE_PATH}/games/<slug>/` block, copying an existing pair.
 4. In `hub/index.html` add a card: `<a href="games/<slug>/" class="game-card" data-color="...">` with `.card-emoji`, `.card-title` and `.card-desc`. Optional `data-tags="puzzle logic ..."` adds search keywords. Each `data-color` has its own rules in `hub/css/style.css`, so add one there for a new colour. Search, favorites, recently played and the score board then pick the card up on their own.
 5. Load `../../js/hub-scores.js` in the game's `index.html` and call `HubScores.report(...)` when a run ends (see [Reporting a best score](#reporting-a-best-score-from-a-game)).
-6. Add the game to the README: a row in its category table, and a picture in the gallery below it. Pictures are 960×780 JPEGs (quality 80) in `docs/screenshots/<slug>.jpg`, made from a 1280×1040 browser window with the game mid-play on the production build.
+6. Give the board the whole window on a PC: load `../../css/desktop-fit.css` after the game's own stylesheet, add `fit` to `<body>`, `fit-root` to the element holding the header and board and `fit-board` to the board, and set `body.fit { --fit-ar: <width / height> }`. The comment at the top of that file covers the other cases.
+7. Add the game to the README: a row in its category table, and a picture in the gallery below it. Pictures are 960×780 JPEGs (quality 80) in `docs/screenshots/<slug>.jpg`, made from a 1280×1040 browser window with the game mid-play on the production build.
 
 Two things to remember when you test a new game:
 

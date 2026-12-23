@@ -20,6 +20,11 @@ export const other = (team) => (team === 'raider' ? 'sentinel' : 'raider');
 export const eyeOf = (a) => ({ x: a.pos.x, y: a.pos.y + (a.crouching ? EYE_CROUCH : EYE), z: a.pos.z });
 export const forwardOf = (yaw, pitch = 0) => ({ x: -Math.sin(yaw) * Math.cos(pitch), y: Math.sin(pitch), z: -Math.cos(yaw) * Math.cos(pitch) });
 
+const own = (table, key) => Object.prototype.hasOwnProperty.call(table, key);
+
+/** The weapon, grenade or gear called `id`, and nothing else (ids come off the network). */
+export const itemOf = (id) => [WEAPONS, GRENADES, GEAR].find((table) => own(table, id))?.[id];
+
 /** Which of a map's bomb sites a position is in, or null. */
 export function inSite(def, pos) {
   for (const [name, s] of Object.entries(def.sites)) {
@@ -79,6 +84,9 @@ export class Match {
   constructor({ map, perTeam = 5, difficulty = 'normal', playerTeam = 'sentinel', spectate = false, rng = Math.random, sight = Infinity }) {
     this.map = map;
     this.sight = sight; // how far the weather lets anyone make somebody out
+    // A browser's copy of an online match: it moves and shoots for its own
+    // player straight away, while the server decides who is hurt.
+    this.puppet = false;
     this.rng = rng;
     this.difficulty = difficulty;
     this.grid = createRayGrid(map.boxes.filter((b) => !b.ground), HALF);
@@ -235,8 +243,8 @@ export class Match {
 
   /** Why `id` cannot be bought right now, or null when it can. */
   refusal(a, id) {
-    const def = WEAPONS[id] || GRENADES[id] || GEAR[id];
-    if (!def) return 'Unknown item';
+    const def = itemOf(id);
+    if (!def?.price) return 'Unknown item';
     if (!this.canBuy(a)) return 'Buy time is over';
     if (def.team && def.team !== a.team) return 'Not for your team';
     if (GRENADES[id]) {
@@ -317,15 +325,16 @@ export class Match {
     return spread + Math.min(a.shots, 10) * def.spread * 0.3;
   }
 
-  shoot(a, w) {
+  /** Fire once. `aim` is what an online player saw down their own sights. */
+  shoot(a, w, aim = { yaw: a.yaw + a.punch.yaw, pitch: a.pitch + a.punch.pitch }) {
     const def = WEAPONS[w.id];
     w.mag--;
     a.fireTimer = def.interval;
     const spread = this.spreadOf(a, def);
     const r = spread * Math.sqrt(this.rng());
     const angle = this.rng() * Math.PI * 2;
-    const pitch = a.pitch + a.punch.pitch + r * Math.sin(angle);
-    const yaw = a.yaw + a.punch.yaw + (r * Math.cos(angle)) / Math.max(0.3, Math.cos(pitch));
+    const pitch = aim.pitch + r * Math.sin(angle);
+    const yaw = aim.yaw + (r * Math.cos(angle)) / Math.max(0.3, Math.cos(pitch));
     const origin = eyeOf(a);
     const dir = forwardOf(yaw, pitch);
     const end = this.trace(a, origin, dir, def, w.id);
@@ -335,7 +344,7 @@ export class Match {
     a.shots++;
     a.sinceShot = 0;
     if (def.scope) a.scoped = 0;
-    this.emit('shot', { actor: a, weapon: w.id, origin, dir, end });
+    this.emit('shot', { actor: a, weapon: w.id, origin, dir, end, aim });
     this.noise(a, origin);
   }
 
@@ -375,7 +384,7 @@ export class Match {
       const point = { x: x + dir.x * wall, y: y + dir.y * wall, z: z + dir.z * wall };
       if (wall >= 150) return point;
       const kind = box >= 0 ? this.grid.boxes[box].kind : 'sand';
-      this.emit('impact', { point, normal, kind });
+      this.emit('impact', { point, normal, kind, by: shooter.id });
       if (kind !== 'wood' || !def.wallbang) return point;
       // Punch through the crate or door and carry on, weaker.
       strength *= def.wallbang;
@@ -425,7 +434,7 @@ export class Match {
   }
 
   damage(victim, amount, attacker, weapon, zone, armorLoss, point) {
-    if (!victim.alive || this.phase === 'done') return;
+    if (this.puppet || !victim.alive || this.phase === 'done') return;
     victim.armor = Math.max(0, victim.armor - armorLoss);
     victim.hp -= amount;
     this.emit('hit', { victim, attacker, weapon, zone, damage: amount, point });
@@ -460,6 +469,8 @@ export class Match {
 
   throwGrenade(a, type, soft) {
     a.inventory[type]--;
+    // The server throws the real one.
+    if (this.puppet) return this.emit('throw', { actor: a, type, soft });
     const dir = forwardOf(a.yaw, a.pitch + 0.08);
     const speed = soft ? 8 : 17;
     const eye = eyeOf(a);
@@ -471,7 +482,7 @@ export class Match {
     // Do not let the throw start inside a wall.
     const g = this.grenades[this.grenades.length - 1];
     if (!this.grid.clear(eye, g.pos)) Object.assign(g.pos, eye);
-    this.emit('throw', { actor: a, grenade: g });
+    this.emit('throw', { actor: a, grenade: g, type, soft });
   }
 
   updateGrenades(dt) {
@@ -561,7 +572,6 @@ export class Match {
   applyCommand(a, cmd, dt) {
     a.yaw = cmd.yaw;
     a.pitch = Math.max(-1.5, Math.min(1.5, cmd.pitch));
-    const frozen = this.phase === 'freeze';
     if (cmd.weapon) this.switchTo(a, cmd.weapon === 'last' ? a.lastActive : cmd.weapon);
     if (!this.has(a, a.active)) this.switchTo(a, this.bestSlot(a));
 
@@ -569,7 +579,14 @@ export class Match {
     else if (a.crouching && blocking(this.grid, a.pos.x, a.pos.y, a.pos.z, STAND) === null) a.crouching = false;
 
     this.useAction(a, cmd, dt);
+    this.walk(a, cmd, dt);
+    this.coolDown(a, dt);
+    this.trigger(a, cmd);
+  }
 
+  /** Run, walk, crouch and jump. */
+  walk(a, cmd, dt) {
+    const frozen = this.phase === 'freeze';
     const w = this.weaponOf(a);
     const def = w ? WEAPONS[w.id] : null;
     let speed = def ? def.speed : 5.0;
@@ -608,19 +625,22 @@ export class Match {
     move(this.grid, a, dt);
     if (a.landSpeed > 3.5) this.emit('land', { actor: a, speed: a.landSpeed });
     if (a.landSpeed > 10) this.damage(a, Math.round((a.landSpeed - 10) * 12), a, 'fall', 'legs', 0, a.pos);
-    if (a.onGround) {
-      a.stride += Math.hypot(a.pos.x - bx, a.pos.z - bz);
-      if (a.stride > 2.1) {
-        a.stride = 0;
-        const loud = !cmd.walk && !a.crouching;
-        if (loud) {
-          this.emit('footstep', { actor: a });
-          this.noise(a, a.pos, 13);
-        }
-      }
-    }
+    if (a.onGround) this.footsteps(a, Math.hypot(a.pos.x - bx, a.pos.z - bz), cmd.walk || a.crouching);
+  }
 
-    /* weapon timers */
+  footsteps(a, distance, quiet) {
+    a.stride += distance;
+    if (a.stride <= 2.1) return;
+    a.stride = 0;
+    if (quiet) return;
+    this.emit('footstep', { actor: a });
+    this.noise(a, a.pos, 13);
+  }
+
+  /** Recoil settling, flash blindness, and the draw, fire and reload timers. */
+  coolDown(a, dt) {
+    const w = this.weaponOf(a);
+    const def = w ? WEAPONS[w.id] : null;
     a.sinceShot += dt;
     if (a.sinceShot > Math.max(0.12, (def?.interval || 0) * 1.6)) {
       const fade = Math.exp(-dt * 9);
@@ -639,7 +659,13 @@ export class Match {
         w.reserve -= take;
       }
     }
+  }
 
+  /** What the fire buttons and reload do. */
+  trigger(a, cmd) {
+    const frozen = this.phase === 'freeze';
+    const w = this.weaponOf(a);
+    const def = w ? WEAPONS[w.id] : null;
     const pressed = cmd.fire && !a.fired;
     const altPressed = cmd.alt && !a.alted;
     a.fired = !!cmd.fire;
@@ -692,6 +718,7 @@ export class Match {
     if (!action) return;
     a.vel.x = a.vel.z = 0;
     a.progress += dt;
+    if (this.puppet) return;
     if (action === 'plant' && a.progress >= RULES.plant) {
       a.action = null;
       a.hasBomb = false;

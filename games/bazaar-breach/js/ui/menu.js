@@ -18,7 +18,9 @@ export function loadSettings(touch) {
   return settings;
 }
 
-export function createMenu(settings, { onVolume, onPlay, onStage }) {
+const NAME_KEY = 'bazaar:name';
+
+export function createMenu(settings, { onVolume, onPlay, onStage, onJoin, onLeave }) {
   const save = () => {
     try {
       localStorage.setItem(KEY, JSON.stringify(settings));
@@ -81,7 +83,7 @@ export function createMenu(settings, { onVolume, onPlay, onStage }) {
     $('credit-list').appendChild(item);
   }
 
-  const panels = ['menu-main', 'menu-settings', 'menu-help', 'menu-credits'];
+  const panels = ['menu-main', 'menu-online', 'menu-settings', 'menu-help', 'menu-credits'];
   const open = (id) => {
     for (const panel of panels) $(panel).hidden = panel !== id;
   };
@@ -90,6 +92,7 @@ export function createMenu(settings, { onVolume, onPlay, onStage }) {
   }
   for (const button of document.querySelectorAll('[data-back]')) {
     button.addEventListener('click', () => {
+      if (button.closest('#menu-online')) onLeave();
       open('menu-main');
       if (from === 'pause') {
         $('menu').hidden = true;
@@ -100,6 +103,30 @@ export function createMenu(settings, { onVolume, onPlay, onStage }) {
   }
   $('play').addEventListener('click', onPlay);
 
+  const name = $('set-name');
+  try {
+    name.value = localStorage.getItem(NAME_KEY) || '';
+  } catch (_) { /* nothing remembered */ }
+  const say = (message, busy = false) => {
+    $('online-status').textContent = message;
+    $('join').disabled = busy;
+  };
+  $('play-online').addEventListener('click', () => {
+    say('');
+    open('menu-online');
+    if (!name.value) name.focus();
+  });
+  $('menu-online').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const wanted = name.value.trim();
+    if (wanted.length < 2) return say('Type a name of at least 2 letters.');
+    try {
+      localStorage.setItem(NAME_KEY, wanted);
+    } catch (_) { /* not remembered this time */ }
+    name.blur();
+    onJoin(wanted);
+  });
+
   return {
     progress(done, total) {
       $('load-bar').firstElementChild.style.width = `${Math.round((done / total) * 100)}%`;
@@ -109,7 +136,8 @@ export function createMenu(settings, { onVolume, onPlay, onStage }) {
       loaded = loaded || on;
       if (!loaded) return;
       $('play').disabled = !on;
-      $('play').textContent = on ? 'Play' : 'Loading…';
+      $('play-online').disabled = !on;
+      $('play').textContent = on ? 'Play vs bots' : 'Loading…';
       $('load-bar').style.visibility = 'hidden';
     },
     fail(message) {
@@ -120,6 +148,16 @@ export function createMenu(settings, { onVolume, onPlay, onStage }) {
       from = 'menu';
       open('menu-main');
       $('menu').hidden = false;
+    },
+    /** What is happening with the connection, on the online panel. */
+    online(message, busy = false) {
+      say(message, busy);
+    },
+    /** Back to the online panel, to say why and let them try again. */
+    showOnline(message) {
+      this.show();
+      say(message);
+      open('menu-online');
     },
     /** Settings reached from the pause screen. */
     settingsFromPause() {

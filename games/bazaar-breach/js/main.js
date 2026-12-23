@@ -12,6 +12,7 @@ import { createViewmodel } from './engine/viewmodel.js';
 import { createWeather } from './engine/weather.js';
 import { createWorld } from './engine/world.js';
 import { createInput } from './input/input.js';
+import { OnlineMatch } from './net/client.js';
 import { Match, eyeOf, forwardOf, inSite, rayActor } from './sim/match.js';
 import { WEAPONS } from './sim/weapons.js';
 import { WEATHER, WEATHER_IDS } from './sim/weather.js';
@@ -58,7 +59,9 @@ const look = {
 const menu = createMenu(settings, {
   onVolume: (v) => sound.setVolume(v),
   onPlay: () => startMatch(),
-  onStage: () => stage()
+  onStage: () => stage(),
+  onJoin: (name) => joinOnline(name),
+  onLeave: () => leaveOnline()
 });
 sound.setVolume(settings.volume);
 
@@ -142,11 +145,11 @@ let lighting = null; // what the view model was last dressed in
 let stageNumber = 0;
 let lastRoll = {};
 
-/** Put the chosen (or a random) map and weather on screen, ready to play. */
-function stage() {
+/** Put the chosen (or a random, or the server's) map and weather on screen. */
+function stage(fixed) {
   const turn = ++stageNumber;
-  const mapId = roll(MAP_IDS, settings.map, lastRoll.map);
-  const sky = roll(WEATHER_IDS, settings.weather, lastRoll.weather);
+  const mapId = fixed?.map || roll(MAP_IDS, settings.map, lastRoll.map);
+  const sky = fixed?.weather || roll(WEATHER_IDS, settings.weather, lastRoll.weather);
   lastRoll = { map: mapId, weather: sky };
   menu.ready(false);
   staging = (async () => {
@@ -194,14 +197,19 @@ async function startMatch() {
   } finally {
     starting = false;
   }
-  sound.ambience(weatherId);
-  match = new Match({
+  begin(new Match({
     map: world.map,
     perTeam: Number(settings.size),
     difficulty: settings.difficulty,
     playerTeam: settings.team,
     sight: WEATHER[weatherId].sight
-  });
+  }));
+}
+
+/** Put the player into `next`, on the map that is on screen. */
+function begin(next) {
+  sound.ambience(weatherId);
+  match = next;
   player = match.player;
   previous = match.actors.map((a) => ({ ...a.pos }));
   places = match.actors.map((a) => ({ ...a.pos }));
@@ -212,6 +220,7 @@ async function startMatch() {
   state = 'playing';
   setPlaying(true);
   newRound();
+  closeBuy(false);
   handle(match.drain());
   document.activeElement?.blur();
   if (!touch) input.lock();
@@ -222,7 +231,7 @@ function newRound() {
   soldiers.reset();
   viewmodel.reset();
   closeBuy(false);
-  input.setView(player.yaw, 0);
+  input.setView(match.online ? match.spawnYaw : player.yaw, 0);
   input.standUp();
   look.spectating = null;
   look.killer = null;
@@ -238,6 +247,8 @@ function pause() {
   input.setActive(false);
   $('touch').hidden = true;
   $('board').hidden = true;
+  $('pause-title').textContent = match.online ? 'The match goes on' : 'Paused';
+  $('quit').textContent = match.online ? 'Leave game' : 'Quit to menu';
   $('pause').hidden = false;
   if (document.pointerLockElement) document.exitPointerLock();
   $('resume').focus();
@@ -255,7 +266,78 @@ function resume() {
   if (!touch) input.lock();
 }
 
-function toMenu() {
+/* ---------------- online ---------------- */
+
+let net = null;      // the connection, while online
+let arriving = 0;    // counts matches the server has announced
+let loading = false; // a new match's map is on its way
+
+function joinOnline(name) {
+  sound.start();
+  if (!window.HubNet) return menu.online('Online play is not available here.');
+  menu.online('Connecting…', true);
+  if (net) {
+    net.setProfile({ team: settings.team });
+    return net.join(name);
+  }
+  const link = window.HubNet.connect({ game: 'bazaar-breach', room: 'arena', name, profile: { team: settings.team } });
+  net = link;
+  // Anything said after leaving is ignored.
+  const on = (event, fn) => link.on(event, (data) => { if (net === link) fn(data); });
+  on('welcome', () => menu.online('Joining the game…', true));
+  on('refused', ({ message }) => {
+    if (match?.online) {
+      quitMatch();
+      menu.showOnline(message);
+    } else menu.online(message);
+  });
+  on('status', (status) => {
+    if (status !== 'offline') return;
+    if (match?.online) hud.announce('Connection lost', 'Trying to get back in…', 'alert', 30);
+    else menu.online('Cannot reach the server. Still trying…');
+  });
+  on('closed', ({ message }) => {
+    leaveOnline();
+    if (match?.online) quitMatch();
+    menu.showOnline(message);
+  });
+  on('game', ({ kind, data }) => {
+    if (kind === 'start') enter(data);
+    else if (!match?.online || loading) return;
+    else if (kind === 'snap') match.receive(data);
+    else if (kind === 'roster') match.setRoster(data);
+  });
+}
+
+function leaveOnline() {
+  const link = net;
+  net = null;
+  arriving++;
+  loading = false;
+  link?.leave();
+}
+
+/** The server has a match for us: load its map and step in. */
+async function enter(start) {
+  const turn = ++arriving;
+  loading = true;
+  menu.online('Loading the map…', true);
+  try {
+    await stage({ map: start.map, weather: start.weather });
+  } catch (_) {
+    return; // stage() has already said so
+  }
+  if (turn !== arriving || !net) return;
+  loading = false;
+  menu.online('');
+  const paused = state === 'paused';
+  begin(new OnlineMatch({ start, map: world.map, send: (data) => net?.input(data) }));
+  hud.announce(world.map.def.name, `${WEATHER[weatherId].name}. Round ${match.round}.`, '', 4);
+  if (paused) pause();
+}
+
+/** Drop the match on screen and go back to the menu. */
+function quitMatch() {
   state = 'menu';
   sound.ambience(null);
   // A fresh pick behind the menu for whoever left it to chance.
@@ -268,7 +350,13 @@ function toMenu() {
   for (const id of ['pause', 'end', 'board', 'buy']) $(id).hidden = true;
   for (const id of ['flash', 'fog', 'hurt']) $(id).style.opacity = 0;
   $('scope').hidden = true;
+  if (document.pointerLockElement) document.exitPointerLock();
   menu.show();
+}
+
+function toMenu() {
+  if (match?.online) leaveOnline();
+  quitMatch();
 }
 
 function playAgain() {
@@ -291,6 +379,8 @@ function endMatch(winner) {
   title.className = won ? 'won' : 'lost';
   $('end-score').textContent = `Your team ${match.score[player.squad]} : ${match.score[1 - player.squad]} them. You: ${player.kills} kills, ${player.deaths} deaths.`;
   hud.renderBoard(match, $('end-board'));
+  $('again').hidden = !!match.online;
+  $('end-next').hidden = !match.online;
   $('end').hidden = false;
   if (won) window.HubScores?.add('bazaar-breach', 1, { unit: 'wins' });
 }
@@ -494,12 +584,13 @@ function autoFire(dt) {
 function simulate(dt) {
   accumulator += dt;
   let steps = 0;
-  while (accumulator >= STEP && steps < 6 && state === 'playing') {
+  // An online match carries on behind the pause and end screens.
+  while (match && accumulator >= STEP && steps < 6 && (state === 'playing' || match.online)) {
     match.actors.forEach((a, i) => Object.assign(previous[i], a.pos));
-    const cmd = input.command(player, match, autoFire(STEP));
+    const cmd = state === 'playing' ? input.command(player, match, autoFire(STEP)) : null;
     // The buy menu takes the mouse; do not shoot through it.
-    if (hud.buyOpen) cmd.fire = cmd.alt = false;
-    match.update(STEP, player.alive ? cmd : null);
+    if (cmd && hud.buyOpen) cmd.fire = cmd.alt = false;
+    match.update(STEP, cmd && player.alive ? cmd : null);
     handle(match.drain());
     accumulator -= STEP;
     steps++;
@@ -660,9 +751,10 @@ function tick(dt) {
   if (state === 'menu' || state === 'loading') {
     menuCamera(dt);
   } else if (match) {
-    if (state === 'playing') simulate(dt);
+    const moving = state === 'playing' || match.online;
+    if (moving) simulate(dt);
     if (!match) return;
-    const running = state === 'playing' ? dt : 0;
+    const running = moving ? dt : 0;
     smooth();
     playCamera(running);
     camera.updateMatrixWorld();
@@ -698,7 +790,7 @@ function frame(now) {
   if (held) return;
   const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
   // A paused picture does not change; spare the battery.
-  if (state === 'paused' || state === 'ended') {
+  if ((state === 'paused' || state === 'ended') && !match?.online) {
     last = now;
     return;
   }

@@ -195,7 +195,7 @@ Online games share one small server, [`realtime/`](realtime/). There are no acco
 - **Names** are 2 to 16 letters, numbers, spaces, `-` or `_`, unique per game ignoring case, and rude or reserved names are refused.
 - **Chat** is filtered on the server: swearing is masked, and links, email addresses and phone numbers are removed. Set `CHAT: "phrases"` on the `realtime` service in `docker-compose.yml` to allow preset phrases only. There is no private chat, and players can mute each other.
 - **Limits** cover message size and rate, players per room (a full room gets a second copy), 200 players in total, and only pages from the same host may connect.
-- **Adding a game:** add one line to `GAMES` in [`realtime/lib/rooms.js`](realtime/lib/rooms.js), load [`hub/js/hub-net.js`](hub/js/hub-net.js) from the game page and call `HubNet.connect`. The API is documented at the top of that file.
+- **Adding a game:** add a settings file to [`realtime/games/`](realtime/games/) (room size, update rate and, for games that need them, server-side rules), load [`hub/js/hub-net.js`](hub/js/hub-net.js) from the game page and call `HubNet.connect`. The API is documented at the top of that file.
 - **Local development:** `cd realtime && npm ci && PORT=8787 node server.js`, then on a `localhost` page set `window.HUB_RT_URL = 'ws://127.0.0.1:8787/ws'`. `npm test` runs the server tests.
 - **Behind your own host proxy**, `/mini-games/rt` needs the WebSocket upgrade headers, as in [`host-nginx.conf`](host-nginx.conf). Without them the games still run, but nobody sees anyone else.
 

@@ -5,13 +5,7 @@
 
 const crypto = require('node:crypto');
 const { checkName, cleanChat, cleanData, Bucket } = require('./safety');
-
-// One line per game that may connect. `cap` is players per copy of a room;
-// `reserved` are character names players may not take.
-const GAMES = {
-  'snowbell-cove': { cap: 16, reserved: ['pip', 'moss', 'juniper', 'sorrel', 'tansy', 'fennel', 'hazel', 'clover', 'barnaby', 'nettle'] },
-  porchlight: { cap: 12 }
-};
+const GAMES = require('../games');
 
 const LIMITS = {
   players: 200,          // whole server
@@ -20,6 +14,7 @@ const LIMITS = {
   dataBytes: 512,
   sharedKeys: 16,
   sharedMax: 1000000,
+  dataBytesMax: 2048,
   refusals: 10,          // name attempts per connection
   strikes: 80            // over-limit messages before we hang up
 };
@@ -43,8 +38,23 @@ class Rooms {
   get playerCount() { return this.ids.size; }
   get roomCount() { return this.rooms.size; }
 
-  attach(conn) {
+  buckets(rates = {}) {
     const t = this.now();
+    const make = (name, rate, burst) => new Bucket(...(rates[name] || [rate, burst]), t);
+    return {
+      all: make('all', 30, 60),
+      state: make('state', 10, 20),
+      msg: make('msg', 3, 8),
+      chat: make('chat', 0.8, 4),
+      input: make('input', 40, 60),
+      add: make('add', 4, 8),
+      move: make('move', 1.5, 5),
+      profile: make('profile', 2, 6),
+      who: make('who', 1, 4)
+    };
+  }
+
+  attach(conn) {
     const player = {
       conn,
       id: 0,
@@ -53,16 +63,7 @@ class Rooms {
       strikes: 0,
       dirty: false,
       state: {},
-      buckets: {
-        all: new Bucket(30, 60, t),
-        state: new Bucket(10, 20, t),
-        msg: new Bucket(3, 8, t),
-        chat: new Bucket(0.8, 4, t),
-        add: new Bucket(4, 8, t),
-        move: new Bucket(1.5, 5, t),
-        profile: new Bucket(2, 6, t),
-        who: new Bucket(1, 4, t)
-      }
+      buckets: this.buckets()
     };
     return {
       message: (raw) => this.receive(player, raw),
@@ -107,6 +108,7 @@ class Rooms {
     switch (m.t) {
       case 'state': return this.setState(player, m);
       case 'msg': return this.message(player, m);
+      case 'input': return this.input(player, m);
       case 'move': return this.move(player, m);
       case 'profile': return this.setProfile(player, m);
       case 'add': return this.add(player, m);
@@ -141,12 +143,13 @@ class Rooms {
     player.id = this.nextId++;
     player.joined = true;
     player.game = m.game;
-    player.cap = config.cap;
+    player.config = config;
+    player.buckets = this.buckets(config.rates);
     player.name = name.name;
     player.slot = slot;
     player.token = typeof m.token === 'string' && /^[a-f0-9]{32}$/.test(m.token) ? m.token : crypto.randomBytes(16).toString('hex');
     player.profile = cleanData(m.profile, this.limits.profileBytes) || {};
-    player.state = cleanData(m.state, this.limits.stateBytes) || {};
+    player.state = cleanData(m.state, this.stateBytes(player)) || {};
     this.names.set(slot, player);
     this.ids.set(player.id, player);
     this.enter(player, m.room);
@@ -160,9 +163,10 @@ class Rooms {
       const key = player.game + '/' + label;
       const found = this.rooms.get(key);
       if (!found) {
-        room = { key, label, base: wanted, born: this.now(), players: new Set(), shared: {} };
+        room = { key, label, base: wanted, born: this.now(), players: new Set(), shared: {}, config: player.config, flushed: 0 };
         this.rooms.set(key, room);
-      } else if (found.players.size < player.cap) {
+        this.openRules(room);
+      } else if (found.players.size < (player.config.cap || 12)) {
         room = found;
       }
     }
@@ -174,7 +178,40 @@ class Rooms {
       room: room.label, now: this.now(), age: this.now() - room.born, players: others, shared: room.shared, chat: this.chat
     });
     this.broadcast(room, { t: 'join', player: this.view(player) }, player);
+    this.rule(room, 'join', this.view(player));
   }
+
+  // A game's own server rules (games/<slug>.js), given only what they may touch.
+  openRules(room) {
+    if (typeof room.config.create !== 'function') return;
+    const api = {
+      label: room.label,
+      base: room.base,
+      now: () => this.now(),
+      players: () => [...room.players].map((p) => this.view(p)),
+      send: (id, kind, data) => {
+        const p = this.ids.get(id);
+        if (p && p.room === room) this.send(p, { t: 'game', k: kind, d: data });
+      },
+      broadcast: (kind, data) => this.broadcast(room, { t: 'game', k: kind, d: data }),
+      share: (key, value) => {
+        room.shared[key] = value;
+        this.broadcast(room, { t: 'shared', key, value, by: 0 });
+      }
+    };
+    try { room.rules = room.config.create(api) || null; } catch (err) { this.report(room, 'create', err); }
+  }
+
+  report(room, hook, err) {
+    console.error('game rule failed: ' + room.key.split('/')[0] + '.' + hook + ': ' + (err && err.message));
+  }
+
+  rule(room, hook, ...args) {
+    if (!room.rules || typeof room.rules[hook] !== 'function') return undefined;
+    try { return room.rules[hook](...args); } catch (err) { this.report(room, hook, err); return undefined; }
+  }
+
+  stateBytes(player) { return player.config.stateBytes || this.limits.stateBytes; }
 
   view(p) { return { id: p.id, name: p.name, profile: p.profile, state: p.state }; }
 
@@ -184,8 +221,11 @@ class Rooms {
     room.players.delete(player);
     player.room = null;
     player.dirty = false;
-    if (!room.players.size) this.rooms.delete(room.key);
-    else this.broadcast(room, { t: 'leave', id: player.id });
+    this.rule(room, 'leave', this.view(player));
+    if (!room.players.size) {
+      this.rule(room, 'close');
+      this.rooms.delete(room.key);
+    } else this.broadcast(room, { t: 'leave', id: player.id });
   }
 
   drop(player) {
@@ -201,29 +241,45 @@ class Rooms {
     if (typeof m.room !== 'string' || !ROOM_RE.test(m.room) || this.over(player, 'move')) return;
     if (player.room && player.room.base === m.room) return;
     this.exit(player);
-    player.state = cleanData(m.state, this.limits.stateBytes) || {};
+    player.state = cleanData(m.state, this.stateBytes(player)) || {};
     this.enter(player, m.room);
   }
 
   setState(player, m) {
     if (this.over(player, 'state')) return;
-    const state = cleanData(m.s, this.limits.stateBytes);
+    let state = cleanData(m.s, this.stateBytes(player));
     if (!state) return;
+    const ruled = this.rule(player.room, 'state', this.view(player), state);
+    if (ruled === false) return;
+    if (ruled && typeof ruled === 'object') state = ruled;
     player.state = state;
     player.dirty = true;
   }
 
-  // Called a few times a second: one message per room with everyone who moved.
+  // Called often: each room sends one message with everyone who moved, at its own pace.
   tick() {
+    const now = this.now();
     for (const room of this.rooms.values()) {
+      const every = Math.max(25, room.config.tickMs || 110);
+      const since = now - room.flushed;
+      if (since < every - 4) continue;
+      room.flushed = now;
+      this.rule(room, 'tick', Math.min(since, 1000));
       const list = [];
       for (const p of room.players) {
         if (!p.dirty) continue;
         p.dirty = false;
         list.push([p.id, p.state]);
       }
-      if (list.length) this.broadcast(room, { t: 'states', list });
+      if (list.length) this.broadcast(room, { t: 'states', at: now, list });
     }
+  }
+
+  // Controls for a game the server runs itself: straight to its rules, never relayed.
+  input(player, m) {
+    if (!player.room.rules || !player.room.rules.input || this.over(player, 'input')) return;
+    const data = cleanData(m.d, this.stateBytes(player));
+    if (data) this.rule(player.room, 'input', this.view(player), data);
   }
 
   setProfile(player, m) {
@@ -236,7 +292,8 @@ class Rooms {
 
   message(player, m) {
     if (typeof m.k !== 'string' || !KIND_RE.test(m.k) || this.over(player, 'msg')) return;
-    let data = cleanData(m.d === undefined ? {} : m.d, this.limits.dataBytes);
+    const most = Math.min(player.config.dataBytes || this.limits.dataBytes, this.limits.dataBytesMax);
+    let data = cleanData(m.d === undefined ? {} : m.d, most);
     if (!data) return;
     const direct = Number.isInteger(m.to);
 
@@ -251,6 +308,8 @@ class Rooms {
         data = { text };
       }
     }
+
+    if (m.k !== 'chat' && this.rule(player.room, 'message', this.view(player), m.k, data) === true) return;
 
     const out = { t: 'msg', from: player.id, name: player.name, k: m.k, d: data, direct };
     if (direct) {

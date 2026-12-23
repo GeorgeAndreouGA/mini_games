@@ -191,3 +191,64 @@ test('works over real sockets', async () => {
   assert.equal(b.got[0].code, 'name_taken');
   await stop();
 });
+
+test('a game’s server rules can veto, answer and share', () => {
+  const log = [];
+  const games = {
+    g: {
+      cap: 4,
+      tickMs: 50,
+      create(room) {
+        return {
+          join: (p) => log.push('join ' + p.name),
+          leave: (p) => log.push('leave ' + p.name),
+          close: () => log.push('close'),
+          state: (p, next) => (next.x > 100 ? false : { ...next, hp: 100 }),
+          input: (p, data) => room.send(p.id, 'ack', { seq: data.seq }),
+          message: (p, kind) => {
+            if (kind !== 'shot') return false;
+            room.send(p.id, 'hit', { dmg: 25 });
+            room.share('round', 2);
+            return true;
+          },
+          tick: () => { throw new Error('boom'); }
+        };
+      }
+    }
+  };
+  let t = 1000;
+  const rooms = new Rooms({ games, now: () => t });
+  const hello = (name) => {
+    const c = client(rooms);
+    c.say({ t: 'hello', game: 'g', room: 'dust', name });
+    return c;
+  };
+  const a = hello('Ada');
+  const b = hello('Bea');
+  a.say({ t: 'state', s: { x: 999 } });
+  a.say({ t: 'state', s: { x: 5 } });
+  const quiet = console.error;
+  console.error = () => {};
+  rooms.tick();
+  console.error = quiet;
+  assert.deepEqual(b.last('states').list[0][1], { x: 5, hp: 100 });
+  a.say({ t: 'msg', k: 'shot', d: {} });
+  assert.equal(a.last('game').k, 'hit');
+  assert.equal(b.last('msg'), undefined);
+  a.say({ t: 'input', d: { seq: 7 } });
+  assert.deepEqual(a.last('game').d, { seq: 7 });
+  assert.equal(b.last('game'), undefined);
+  assert.equal(b.last('shared').value, 2);
+  a.gone();
+  b.gone();
+  assert.deepEqual(log, ['join Ada', 'join Bea', 'leave Ada', 'leave Bea', 'close']);
+});
+
+test('every listed game has sane settings', () => {
+  const games = require('../games');
+  for (const [slug, g] of Object.entries(games)) {
+    assert.match(slug, /^[a-z0-9-]+$/);
+    assert.ok(g.cap >= 2 && g.cap <= 64, slug);
+    for (const [rate, burst] of Object.values(g.rates || {})) assert.ok(rate > 0 && burst >= 1, slug);
+  }
+});

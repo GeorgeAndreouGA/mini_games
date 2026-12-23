@@ -74,7 +74,7 @@ function createServer(options = {}) {
     });
   });
 
-  const tick = setInterval(() => rooms.tick(), 110);
+  const tick = setInterval(() => rooms.tick(), 25);
   // Phones that fall asleep stop answering; free their name soon after.
   const beat = setInterval(() => {
     for (const ws of wss.clients) {

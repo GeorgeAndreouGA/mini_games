@@ -232,7 +232,7 @@ export function createHud({ onBuy, onBuyClose }) {
     row(['Player', 'Money', 'Kills', 'Deaths'], 'th');
     const mine = !viewer || viewer.team === team;
     for (const a of match.actors.filter((x) => x.team === team).sort((a, b) => b.kills - a.kills || a.deaths - b.deaths)) {
-      row([a.name, mine ? '$' + a.money : '', a.kills, a.deaths], 'td', [a === match.player ? 'me' : '', a.alive ? '' : 'dead'].join(' ').trim());
+      row([match.online && a.isBot ? `${a.name} (bot)` : a.name, mine ? '$' + a.money : '', a.kills, a.deaths], 'td', [a === match.player ? 'me' : '', a.alive ? '' : 'dead'].join(' ').trim());
     }
     wrap.appendChild(node);
     return wrap;

@@ -111,7 +111,7 @@ export function createSoldiers(scene, kit, probes) {
     const tag = nameTag(actor.name, TEAM_COLOURS[actor.team]);
     scene.add(root, shadow, tag);
     const soldier = {
-      team: actor.team, root, mixer, actions, uniforms, rifle, pistol, shadow, tag, state: null,
+      team: actor.team, name: actor.name, root, mixer, actions, uniforms, rifle, pistol, shadow, tag, state: null,
       spine: body.getObjectByName('Spine1'), spineBase: new THREE.Quaternion(), bent: false,
       right: body.getObjectByName('RightHand'), left: body.getObjectByName('LeftHand'),
       support: new THREE.Vector3(...rifle.userData.support)
@@ -165,7 +165,8 @@ export function createSoldiers(scene, kit, probes) {
     update(match, places, dt, viewer) {
       for (const actor of match.actors) {
         let soldier = soldiers.get(actor.id);
-        if (soldier && soldier.team !== actor.team) {
+        // Online, a place passes between bots and people.
+        if (soldier && (soldier.team !== actor.team || soldier.name !== actor.name)) {
           remove(soldier);
           soldier = null;
         }

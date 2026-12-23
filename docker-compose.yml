@@ -605,7 +605,10 @@ services:
 
   # Shared multiplayer server: live rooms and on-the-fly usernames, nothing stored.
   realtime:
-    build: ./realtime
+    build:
+      context: ./realtime
+      additional_contexts:
+        breach: ./games/bazaar-breach   # its match runs on the server
     restart: unless-stopped
     environment:
       CHAT: "open"            # "open" = filtered typing, "phrases" = preset phrases only
@@ -622,8 +625,8 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "0.50"
-          memory: 128M
+          cpus: "0.75"
+          memory: 192M
 
 networks:
   frontend:

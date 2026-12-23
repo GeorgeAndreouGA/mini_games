@@ -8,7 +8,10 @@ export const LIGHT = {
   ground: new THREE.Color(0.5, 0.4, 0.28),
   lamp: new THREE.Color(1.5, 0.95, 0.5),
   fog: new THREE.Color(0.62, 0.68, 0.74),
-  fogDensity: 0.0052
+  // Shared by every surface, so a change of weather reaches all of them.
+  density: { value: 0.0052 },
+  wet: { value: 0 },
+  snow: { value: 0 }
 };
 
 /**
@@ -66,6 +69,17 @@ export function probeLit(material, { attribute = false } = {}) {
   material.userData.probe = probe.value;
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uLamp = { value: LIGHT.lamp };
+    // Snow settles on the tops of the scenery (not on people or their guns).
+    if (attribute) {
+      shader.uniforms.uSnow = LIGHT.snow;
+      shader.uniforms.uWet = LIGHT.wet;
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform float uSnow;\nuniform float uWet;')
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+          float upness = dot(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.78, 0.82, 0.9), uSnow * smoothstep(0.55, 0.85, upness));
+          diffuseColor.rgb *= 1.0 - 0.3 * uWet;`);
+    }
     if (attribute) {
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', '#include <common>\nattribute vec3 probe;\nvarying vec3 vProbe;')

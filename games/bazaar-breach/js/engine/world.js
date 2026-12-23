@@ -1,4 +1,4 @@
-// The town: textured quads with a baked lightmap, the sky, and the props.
+// One map: textured quads with a baked lightmap, and the props.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { UV_SCALE } from '../map/build.js';
@@ -43,6 +43,8 @@ const fragmentShader = /* glsl */`
   uniform vec3 fogColor;
   uniform float fogDensity;
   uniform float useNormalMap;
+  uniform float wet;
+  uniform float snow;
   varying vec2 vUv;
   varying vec2 vLm;
   varying vec3 vTint;
@@ -50,8 +52,27 @@ const fragmentShader = /* glsl */`
   varying vec3 vT;
   varying vec3 vB;
   varying vec3 vWorld;
+  float speckle(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    vec4 h = fract(sin(vec4(dot(i, vec2(12.9898, 78.233)), dot(i + vec2(1.0, 0.0), vec2(12.9898, 78.233)),
+      dot(i + vec2(0.0, 1.0), vec2(12.9898, 78.233)), dot(i + 1.0, vec2(12.9898, 78.233)))) * 43758.5453);
+    return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y);
+  }
   void main() {
     vec3 albedo = texture2D(map, vUv).rgb * vTint;
+    float up = smoothstep(0.55, 0.9, vN.y);
+    if (snow > 0.0) {
+      // Drifts on anything flat, thinner where boots would wear them.
+      float drift = speckle(vWorld.xz * 0.9) * 0.65 + speckle(vWorld.xz * 3.7) * 0.35;
+      albedo = mix(albedo, vec3(0.78, 0.82, 0.9), snow * up * smoothstep(0.12, 0.62, drift + vWorld.y * 0.1));
+    }
+    float pool = 0.0;
+    if (wet > 0.0) {
+      pool = up * smoothstep(0.48, 0.66, speckle(vWorld.xz * 0.45) * 0.7 + speckle(vWorld.xz * 1.9) * 0.3);
+      albedo *= 1.0 - wet * (0.3 + 0.25 * pool);
+    }
     vec3 n = normalize(vN);
     if (useNormalMap > 0.5) {
       vec3 bump = texture2D(normalMap, vUv).xyz * 2.0 - 1.0;
@@ -63,11 +84,18 @@ const fragmentShader = /* glsl */`
     ambient *= 1.0 + 0.18 * dot(n, sunDirection);
     vec3 light = sunColor * max(dot(n, sunDirection), 0.0) * lm.r + ambient * lm.g * 1.25 + lampColor * lm.b * 2.5;
     vec3 colour = albedo * light;
-    float depth = length(vWorld - cameraPosition) * fogDensity;
-    colour = mix(colour, fogColor, 1.0 - exp(-depth * depth));
+    if (wet > 0.0) {
+      // Wet ground mirrors the sky at a glancing angle, puddles most of all.
+      vec3 view = normalize(cameraPosition - vWorld);
+      float glance = pow(1.0 - clamp(view.y, 0.0, 1.0), 4.0);
+      colour += skyColor * wet * up * (0.006 + glance * (0.04 + 0.2 * pool));
+    }
     gl_FragColor = vec4(colour, 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
+    // Fog goes on last, as three.js does for the props, so both meet the sky.
+    float depth = length(vWorld - cameraPosition) * fogDensity;
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, linearToOutputTexel(vec4(fogColor, 1.0)).rgb, 1.0 - exp(-depth * depth));
   }
 `;
 
@@ -151,8 +179,17 @@ export function bakedMeshes(node) {
   return out;
 }
 
+// Surfaces and prop models are the same on every map; load each once.
+const surfaces = new Map();
+const surface = (url, options) => {
+  if (!surfaces.has(url)) surfaces.set(url, loadTexture(url, options));
+  return surfaces.get(url);
+};
+let propModels = null;
+
 async function buildProps(map, probes, anisotropy) {
-  const models = await Promise.all(PROP_FILES.map((name) => loadModel('assets/props/', name)));
+  propModels = propModels || Promise.all(PROP_FILES.map((name) => loadModel('assets/props/', name)));
+  const models = await propModels;
   const parts = new Map();
   for (const model of models) {
     model.scene.updateMatrixWorld(true);
@@ -190,7 +227,7 @@ async function buildProps(map, probes, anisotropy) {
   const group = new THREE.Group();
   for (const [material, geometries] of batches) {
     for (const key of ['map', 'normalMap']) if (material[key]) material[key].anisotropy = anisotropy;
-    probeLit(material, { attribute: true });
+    if (!material.userData.probe) probeLit(material, { attribute: true });
     const mesh = new THREE.Mesh(mergeGeometries(geometries, false), material);
     mesh.matrixAutoUpdate = false;
     group.add(mesh);
@@ -198,39 +235,19 @@ async function buildProps(map, probes, anisotropy) {
   return group;
 }
 
-/** The colour just above the horizon, so distant walls fade into the sky. */
-function horizonColor(image) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 64;
-  canvas.height = 32;
-  const context = canvas.getContext('2d', { willReadFrequently: true });
-  context.drawImage(image, 0, 0, 64, 32);
-  const data = context.getImageData(0, 14, 64, 2).data;
-  const sum = [0, 0, 0];
-  for (let i = 0; i < data.length; i += 4) for (let k = 0; k < 3; k++) sum[k] += data[i + k];
-  const n = data.length / 4;
-  return new THREE.Color().setRGB(sum[0] / n / 255, sum[1] / n / 255, sum[2] / n / 255, THREE.SRGBColorSpace);
-}
-
 export async function createWorld(map, { anisotropy = 4, normalMaps = true } = {}) {
-  const [lightTexture, probeBuffer, sunInfo, skyTexture] = await Promise.all([
-    loadTexture('assets/map/lightmap.webp', { flipY: false, anisotropy: 1 }),
-    loadBuffer('assets/map/probes.bin'),
-    loadJson('assets/map/sun.json'),
-    loadTexture('assets/tex/sky.webp', { srgb: true })
+  const dir = `assets/map/${map.id}/`;
+  const [lightTexture, probeBuffer, sunInfo] = await Promise.all([
+    loadTexture(dir + 'lightmap.webp', { flipY: false, anisotropy: 1 }),
+    loadBuffer(dir + 'probes.bin'),
+    loadJson(dir + 'sun.json')
   ]);
   lightTexture.generateMipmaps = false;
   lightTexture.minFilter = THREE.LinearFilter;
 
   const sun = new THREE.Vector3(...sunInfo.sun).normalize();
   const probes = createProbes(probeBuffer);
-  skyTexture.mapping = THREE.EquirectangularReflectionMapping;
-  LIGHT.fog.copy(horizonColor(skyTexture.image));
-
-  const scene = new THREE.Scene();
-  scene.background = skyTexture;
-  scene.backgroundRotation.set(0, sunInfo.skyTurn, 0);
-  scene.fog = new THREE.FogExp2(LIGHT.fog, LIGHT.fogDensity);
+  const group = new THREE.Group();
 
   const byMaterial = new Map();
   for (const quad of map.quads) {
@@ -240,8 +257,8 @@ export async function createWorld(map, { anisotropy = 4, normalMaps = true } = {
 
   await Promise.all([...byMaterial].map(async ([name, quads]) => {
     const [color, normal] = await Promise.all([
-      loadTexture(`assets/tex/${name}.webp`, { srgb: true, repeat: true, anisotropy }),
-      normalMaps ? loadTexture(`assets/tex/${name}_n.webp`, { repeat: true, anisotropy }) : Promise.resolve(null)
+      surface(`assets/tex/${name}.webp`, { srgb: true, repeat: true, anisotropy }),
+      normalMaps ? surface(`assets/tex/${name}_n.webp`, { repeat: true, anisotropy }) : Promise.resolve(null)
     ]);
     const material = new THREE.ShaderMaterial({
       vertexShader,
@@ -257,16 +274,18 @@ export async function createWorld(map, { anisotropy = 4, normalMaps = true } = {
         groundColor: { value: LIGHT.ground },
         lampColor: { value: LIGHT.lamp },
         fogColor: { value: LIGHT.fog },
-        fogDensity: { value: LIGHT.fogDensity }
+        fogDensity: LIGHT.density,
+        wet: LIGHT.wet,
+        snow: LIGHT.snow
       },
       // Awnings are seen from below as well.
       side: THREE.FrontSide
     });
     const mesh = new THREE.Mesh(buildGeometry(quads, map.lightmap), material);
     mesh.matrixAutoUpdate = false;
-    scene.add(mesh);
+    group.add(mesh);
   }));
 
-  scene.add(await buildProps(map, probes, anisotropy));
-  return { scene, sun, probes, sky: skyTexture, skyTurn: sunInfo.skyTurn };
+  group.add(await buildProps(map, probes, anisotropy));
+  return { map, group, sun, probes };
 }

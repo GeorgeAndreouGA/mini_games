@@ -1,9 +1,11 @@
 // The title screen, settings and the other small screens.
 import { CREDITS } from './credits.js';
+import { MAPS } from '../map/maps/index.js';
+import { WEATHER } from '../sim/weather.js';
 
 const $ = (id) => document.getElementById(id);
 const KEY = 'bazaar:settings';
-const DEFAULTS = { sensitivity: 1, volume: 0.7, quality: 'auto', autoFire: true, team: 'sentinel', difficulty: 'normal', size: '5' };
+const DEFAULTS = { sensitivity: 1, volume: 0.7, quality: 'auto', autoFire: true, team: 'sentinel', difficulty: 'normal', size: '5', map: 'random', weather: 'random' };
 
 export function loadSettings(touch) {
   const settings = { ...DEFAULTS, size: touch ? '4' : '5' };
@@ -11,10 +13,12 @@ export function loadSettings(touch) {
     const saved = JSON.parse(localStorage.getItem(KEY)) || {};
     for (const key of Object.keys(DEFAULTS)) if (typeof saved[key] === typeof settings[key]) settings[key] = saved[key];
   } catch (_) { /* storage blocked or garbled: keep the defaults */ }
+  if (!MAPS[settings.map]) settings.map = 'random';
+  if (!WEATHER[settings.weather]) settings.weather = 'random';
   return settings;
 }
 
-export function createMenu(settings, { onVolume, onPlay }) {
+export function createMenu(settings, { onVolume, onPlay, onStage }) {
   const save = () => {
     try {
       localStorage.setItem(KEY, JSON.stringify(settings));
@@ -31,6 +35,19 @@ export function createMenu(settings, { onVolume, onPlay }) {
       });
     }
   }
+
+  for (const [key, choices] of [['map', MAPS], ['weather', WEATHER]]) {
+    const select = $('set-' + key);
+    select.append(new Option('Random', 'random'), ...Object.entries(choices).map(([id, c]) => new Option(c.name, id)));
+    select.value = settings[key];
+    select.addEventListener('change', () => {
+      settings[key] = select.value;
+      save();
+      onStage();
+    });
+  }
+
+  let loaded = false;
 
   const bind = (id, key, out, format) => {
     const input = $(id);
@@ -87,9 +104,12 @@ export function createMenu(settings, { onVolume, onPlay }) {
     progress(done, total) {
       $('load-bar').firstElementChild.style.width = `${Math.round((done / total) * 100)}%`;
     },
-    ready() {
-      $('play').disabled = false;
-      $('play').textContent = 'Play';
+    /** Everything is in and Play may be pressed, or a new map is on its way. */
+    ready(on = true) {
+      loaded = loaded || on;
+      if (!loaded) return;
+      $('play').disabled = !on;
+      $('play').textContent = on ? 'Play' : 'Loading…';
       $('load-bar').style.visibility = 'hidden';
     },
     fail(message) {

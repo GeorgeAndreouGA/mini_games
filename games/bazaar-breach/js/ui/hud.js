@@ -1,5 +1,5 @@
 // The heads-up display, buy menu and scoreboard. Plain DOM over the canvas.
-import { CALLOUTS, CELL, HALF, SIZE, SITES, wx, wz } from '../map/layout.js';
+import { CELL, HALF, SIZE, wx, wz } from '../map/layout.js';
 import { RULES, eyeOf, forwardOf } from '../sim/match.js';
 import { GEAR, GRENADES, WEAPONS } from '../sim/weapons.js';
 import { TEAM_COLOURS } from '../engine/soldiers.js';
@@ -34,7 +34,7 @@ const clock = (seconds) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
 
-function mapImage(grid) {
+function mapImage({ grid, def }) {
   const scale = 8;
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = SIZE * scale;
@@ -47,13 +47,14 @@ function mapImage(grid) {
     }
   }
   context.fillStyle = 'rgba(190,60,40,0.35)';
-  for (const s of Object.values(SITES)) context.fillRect(s.c0 * scale, s.r0 * scale, (s.c1 - s.c0) * scale, (s.r1 - s.r0) * scale);
+  for (const s of Object.values(def.sites)) context.fillRect(s.c0 * scale, s.r0 * scale, (s.c1 - s.c0) * scale, (s.r1 - s.r0) * scale);
   return canvas;
 }
 
-export function createHud(map, { onBuy, onBuyClose }) {
+export function createHud({ onBuy, onBuyClose }) {
   const radar = $('radar').getContext('2d');
-  const plan = mapImage(map.grid);
+  let plan = null;
+  let callouts = [];
   const feed = $('feed');
   const banner = $('banner');
   const crosshair = $('crosshair');
@@ -98,7 +99,7 @@ export function createHud(map, { onBuy, onBuyClose }) {
     const dx = other.pos.x - viewer.pos.x;
     const dz = other.pos.z - viewer.pos.z;
     const d = Math.hypot(dx, dz) || 1;
-    return (dx * f.x + dz * f.z) / d > 0.45 && match.grid.clear(eyeOf(viewer), eyeOf(other)) && !match.smokeBetween(eyeOf(viewer), eyeOf(other));
+    return d <= match.sight && (dx * f.x + dz * f.z) / d > 0.45 && match.grid.clear(eyeOf(viewer), eyeOf(other)) && !match.smokeBetween(eyeOf(viewer), eyeOf(other));
   }
 
   function drawRadar(match, viewer) {
@@ -156,7 +157,7 @@ export function createHud(map, { onBuy, onBuyClose }) {
     radar.textAlign = 'center';
     radar.textBaseline = 'middle';
     radar.fillStyle = '#fff';
-    for (const [name, col, row] of CALLOUTS.slice(0, 2)) {
+    for (const [name, col, row] of callouts.slice(0, 2)) {
       radar.save();
       radar.translate(wx(col), wz(row));
       radar.rotate(-viewer.yaw);
@@ -247,6 +248,13 @@ export function createHud(map, { onBuy, onBuyClose }) {
   return {
     announce,
     renderBoard,
+
+    /** The radar picture and the name under it follow the map in use. */
+    setMap(map, weather) {
+      plan = mapImage(map);
+      callouts = map.def.callouts;
+      $('where').textContent = `${map.def.name} · ${weather}`;
+    },
 
     openBuy(match, player) {
       buyMatch = match;

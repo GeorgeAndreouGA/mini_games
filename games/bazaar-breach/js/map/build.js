@@ -1,10 +1,8 @@
 // Turns the grid in layout.js into collision boxes, textured quads (with their
 // lightmap rectangles), prop placements and lamps. Pure and deterministic: the
 // game and tools/breach-assets/bake.mjs must get identical rectangles.
-import {
-  ARCHES, CELL, DOORS, FLOORS, LAMPS, PLATFORMS, PROPS, SIZE, STAIRS,
-  buildGrid, wx, wz
-} from './layout.js';
+import { CELL, FLOORS, SIZE, buildGrid, wx, wz } from './layout.js';
+import { MAPS } from './maps/index.js';
 import PROP_SIZES from './prop-sizes.json' with { type: 'json' };
 
 export const TUNNEL_HEIGHT = 3.2;
@@ -14,7 +12,7 @@ const TEXELS_PER_METRE = 8;
 // Metres covered by one repeat of each surface texture.
 export const UV_SCALE = {
   sand: 4, cobble: 3.2, concrete: 4, tiles: 3, sandstone: 3, blocks: 3,
-  plaster: 4, whitewash: 4, wood: 2, planks: 2, iron: 2.6
+  plaster: 4, whitewash: 4, wood: 2, planks: 2, iron: 2.6, brick: 3
 };
 
 const PROP_KIND = {
@@ -29,29 +27,21 @@ function hash(a, b, c = 0) {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
-// Wall finishes, picked per block of 3 x 3 cells.
-const FINISHES = [
-  { mat: 'plaster', tint: [1.18, 1.05, 0.86], base: 'blocks', trim: [0.95, 0.86, 0.72] },
-  { mat: 'whitewash', tint: [1.12, 0.98, 0.78], base: 'blocks', trim: [0.82, 0.62, 0.45] },
-  { mat: 'sandstone', tint: [1.0, 0.94, 0.82], base: null, trim: [0.9, 0.82, 0.68] },
-  { mat: 'plaster', tint: [1.3, 1.0, 0.72], base: 'sandstone', trim: [0.92, 0.8, 0.6] },
-  { mat: 'blocks', tint: [1.08, 0.98, 0.82], base: null, trim: [0.85, 0.76, 0.62] },
-  { mat: 'whitewash', tint: [1.0, 0.74, 0.55], base: 'sandstone', trim: [0.9, 0.8, 0.66] }
-];
-
-export function buildingHeight(c, r) {
-  if (c <= 0 || r <= 0 || c >= SIZE - 1 || r >= SIZE - 1) return 9.5;
-  return [6, 7, 8.2][Math.floor(hash(Math.floor(c / 3), Math.floor(r / 3), 7) * 3)];
+export function buildingHeight(def, c, r) {
+  if (c <= 0 || r <= 0 || c >= SIZE - 1 || r >= SIZE - 1) return def.edgeHeight;
+  return def.heights[Math.floor(hash(Math.floor(c / 3), Math.floor(r / 3), 7) * def.heights.length)];
 }
 
-function finishAt(c, r) {
-  // The depot yard has a metal sheet wall on its outer side.
-  if (c === 0 && r >= 1 && r <= 9) return { mat: 'iron', tint: [1.1, 1.05, 1], base: 'blocks', trim: [0.6, 0.5, 0.45] };
-  return FINISHES[Math.floor(hash(Math.floor((c + 1) / 3), Math.floor((r + 2) / 3), 3) * FINISHES.length)];
+function finishAt(def, c, r) {
+  const special = def.walls.find((w) => c >= w.c0 && c <= w.c1 && r >= w.r0 && r <= w.r1);
+  if (special) return special.finish;
+  return def.finishes[Math.floor(hash(Math.floor((c + 1) / 3), Math.floor((r + 2) / 3), 3) * def.finishes.length)];
 }
 
-export function buildMap() {
-  const grid = buildGrid();
+export function buildMap(id = 'bazaar') {
+  const def = MAPS[id] || MAPS.bazaar;
+  const grid = buildGrid(def);
+  const height = (c, r) => buildingHeight(def, c, r);
   const boxes = [];
   const quads = [];
   const props = [];
@@ -108,15 +98,15 @@ export function buildMap() {
   }
 
   /* ---- floors, ceilings, roofs ---- */
-  const floorTint = { sand: [1.12, 1.0, 0.82], cobble: [1.0, 0.92, 0.8], concrete: [1.15, 1.1, 1.02], tiles: [1.15, 1.03, 0.86] };
+  const floorTint = { sand: [1.12, 1.0, 0.82], cobble: [1.0, 0.92, 0.8], concrete: [1.15, 1.1, 1.02], tiles: [1.15, 1.03, 0.86], planks: [0.78, 0.66, 0.54] };
   rectangles((c, r) => FLOORS[grid[r][c]] || null, (c, r, w, h, mat) => {
     quad([wx(c), 0, wz(r + h)], [w * CELL, 0, 0], [0, 0, -h * CELL], mat, floorTint[mat]);
   });
   rectangles((c, r) => (grid[r][c] === 't' ? 'ceil' : null), (c, r, w, h) => {
     quad([wx(c), TUNNEL_HEIGHT, wz(r)], [w * CELL, 0, 0], [0, 0, h * CELL], 'blocks', [0.82, 0.76, 0.66]);
   });
-  rectangles((c, r) => (grid[r][c] === '#' || grid[r][c] === 't' ? String(buildingHeight(c, r)) : null), (c, r, w, h, key) => {
-    quad([wx(c), Number(key), wz(r + h)], [w * CELL, 0, 0], [0, 0, -h * CELL], 'sand', [0.8, 0.72, 0.6]);
+  rectangles((c, r) => (grid[r][c] === '#' || grid[r][c] === 't' ? String(height(c, r)) : null), (c, r, w, h, key) => {
+    quad([wx(c), Number(key), wz(r + h)], [w * CELL, 0, 0], [0, 0, -h * CELL], def.roof.mat, def.roof.tint);
   });
   // Ground underneath everything, so shots and grenades never fall out.
   boxes.push({ min: [wx(0), -1, wz(0)], max: [wx(SIZE), 0, wz(SIZE)], kind: 'wall', solid: true, ground: true });
@@ -127,9 +117,9 @@ export function buildMap() {
       const code = grid[r][c];
       if (code !== '#' && code !== 't') { c++; continue; }
       let w = 1;
-      while (c + w < SIZE && grid[r][c + w] === code && buildingHeight(c + w, r) === buildingHeight(c, r)) w++;
+      while (c + w < SIZE && grid[r][c + w] === code && height(c + w, r) === height(c, r)) w++;
       const y0 = code === 't' ? TUNNEL_HEIGHT : 0;
-      solid([wx(c), y0, wz(r)], [wx(c + w), buildingHeight(c, r), wz(r + 1)], 'wall');
+      solid([wx(c), y0, wz(r)], [wx(c + w), height(c, r), wz(r + 1)], 'wall');
       c += w;
     }
   }
@@ -149,11 +139,11 @@ export function buildMap() {
     const other = at(c + side.dc, r + side.dr);
     if (other === null) return null;
     let y0 = code === 't' ? TUNNEL_HEIGHT : 0;
-    let y1 = buildingHeight(c, r);
-    if (other === '#') y0 = Math.max(y0, buildingHeight(c + side.dc, r + side.dr));
+    let y1 = height(c, r);
+    if (other === '#') y0 = Math.max(y0, height(c + side.dc, r + side.dr));
     else if (other === 't') y1 = Math.min(y1, TUNNEL_HEIGHT);
     if (y1 - y0 < 0.01) return null;
-    const finish = finishAt(c, r);
+    const finish = finishAt(def, c, r);
     return { y0, y1, finish, other, key: [y0, y1, finish.mat, finish.tint[1], finish.base, other === 't'].join() };
   }
 
@@ -229,7 +219,7 @@ export function buildMap() {
         const side = SIDES[s];
         const other = at(c + side.dc, r + side.dr);
         if (other === null || other === '#' || other === 't') continue;
-        const h = buildingHeight(c, r);
+        const h = height(c, r);
         const roll = hash(c, r, s + 11);
         const tone = hash(c, r, s + 23);
         const depot = other === 'c';
@@ -285,7 +275,7 @@ export function buildMap() {
       }
     }
   }
-  for (const [col, row] of LAMPS) {
+  for (const [col, row] of def.lamps) {
     const x = wx(col);
     const z = wz(row);
     faces([x - 0.18, TUNNEL_HEIGHT - 0.16, z - 0.18], [x + 0.18, TUNNEL_HEIGHT - 0.02, z + 0.18], 'whitewash', [2.6, 2.0, 1.2], '+y');
@@ -293,7 +283,7 @@ export function buildMap() {
   }
 
   /* ---- terrace and steps ---- */
-  for (const p of PLATFORMS) {
+  for (const p of def.platforms) {
     const min = [wx(p.c0), 0, wz(p.r0)];
     const max = [wx(p.c1), p.height, wz(p.r1)];
     solid(min, max, 'stone', { walk: true });
@@ -301,7 +291,7 @@ export function buildMap() {
     quad([min[0], p.height, max[2]], [max[0] - min[0], 0, 0], [0, 0, min[2] - max[2]], 'tiles', [1.1, 0.98, 0.82]);
     faces([min[0] - 0.08, p.height - 0.14, min[2]], [min[0], p.height + 0.001, max[2]], 'blocks', [1, 0.9, 0.75], '+x');
   }
-  for (const s of STAIRS) {
+  for (const s of def.stairs) {
     const x0 = wx(s.c0);
     const step = (wx(s.c1) - x0) / s.steps;
     for (let i = 0; i < s.steps; i++) {
@@ -313,7 +303,7 @@ export function buildMap() {
   }
 
   /* ---- archways ---- */
-  for (const a of ARCHES) {
+  for (const a of def.arches) {
     const cx = wx(a.col);
     const cz = wz(a.row);
     const half = a.span / 2;
@@ -347,7 +337,7 @@ export function buildMap() {
   }
 
   /* ---- double doors ---- */
-  for (const d of DOORS) {
+  for (const d of def.doors) {
     const cx = wx(d.col);
     const cz = wz(d.row);
     const leaf = (d.width - d.opening) / 2;
@@ -363,7 +353,7 @@ export function buildMap() {
   }
 
   /* ---- market stalls ---- */
-  for (const [col, row, paint] of [[24.3, 8.6, 0], [20.6, 2.4, 2]]) {
+  for (const [col, row, paint] of def.stalls) {
     const x = wx(col);
     const z = wz(row);
     for (const [dx, dz] of [[-1.3, -0.8], [1.2, -0.8], [-1.3, 0.7], [1.2, 0.7]]) {
@@ -379,7 +369,7 @@ export function buildMap() {
   }
 
   /* ---- props ---- */
-  for (const [type, col, row, turns, lift = 0] of PROPS) {
+  for (const [type, col, row, turns, lift = 0] of def.props) {
     const x = wx(col);
     const z = wz(row);
     if (type === 'palm') {
@@ -401,7 +391,8 @@ export function buildMap() {
     const w = turns % 2 ? size[2] : size[0];
     const d = turns % 2 ? size[0] : size[2];
     let y = 0;
-    if (PLATFORMS.some((p) => x >= wx(p.c0) && x <= wx(p.c1) && z >= wz(p.r0) && z <= wz(p.r1))) y = PLATFORMS[0].height;
+    const terrace = def.platforms.find((p) => x >= wx(p.c0) && x <= wx(p.c1) && z >= wz(p.r0) && z <= wz(p.r1));
+    if (terrace) y = terrace.height;
     y += lift;
     // Colliders are a touch slimmer than the models, so corners don't snag.
     solid([x - w * 0.47, y, z - d * 0.47], [x + w * 0.47, y + size[1] * 0.97, z + d * 0.47], PROP_KIND[type], { prop: true });
@@ -409,7 +400,7 @@ export function buildMap() {
   }
 
   const lightmap = packLightmap(quads);
-  return { grid, boxes, quads, props, lamps, lightmap };
+  return { id: def.id, def, grid, boxes, quads, props, lamps, lightmap };
 }
 
 /** Give every quad a rectangle in the lightmap (with a 1 px gutter). */

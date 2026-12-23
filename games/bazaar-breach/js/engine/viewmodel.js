@@ -2,7 +2,7 @@
 // own field of view so they never poke through walls.
 import * as THREE from 'three';
 import { loadModel } from './assets.js';
-import { addLights, probeLit } from './lighting.js';
+import { LIGHT, addLights, probeLit } from './lighting.js';
 import { WEAPONS } from '../sim/weapons.js';
 
 // Where each model sits in front of the eye (metres), and its scale.
@@ -63,19 +63,17 @@ function measure(root, pick) {
 
 const mean = (points) => points.reduce((a, b) => a.add(b), new THREE.Vector3()).divideScalar(points.length || 1);
 
-export async function createViewmodel(probes, sun, sky, skyTurn, renderer) {
+export async function createViewmodel(probes, renderer) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(54, 1, 0.02, 8);
-  const lights = addLights(scene, sun);
+  const lights = addLights(scene, new THREE.Vector3(0, 1, 0));
   lights.hemi.intensity *= 0.8;
   // A soft light from over the left shoulder keeps the gun readable anywhere.
   const fill = new THREE.DirectionalLight(0xfff1dc, 0.9);
   scene.add(fill, fill.target);
   const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromEquirectangular(sky).texture;
-  scene.environmentRotation.set(0, skyTurn, 0);
+  const reflections = new Map(); // one per sky
   scene.environmentIntensity = 1.25;
-  pmrem.dispose();
 
   // `rig` follows the eye; `hand` moves with bob, sway and recoil.
   const rig = new THREE.Group();
@@ -243,6 +241,18 @@ export async function createViewmodel(probes, sun, sky, skyTurn, renderer) {
   return {
     scene,
     camera,
+
+    /** Match the gun to the sky and light outside. */
+    setSky({ sky, skyTurn, sun, fill: strength }) {
+      if (!reflections.has(sky)) reflections.set(sky, pmrem.fromEquirectangular(sky).texture);
+      scene.environment = reflections.get(sky);
+      scene.environmentRotation.set(0, skyTurn, 0);
+      lights.sun.color.copy(LIGHT.sun);
+      lights.sun.position.copy(sun).multiplyScalar(50);
+      lights.hemi.color.copy(LIGHT.sky);
+      lights.hemi.groundColor.copy(LIGHT.ground);
+      fill.intensity = strength;
+    },
 
     resize(aspect) {
       camera.aspect = aspect;

@@ -1,24 +1,30 @@
-// Bakes the static lighting of the map into games/bazaar-breach/assets/map/:
+// Bakes the static lighting of each map into
+// games/bazaar-breach/assets/map/<map>/:
 //   lightmap.webp  R = direct sun visibility, G = sky + bounce, B = lamps
 //   probes.bin     the same three values on a 1 m grid, for moving things
+//   sun.json       the direction the shadows were baked for
 //
-//   node bake.mjs
+//   node bake.mjs [map ...]
 //
-// Run it after changing js/map/layout.js or js/map/build.js.
+// Run it after changing a map (js/map/maps/*.js) or js/map/build.js.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import sharp from 'sharp';
 import { GAME } from './lib.mjs';
 
 const { buildMap } = await import(resolve(GAME, 'js/map/build.js'));
-const { HALF, SUN_AZIMUTH } = await import(resolve(GAME, 'js/map/layout.js'));
+const { HALF } = await import(resolve(GAME, 'js/map/layout.js'));
+const { MAP_IDS } = await import(resolve(GAME, 'js/map/maps/index.js'));
 const { createRayGrid } = await import(resolve(GAME, 'js/sim/rays.js'));
 
-const sky = JSON.parse(readFileSync(resolve(GAME, 'assets/tex/sky.json'), 'utf8'));
-const elevation = Math.asin(sky.sun[1]);
-export const SUN = [Math.cos(elevation) * Math.cos(SUN_AZIMUTH), Math.sin(elevation), Math.cos(elevation) * Math.sin(SUN_AZIMUTH)];
+// Shadows are baked for the clear sky's sun; other weathers turn their sky to match.
+const clear = JSON.parse(readFileSync(resolve(GAME, 'assets/tex/skies.json'), 'utf8')).clear;
+const elevation = Math.asin(clear[1]);
 
-const map = buildMap();
+async function bake(id) {
+const map = buildMap(id);
+const azimuth = map.def.sunAzimuth;
+const SUN = [Math.cos(elevation) * Math.cos(azimuth), Math.sin(elevation), Math.cos(elevation) * Math.sin(azimuth)];
 const boxes = map.boxes.filter((b) => !b.ground);
 
 /* ---------------- ray casting ---------------- */
@@ -180,7 +186,7 @@ map.quads.forEach((q, qi) => {
   if (qi % 1000 === 999) console.log('quad', qi + 1, '/', map.quads.length, ((Date.now() - started) / 1000).toFixed(0) + 's');
 });
 
-const out = resolve(GAME, 'assets/map');
+const out = resolve(GAME, 'assets/map', id);
 mkdirSync(out, { recursive: true });
 await sharp(Buffer.from(pixels), { raw: { width, height, channels: 3 } }).webp({ lossless: true, effort: 5 }).toFile(resolve(out, 'lightmap.webp'));
 
@@ -201,5 +207,8 @@ for (let j = 0; j < P; j++) {
   }
 }
 writeFileSync(resolve(out, 'probes.bin'), probes);
-writeFileSync(resolve(out, 'sun.json'), JSON.stringify({ sun: SUN.map((v) => +v.toFixed(4)), skyTurn: +(Math.atan2(sky.sun[2], sky.sun[0]) - SUN_AZIMUTH).toFixed(4) }) + '\n');
-console.log('lightmap', width, 'x', height, 'in', ((Date.now() - started) / 1000).toFixed(1) + 's');
+writeFileSync(resolve(out, 'sun.json'), JSON.stringify({ sun: SUN.map((v) => +v.toFixed(4)) }) + '\n');
+console.log(id, 'lightmap', width, 'x', height, 'in', ((Date.now() - started) / 1000).toFixed(1) + 's');
+}
+
+for (const id of process.argv.length > 2 ? process.argv.slice(2) : MAP_IDS) await bake(id);

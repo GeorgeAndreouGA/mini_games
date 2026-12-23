@@ -1,0 +1,6 @@
+{"model":"fat-zombie","out":"games/shamble-town/assets/models/brute-x","load":{"anim":"run","hide":["Tube"]},
+ "bake":{"cell":160,"pitch":50,"targetY":0.5,"view":1.5625,"lockRoot":true,"outline":1.5,"cols":16,"exposure":1.4,
+ "rows":[
+  {"name":"hit","anim":"hit","once":true,"frames":4,"range":[0.08,0.55],"dirs":16},
+  {"name":"die","anim":"die","free":true,"once":true,"frames":8,"ground":"frame","center":1,"view":2.0,"targetY":0.35,"angles":[0,40,140,180,220,320]}
+ ]}}

@@ -8,5 +8,6 @@
   "courier": { "uid": "02fbdce233f349408df7e42437b8ed30", "name": "VIASS Delivery man", "author": "VIASS", "license": "CC Attribution" },
   "jetpack": { "uid": "0ec77abb9b4842d0a8876f31b35a6c6b", "name": "Jetpack UTRM 3.0", "author": "Eveston - Elite Big Speakerman - Hugo", "license": "CC Attribution" },
   "drone": { "uid": "294e79652f494130ad2ab00a13fdbafd", "name": "Buster Drone", "author": "LaVADraGoN", "license": "CC Attribution" },
-  "missile": { "uid": "bfe1b0d32d3848ada6c598e8c94b55f9", "name": "Hi-Tech Missile", "author": "osmosikum", "license": "CC Attribution" }
+  "missile": { "uid": "bfe1b0d32d3848ada6c598e8c94b55f9", "name": "Hi-Tech Missile", "author": "osmosikum", "license": "CC Attribution" },
+  "kaykit-skeleton": { "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Character-Pack-Skeletons-1.0/15b62b9bad122f72926c10fb14d622c73819fa54/addons/kaykit_character_pack_skeletons/Characters/gltf/Skeleton_Warrior.glb", "name": "KayKit Character Animations", "author": "Kay Lousberg", "license": "CC0" }
 }

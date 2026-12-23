@@ -551,7 +551,7 @@ The game loads its files through a small queue that stays under the reverse prox
 
 ### 3D character models (Shamble Town)
 
-The characters in **Shamble Town** (survivor, shamblers, runners, brutes, hazmat spitters, the boss) are rigged 3D models from [Sketchfab](https://sketchfab.com). They are pre-rendered offline into sprite atlases (every character in 16 facing directions from a 50° top-down camera, with walk and attack frames), so the game stays plain 2D Phaser and runs smoothly on phones. Heavy late-wave models load in the background after the first wave.
+The characters in **Shamble Town** (survivor, shamblers, runners, brutes, hazmat spitters, the boss) are rigged 3D models from [Sketchfab](https://sketchfab.com). They are pre-rendered offline into sprite atlases (every character in 16 facing directions from a 50° top-down camera, with walk and attack frames), so the game stays plain 2D Phaser and runs smoothly on phones. A second `*-x` atlas per character holds the extra moves (flinches, falls, the survivor's side-steps and cheer). Heavy late-wave models and all the extra atlases load in the background after the first wave; until an extra atlas arrives the game simply does without those moves.
 
 The atlases (`games/shamble-town/assets/models/*.webp`) and their frame metadata (`*.json`, bundled into `game.js`) are committed. To change a model, camera or animation, edit `tools/model-bake/models.json` / `tools/model-bake/jobs/*.json` and re-bake:
 
@@ -562,6 +562,8 @@ SKETCHFAB_TOKEN=... node bake.cjs            # or: node bake.cjs st-boss st-runn
 ```
 
 Only the survivor, shambler, hazmat and brute models ship with ready-made walk and attack clips. The runner and boss models come with just an idle or rest pose, so their jobs pose the skeleton in code instead: a row's `proc` list in `jobs/st-runner.json` and `jobs/st-boss.json` swings named bones (thighs, knees, arms, spine) along sine curves or keyframes, and `render.html` applies it on top of the clip's pose (see the comment above `applyProc`).
+
+The `*-x` jobs borrow moves from the free KayKit set: a job's `kit` names the animation file and `kitBones` maps its bones onto the model's, and each row picks a clip (see `retarget` in `render.html`). The brute's flinch and fall and the shambler's falls are the models' own clips.
 
 `bake.cjs` downloads the GLBs into `tools/model-bake/.models/` (gitignored), renders them with three.js in headless Chromium and writes the atlases. It needs Playwright with a Chromium build available (`require('playwright')`), which is not listed in `package.json`. The `jc-*` jobs and the Jet Courier models in `models.json` are left over from an earlier version of Jet Courier, which no longer uses 3D models: it has a hand-made 16-bit pixel-art look drawn in code by `games/jet-courier/js/jet-scenery.js`.
 
@@ -606,7 +608,7 @@ Only the survivor, shambler, hazmat and brute models ship with ready-made walk a
 
   Its surfaces and skies are from [Poly Haven](https://polyhaven.com/) (CC0).
 
-- **Extra character moves** come from [Kay Lousberg's KayKit](https://github.com/KayKit-Game-Assets) character packs (CC0): in Bazaar Breach they are refitted onto the soldiers (strafing, jumping, getting hit, falling, cheering), and in Ninth Bell their joint angles shape the fighters' walking, breathing, punches, kicks and hit reactions, and in Porchlight Stories they guided the timing of walking, sitting, picking up, cheering, throwing and chopping.
+- **Extra character moves** come from [Kay Lousberg's KayKit](https://github.com/KayKit-Game-Assets) character packs (CC0): in Bazaar Breach they are refitted onto the soldiers (strafing, jumping, getting hit, falling, cheering), in Shamble Town onto the survivor and zombies (side-steps, flinches, falls, cheering, the boss's roar), in Ninth Bell their joint angles shape the fighters' walking, breathing, punches, kicks and hit reactions, and in Porchlight Stories they guided the timing of walking, sitting, picking up, cheering, throwing and chopping.
 
 - **Jet Courier** uses the [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P) font, served from `games/jet-courier/assets/fonts/` under the SIL Open Font License (`OFL.txt` is next to it).
 - **Bangers** and **Inter** are loaded from Google Fonts on the hub and most games.

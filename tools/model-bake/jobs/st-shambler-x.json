@@ -1,0 +1,8 @@
+{"model":"zombie","out":"games/shamble-town/assets/models/shambler-x","load":{"anim":"Walk_InPlace"},"kit":"kaykit-skeleton",
+ "bake":{"cell":112,"pitch":50,"targetY":0.5,"view":1.3462,"lockRoot":true,"outline":1.5,"cols":16,"exposure":1.9,
+ "kitBones":{"hips":"Base_HumanPelvis_01","spine":"Base_HumanSpine1_06","chest":"Base_HumanRibcage_07","head":"Base_HumanHead_09","upperarm.l":"Base_HumanLArmUpperarm_034","lowerarm.l":"Base_HumanLArmForearm_035","hand.l":"Base_HumanLArmPalm_036","upperarm.r":"Base_HumanRArmUpperarm_016","lowerarm.r":"Base_HumanRArmForearm_017","hand.r":"Base_HumanRArmPalm_018","upperleg.l":"Base_HumanLLegThigh_051","lowerleg.l":"Base_HumanLLegCalf_052","foot.l":"Base_HumanLLegFoot_053","upperleg.r":"Base_HumanRThigh_02","lowerleg.r":"Base_HumanRCalf_03","foot.r":"Base_HumanRFoot_04"},
+ "rows":[
+  {"name":"hit","anim":"Walk_InPlace","animT":0,"kit":"Hit_B","additive":true,"once":true,"frames":3,"range":[0.18,0.75],"dirs":16},
+  {"name":"die","anim":"FallingBack","free":true,"once":true,"frames":8,"ground":"frame","center":1,"view":1.7231,"targetY":0.35,"angles":[0,40,140,180,220,320]},
+  {"name":"die2","anim":"FallingForward","free":true,"once":true,"frames":8,"ground":"frame","center":1,"view":1.7231,"targetY":0.35,"angles":[0,40,140,180,220,320]}
+ ]}}

@@ -115,9 +115,117 @@ function applyProc(list, t, bob) {
   if (bob) root.position.y += bob[0] * Math.sin((t * (bob[2] || 1) + bob[1]) * Math.PI * 2);
   root.updateMatrixWorld(true);
 }
+// ── Retargeting: play a CC0 KayKit clip (job.kit) on another rig ──
+// A row may set `kit` (clip name). Each mapped target bone gets the source bone's world-space rotation
+// change on top of its own rest pose; arms are first lined up with the source's T pose.
+//   additive  apply the change on top of the row's own `anim` pose (flinches keep each rig's posture)
+//   legs      only hips and legs come from the kit; the upper body keeps the row's `anim`
+//   gain/swing  scale the motion up (flinch) or down (leg swings from the kit's short figures)
+let kit = null, rigRest = null;
+const san = (n) => THREE.PropertyBinding.sanitizeNodeName(n);
+const worldQ = (o) => o.getWorldQuaternion(new THREE.Quaternion());
+const worldP = (o) => o.getWorldPosition(new THREE.Vector3());
+window.loadKit = async (url) => {
+  const g = await new GLTFLoader().loadAsync(url);
+  const nodes = new Map(); g.scene.updateMatrixWorld(true); g.scene.traverse(o => { if (!nodes.has(o.name)) nodes.set(o.name, o); });
+  kit = { scene: g.scene, clips: g.animations, mixer: new THREE.AnimationMixer(g.scene), nodes, rest: null };
+  kit.rest = kitPose(null, 0);
+};
+function kitPose(name, t) {
+  kit.mixer.stopAllAction();
+  if (name) {
+    const clip = kit.clips.find(c => c.name === name);
+    if (!clip) throw new Error('kit: no clip ' + name);
+    const a = kit.mixer.clipAction(clip); a.reset(); a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true; a.play();
+    kit.mixer.setTime(Math.min(t, 0.999) * clip.duration);
+  }
+  kit.scene.updateMatrixWorld(true);
+  const out = new Map(); for (const [n, o] of kit.nodes) out.set(n, { q: worldQ(o), p: worldP(o) });
+  return out;
+}
+// The rig as loaded: restored before every cell so retargeted bones never leak into the next one.
+function rememberRig() { rigRest = []; gltfScene.traverse(o => { if (o.isBone) rigRest.push({ o, q: o.quaternion.clone(), p: o.position.clone() }); }); }
+function restoreRig() { for (const r of rigRest) { r.o.quaternion.copy(r.q); r.o.position.copy(r.p); } }
+const AIM_CHILD = { 'upperarm.l': 'lowerarm.l', 'lowerarm.l': 'hand.l', 'upperarm.r': 'lowerarm.r', 'lowerarm.r': 'hand.r' };
+const LEG = /^(hips|upperleg|lowerleg|foot|toes)/;
+let rigMap = null;
+// Matched rest world rotation and position of every mapped bone (call while the rig is at rest, facing +Z).
+function matchRig(map) {
+  restoreRig(); root.position.set(0, 0, 0); root.rotation.y = 0; root.updateMatrixWorld(true);
+  const bySource = {}; const list = [];
+  gltfScene.traverse(o => { if (!o.isBone) return; const src = map[o.name]; if (src) { list.push({ bone: o, src }); bySource[src] = o; } });
+  const missing = Object.keys(map).filter(n => !list.some(e => e.bone.name === n));
+  if (missing.length) throw new Error('kit map: no bone ' + missing.join(', ') + ' in ' + window.boneNames().join(' '));
+  for (const e of list) {
+    let q = worldQ(e.bone);
+    const child = AIM_CHILD[e.src];
+    if (child && bySource[child]) {
+      const from = worldP(bySource[child]).sub(worldP(e.bone)).normalize();
+      const to = kit.rest.get(san(child)).p.clone().sub(kit.rest.get(san(e.src)).p).normalize();
+      q = new THREE.Quaternion().setFromUnitVectors(from, to).multiply(q);
+    }
+    e.rest = q; e.pos = worldP(e.bone);
+  }
+  return list;
+}
+function setWorldQ(bone, q) {
+  bone.parent.updateWorldMatrix(true, false);
+  bone.quaternion.copy(worldQ(bone.parent).invert().multiply(q));
+  bone.updateMatrixWorld(true);
+}
+function retarget(row, t) {
+  root.updateMatrixWorld(true);
+  const src = kitPose(row.kit, t), base = row.additive ? kitPose(row.kit, 0) : kit.rest;
+  const current = new Map(rigMap.map(e => [e, { q: worldQ(e.bone), p: worldP(e.bone) }]));
+  const spine = rigMap.find(e => e.src === 'spine');
+  const spineNow = spine && worldQ(spine.bone);
+  const identity = new THREE.Quaternion();
+  for (const e of rigMap) {
+    if (/^hand/.test(e.src) || (row.legs && !LEG.test(e.src))) continue;
+    const s = san(e.src);
+    let delta = src.get(s).q.clone().multiply(base.get(s).q.clone().invert());
+    const gain = row.legs && e.src !== 'hips' ? (row.swing ?? 0.7) : e.src === 'hips' && row.legs ? (row.hipTurn ?? 0.3) : /^(upperleg|lowerleg)/.test(e.src) ? (row.swing ?? row.gain ?? 1) : (row.gain ?? 1);
+    if (gain !== 1) delta = identity.clone().slerp(delta, gain);
+    const from = row.additive || (row.legs && e.src === 'hips') ? current.get(e).q : e.rest;
+    setWorldQ(e.bone, delta.multiply(from));
+    if (e.src === 'hips') {
+      const k = e.pos.y / kit.rest.get('hips').p.y;
+      const move = src.get('hips').p.clone().sub(base.get('hips').p).multiplyScalar(k);
+      if (row.inPlace || row.legs) { move.x = 0; move.z = 0; }
+      if (row.legs) move.y *= row.bobScale ?? 0.3;
+      const origin = row.additive || row.legs ? current.get(e).p : e.pos;
+      e.bone.parent.updateWorldMatrix(true, false);
+      e.bone.position.copy(e.bone.parent.worldToLocal(origin.clone().add(move)));
+      e.bone.updateMatrixWorld(true);
+    }
+  }
+  if (row.legs && spine) setWorldQ(spine.bone, spineNow);
+}
+// One cell's pose: own clip and/or kit clip, then feet on the ground and (for falls) body centred.
+function poseRow(c, o) {
+  const row = c.extra;
+  restoreRig(); resetProc();
+  if (row.kit) {
+    // `animT` freezes the rig's own base pose while the kit clip plays over the row.
+    pose(row.anim ?? null, row.animT ?? c.t, 0, { ...o, lockRoot: row.anim ? o.lockRoot : false });
+    retarget(row, c.t);
+    root.rotation.y = c.yaw; root.position.applyAxisAngle(new THREE.Vector3(0, 1, 0), c.yaw);
+  } else pose(row.anim, c.t, c.yaw, row.free ? { ...o, lockRoot: false } : o);
+  if (row.proc) applyProc(row.proc, c.phase, row.bob);
+  root.updateMatrixWorld(true);
+  if (row.ground || row.center) {
+    const box = visibleBox();
+    if (row.ground === 'frame') root.position.y -= box.min.y;
+    else if (row.ground === 'cycle') root.position.y -= row._floor;
+    if (row.center) { const m = box.getCenter(new THREE.Vector3()); const k = Math.min(1, c.phase * 1.5) * row.center; root.position.x -= m.x * k; root.position.z -= m.z * k; }
+    root.updateMatrixWorld(true);
+  }
+}
 window.boneNames = () => { const n = []; gltfScene.traverse(o => { if (o.isBone) n.push(o.name); }); return n; };
 // Render atlas: rows = list of {anim, frames, dirs:[yaw...]} ; each cell size px
 window.bake = (o) => {
+  if (!rigRest) rememberRig();
+  if (o.kitBones) rigMap = matchRig(Object.fromEntries(Object.entries(o.kitBones).map(([src, bone]) => [bone, src])));
   const cell = o.cell, ss = o.ss || 2;
   renderer.toneMappingExposure = o.exposure || 1.15;
   renderer.setSize(cell * ss, cell * ss, false);
@@ -126,12 +234,16 @@ window.bake = (o) => {
   for (const row of o.rows) {
     // dirs: N evenly spaced screen angles (0 = facing screen-right, clockwise because screen y points down).
     // Camera looks from +Z, so screen angle a faces world (cos a, 0, sin a) -> yaw = atan2(cos a, sin a).
-    if (row.dirs) row.yaws = Array.from({ length: row.dirs }, (_, i) => { const a = i / row.dirs * Math.PI * 2; return Math.atan2(Math.cos(a), Math.sin(a)); });
+    // `angles`: only these screen angles (degrees), e.g. falls that read badly seen head-on.
+    const screen = row.angles ? row.angles.map(d => d * Math.PI / 180) : row.dirs ? Array.from({ length: row.dirs }, (_, i) => i / row.dirs * Math.PI * 2) : null;
+    if (screen) row.yaws = screen.map(a => Math.atan2(Math.cos(a), Math.sin(a)));
   }
   for (const row of o.rows) for (const yaw of row.yaws) for (let f = 0; f < row.frames; f++) {
-    const phase = row.frames > 1 ? f / row.frames : (row.t ?? 0);
+    // `once` rows (falls, flinches) run 0..1 inclusive instead of looping.
+    const step = row.once ? f / Math.max(1, row.frames - 1) : f / row.frames;
+    const phase = row.frames > 1 ? step : (row.t ?? 0);
     // `hold` freezes the clip at that point (for procedural rows that only borrow the clip's rest pose).
-    const t = row.hold !== undefined ? row.hold : row.frames > 1 ? (row.range ? row.range[0] + (row.range[1] - row.range[0]) * f / row.frames : f / row.frames) : (row.t ?? 0);
+    const t = row.hold !== undefined ? row.hold : row.frames > 1 ? (row.range ? row.range[0] + (row.range[1] - row.range[0]) * step : Math.min(step, 0.999)) : (row.t ?? 0);
     cells.push({ anim: row.anim, t, phase, yaw, extra: row });
   }
   const cols = o.cols || Math.min(cells.length, Math.floor(o.maxW / cell));
@@ -139,12 +251,17 @@ window.bake = (o) => {
   const atlas = document.createElement('canvas'); atlas.width = cols * cell; atlas.height = rowsN * cell;
   const ctx = atlas.getContext('2d');
   const tmp = document.createElement('canvas'); tmp.width = tmp.height = cell; const tctx = tmp.getContext('2d');
+  // Loops that sit on the ground use one height for the whole cycle, so the body can still bob.
+  for (const row of o.rows) if (row.ground === 'cycle') {
+    let floor = Infinity; row._floor = 0;
+    for (const c of cells) if (c.extra === row && c.yaw === row.yaws[0]) { poseRow({ ...c, extra: { ...row, ground: null } }, o); floor = Math.min(floor, visibleBox().min.y); }
+    row._floor = floor;
+  }
   cells.forEach((c, i) => {
-    resetProc();
-    pose(c.anim, c.t, c.yaw, o);
+    poseRow(c, o);
     if (c.extra.hook) window[c.extra.hook]?.(c, root, gltfScene);
-    if (c.extra.proc) applyProc(c.extra.proc, c.phase, c.extra.bob);
     window.syncAttach();
+    setCam({ ...o, view: c.extra.view ?? o.view, targetY: c.extra.targetY ?? o.targetY });
     renderer.render(scene, camera);
     tctx.clearRect(0, 0, cell, cell);
     tctx.imageSmoothingQuality = 'high';
@@ -161,10 +278,17 @@ window.bake = (o) => {
   });
   // Where the model's feet (world origin) land inside a cell, as a fraction of the cell.
   const pitch = o.pitch * Math.PI / 180;
-  const originY = 0.5 + ((o.targetY ?? 0.5) * Math.cos(pitch)) / o.view;
+  const originOf = (targetY, view) => +(0.5 + ((targetY ?? 0.5) * Math.cos(pitch)) / view).toFixed(4);
+  const originY = originOf(o.targetY, o.view);
   const anims = {}; let start = 0;
-  for (const row of o.rows) { anims[row.name || row.anim] = { start, frames: row.frames, dirs: row.yaws.length }; start += row.frames * row.yaws.length; }
-  return { url: atlas.toDataURL(o.format || 'image/webp', o.quality || 0.9), meta: { cell, cols, rows: rowsN, count: cells.length, originY: +originY.toFixed(4), unitPx: +(cell / o.view).toFixed(2), anims } };
+  for (const row of o.rows) {
+    const a = anims[row.name || row.anim] = { start, frames: row.frames, dirs: row.yaws.length };
+    if (row.angles) a.angles = row.angles;
+    // Rows framed differently (wider, lower) carry their own anchor and pixel scale.
+    if (row.view !== undefined || row.targetY !== undefined) { a.originY = originOf(row.targetY ?? o.targetY, row.view ?? o.view); a.unitPx = +(cell / (row.view ?? o.view)).toFixed(2); }
+    start += row.frames * row.yaws.length;
+  }
+  return { url: atlas.toDataURL(o.format || 'image/webp', o.quality || 0.9), meta: { cell, cols, rows: rowsN, count: cells.length, originY, unitPx: +(cell / o.view).toFixed(2), anims } };
 };
 
 const attachments = [];

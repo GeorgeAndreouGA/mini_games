@@ -373,7 +373,7 @@ Most games also have a `<game>-sound.js` (Web Audio sound effects). Where a game
 | Bazaar Breach | `js/sim/` (match rules, bots, navigation; no rendering), `js/map/` (one file per map in `maps/`), `js/engine/` (three.js rendering, weather and sound), `js/net/` (online play), `js/landscape-guard.js`, `assets/`; `npm test` plays whole bot matches and online games |
 | Snowbell Cove | `js/data.js` (places, neighbours, things to buy), `js/sim.js` (rules, walking), `js/art-*.js` (all drawing), `js/mini.js` (the three games), `js/panels.js`, `js/entry.js`; `scripts/check-cove.mjs` walks the village and plays each game at build. Its server settings are `realtime/games/snowbell-cove.js` |
 | Ninth Bell | `js/sim/` (fight rules, moves, computer player; whole numbers only, no DOM), `js/art/` (fighters, arenas and effects drawn in code), `js/screens/`, `js/story.js`, `js/net/` (rollback and lobby); `scripts/check-game.mjs` lands every move, plays 48 matches and checks rollback at build. Its server settings are `realtime/games/ninth-bell.js` |
-| Porchlight Stories | `js/porch-maps.js` (towns, neighbours, stories), `js/porch-data.js` (actions, items, jobs, furniture), `js/porch-sim.js` (rules), `js/porch-art.js` (isometric drawing), `js/porch-online.js` and `js/porch-together.js` (shared towns and party rounds); `scripts/check-story.mjs` plays every story and party round at build |
+| Porchlight Stories | `js/porch-maps.js` (towns, neighbours, stories), `js/porch-data.js` (actions, items, jobs, furniture), `js/porch-sim.js` (rules), `js/porch-art.js` (isometric drawing), `js/porch-anim.js` (a jointed skeleton and one animation per activity), `js/porch-online.js` and `js/porch-together.js` (shared towns and party rounds); `scripts/check-story.mjs` plays every story and party round at build |
 
 ---
 
@@ -606,7 +606,7 @@ Only the survivor, shambler, hazmat and brute models ship with ready-made walk a
 
   Its surfaces and skies are from [Poly Haven](https://polyhaven.com/) (CC0).
 
-- **Extra character moves** come from [Kay Lousberg's KayKit](https://github.com/KayKit-Game-Assets) character packs (CC0): in Bazaar Breach they are refitted onto the soldiers (strafing, jumping, getting hit, falling, cheering), and in Ninth Bell their joint angles shape the fighters' walking, breathing, punches, kicks and hit reactions.
+- **Extra character moves** come from [Kay Lousberg's KayKit](https://github.com/KayKit-Game-Assets) character packs (CC0): in Bazaar Breach they are refitted onto the soldiers (strafing, jumping, getting hit, falling, cheering), and in Ninth Bell their joint angles shape the fighters' walking, breathing, punches, kicks and hit reactions, and in Porchlight Stories they guided the timing of walking, sitting, picking up, cheering, throwing and chopping.
 
 - **Jet Courier** uses the [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P) font, served from `games/jet-courier/assets/fonts/` under the SIL Open Font License (`OFL.txt` is next to it).
 - **Bangers** and **Inter** are loaded from Google Fonts on the hub and most games.

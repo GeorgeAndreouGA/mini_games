@@ -1,4 +1,6 @@
 // All the art: an isometric "diorama" drawn with plain Canvas 2D.
+import { poseAt, skeleton } from './porch-anim.js';
+
 export const TW = 32;   // half tile width
 export const TH = 16;   // half tile height
 const INK = 'rgba(52,32,28,0.78)';
@@ -904,6 +906,7 @@ const DRAW = {
   },
   swing(c, o, v) {
     const { x, y } = o;
+    if (v.part === 'front') return;
     for (const u of [0.08, 1.92]) {
       line(c, iso(x + u, y + 0.1), iso(x + u, y + 0.5, 50), '#c4442e', 4);
       line(c, iso(x + u, y + 0.9), iso(x + u, y + 0.5, 50), '#c4442e', 4);
@@ -1121,87 +1124,447 @@ export const LOOKS = {
   hair: ['Short', 'Long', 'Curly', 'Bun', 'Spiky', 'Shaved']
 };
 
+/* Tile directions of "ahead" and "my right" for each way of facing. */
+const FACING = {
+  se: [1, 0, 0, 1], sw: [0, 1, -1, 0], nw: [-1, 0, 0, -1], ne: [0, -1, 1, 0]
+};
+
+/* A limb with a joint in it: one outline, then the colour on top. */
+function limb(c, pts, color, width, edge) {
+  for (const [col, lw] of [[INK, width + edge], [color, width]]) {
+    c.beginPath();
+    c.moveTo(pts[0][0], pts[0][1]);
+    c.lineTo(pts[1][0], pts[1][1]);
+    c.lineTo(pts[2][0], pts[2][1]);
+    c.strokeStyle = col;
+    c.lineWidth = lw;
+    c.stroke();
+  }
+}
+
 export function drawPerson(c, sx, sy, look, o = {}) {
   const t = o.t || 0;
-  const pose = o.pose || 'idle';
-  const face = o.face || 'se';
+  const move = o.move || o.pose || 'idle';
+  const spec = poseAt(move, t, o.p, o);
+  // Reduced motion keeps everyone's feet on the ground.
+  if (o.calm) spec.lift = 0;
+  let face = o.face || 'se';
+  // Things done for their own sake are done facing us.
+  if (spec.turn) face = face === 'ne' ? 'se' : face === 'nw' ? 'sw' : face;
+  if (spec.faceAs) face = spec.faceAs;
   const front = face === 'se' || face === 'sw';
   const dir = face === 'se' || face === 'ne' ? 1 : -1;
   const skin = LOOKS.skin[look.skin % 5];
   const hair = LOOKS.hairColor[look.hairColor % 6];
   const top = LOOKS.top[look.top % 8];
   const pants = LOOKS.bottom[look.bottom % 5];
-  const walk = pose === 'walk';
-  const swing = walk ? Math.sin(t * 13) : 0;
-  const bounce = walk ? Math.abs(Math.cos(t * 13)) * 2 : pose === 'dance' ? Math.abs(Math.sin(t * 7)) * 7 : Math.sin(t * 2.2) * 0.6;
-  const sit = pose === 'sit';
+  const blink = Math.sin(t * 0.9 + (look.top || 0)) > 0.985;
+  const head = {
+    skin, hair, style: look.hair % 6, front, dir, mood: o.mood === undefined ? 70 : o.mood,
+    closed: spec.face === 'closed' || blink, laugh: spec.face === 'laugh',
+    talking: spec.face === 'talk', chewing: spec.face === 'chew'
+  };
 
   c.save();
   c.translate(sx, sy);
   c.lineJoin = 'round';
   c.lineCap = 'round';
 
-  if (pose === 'lie') {
-    drawHead(c, 0, 0, { skin, hair, style: look.hair % 6, front: true, dir: 1, closed: true, mood: 70 });
+  if (spec.lying === true) {
+    drawHead(c, 0, Math.sin(t * 2) * 0.6, Object.assign(head, { front: true, dir: 1, closed: true, mood: 70 }));
+    c.restore();
+    return;
+  }
+  if (spec.lying === 'floor') {
+    ellipse(c, 0, 1, 24, 9, 'rgba(40,30,20,0.22)');
+    limb(c, [[6, -4], [14, -1], [22, -3]], pants, 5.5, 2.5);
+    limb(c, [[6, -6], [16, -9], [23, -8]], pants, 5.5, 2.5);
+    c.beginPath(); c.roundRect(-12, -15, 21, 15, 7); c.fillStyle = top; c.fill();
+    c.strokeStyle = INK; c.lineWidth = 1.3; c.stroke();
+    limb(c, [[-6, -12], [0, -3], [8, -1]], top, 4, 2.5);
+    drawHead(c, -19, -9, Object.assign(head, { front: true, dir: 1, closed: true }));
     c.restore();
     return;
   }
 
-  if (!sit) ellipse(c, 0, 0, 13, 6, 'rgba(40,30,20,0.22)');
-  const hip = sit ? -12 : -14 - bounce;
+  const [fx, fy, rx, ry] = FACING[face];
+  const P = ([r, u, f]) => [(fx - fy) * f * 0.9 + (rx - ry) * r, (fx + fy) * f * 0.45 + (rx + ry) * r * 0.2 - u];
+  const depth = ([r, , f]) => (fx + fy) * f + (rx + ry) * r;
+  const J = skeleton(spec, front ? 0 : 5.5);
+  const mid = depth(J.chest);
+  const g = { c, P, J, spec, t, front, dir, hand: { L: J.armL.end, R: J.armR.end } };
 
-  // legs
-  const leg = (x, s) => {
-    const foot = sit ? [x + dir * 8, hip + 8] : [x + s * 5, -1 - Math.max(0, s * 3)];
-    line(c, [x, hip], foot, INK, 8);
-    line(c, [x, hip], foot, pants, 5.5);
-    ellipse(c, foot[0] + dir * 1.5, foot[1], 4, 2.6, '#3b2a22');
+  if (spec.water) {
+    // Only what is above the water shows.
+    ellipse(c, 0, -3, 19, 8, 'rgba(255,255,255,0.35)', 'rgba(255,255,255,0.85)');
+    c.save();
+    c.beginPath();
+    c.rect(-70, -110, 140, 106);
+    c.ellipse(0, -4, 12, 5, 0, 0, Math.PI);
+    c.clip();
+  } else if (!spec.sit) {
+    const [shx, shy] = P([spec.hipR, 0, spec.hipF]);
+    const s = 1 - Math.min(0.4, spec.lift / 30);
+    ellipse(c, shx, shy, 13 * s, 6 * s, 'rgba(40,30,20,0.22)');
+  }
+
+  if (!spec.water) {
+    const legs = [J.legL, J.legR].sort((a, b) => depth(a.root) - depth(b.root));
+    for (const l of legs) {
+      limb(c, [P(l.root), P(l.joint), P(l.end)], l === legs[0] ? shade(pants, -0.18) : pants, 5.5, 2.5);
+      const [ax, ay] = P(l.end), [bx, by] = P([l.end[0], l.end[1], l.end[2] + 2]);
+      ellipse(c, (ax + bx) / 2, (ay + by) / 2, 4, 2.6, '#3b2a22');
+    }
+  }
+
+  const arms = [J.armL, J.armR].map(a => {
+    const d = (depth(a.joint) + depth(a.end)) / 2 - mid;
+    // Hands lifted toward us pass in front of the face.
+    const high = a.end[1] - J.hips[1] > 12 && depth(a.end) - depth(J.head) > 1;
+    return { a, d, behind: d < -2 && !high, high };
+  }).sort((a, b) => a.d - b.d);
+  const drawArm = ({ a, d }) => {
+    const pts = [P(a.root), P(a.joint), P(a.end)];
+    limb(c, pts, shade(top, d < 0 ? -0.2 : 0.16), 4.2, 2.4);
+    circle(c, pts[2][0], pts[2][1], 2.8, skin, INK, 0.9);
   };
-  leg(-4, swing);
-  leg(4, -swing);
+  const props = spec.props.map(p => {
+    const at = p.at === 'L' ? g.hand.L : p.at === 'R' ? g.hand.R : p.at === 'head' ? J.head : p.at === 'both' ? g.hand.L.map((v, i) => (v + g.hand.R[i]) / 2) : J.chest;
+    // Behind us when we face away from whatever is held out in front.
+    const behind = p.at === 'body' ? !front && p.k === 'guitar' : p.at !== 'head' && depth(at) - mid < -4 && at[1] - J.hips[1] < 20 && !OVER.has(p.k);
+    return { p, at, behind };
+  });
+  const drawProps = behind => {
+    for (const q of props) if (q.behind === behind) PROPS[q.p.k](g, q.p, P(q.at), q.at);
+  };
+
+  arms.filter(x => x.behind).forEach(drawArm);
+  drawProps(true);
 
   // torso
-  const ty = hip - 17;
+  const low = P(J.body([0, -2, 0])), high = P(J.body([0, 17, 0]));
+  const vx = high[0] - low[0], vy = high[1] - low[1];
+  const long = Math.max(14, Math.min(21, Math.hypot(vx, vy)));
+  const tip = Math.atan2(vx, -vy);
+  c.save();
+  c.translate(low[0], low[1]);
+  c.rotate(tip);
   c.beginPath();
-  c.roundRect(-9.5, ty, 19, 19, 7);
+  c.roundRect(-9.5, -long, 19, long, 7);
   c.fillStyle = top;
   c.fill();
   c.strokeStyle = INK;
   c.lineWidth = 1.3;
   c.stroke();
+  c.restore();
 
-  // arms
-  const arm = (side, hx, hy) => {
-    const s = [side * 8, ty + 4];
-    line(c, s, [hx, hy], INK, 6.5);
-    line(c, s, [hx, hy], top, 4);
-    circle(c, hx, hy, 2.8, skin, INK, 0.9);
-  };
-  if (pose === 'work') {
-    const k = Math.sin(t * 9) * 3;
-    arm(-1, -6 + dir * 9, ty + 9 + k);
-    arm(1, 6 + dir * 9, ty + 9 - k);
-  } else if (pose === 'dance') {
-    const k = Math.sin(t * 7) * 6;
-    arm(-1, -17, ty - 4 + k);
-    arm(1, 17, ty - 4 - k);
-  } else if (pose === 'fish') {
-    arm(-1, dir * 7, ty + 9);
-    arm(1, dir * 12, ty + 6);
-    const tip = [dir * 34, ty - 18 + Math.sin(t * 2) * 2];
-    line(c, [dir * 8, ty + 12], tip, '#7a5236', 2.5);
-    line(c, tip, [dir * 40, 6], 'rgba(40,40,40,0.6)', 0.8);
-  } else if (pose === 'talk') {
-    arm(-1, -11, ty + 15);
-    arm(1, 14, ty + 3 + Math.sin(t * 6) * 3);
-  } else {
-    arm(-1, -11 - swing * 3, ty + 15);
-    arm(1, 11 + swing * 3, ty + 15);
+  const later = arms.filter(x => !x.behind);
+  later.filter(x => !x.high).forEach(drawArm);
+
+  const [hx, hy] = P(J.head);
+  c.save();
+  c.translate(hx, hy);
+  c.rotate(tip * 0.4 + spec.tilt);
+  drawHead(c, dir * 1, 0, head);
+  c.restore();
+
+  later.filter(x => x.high).forEach(drawArm);
+  drawProps(false);
+
+  if (spec.water) {
+    c.restore();
+    c.beginPath();
+    c.ellipse(0, -4, 15, 6, 0, 0, Math.PI);
+    c.strokeStyle = '#fff';
+    c.lineWidth = 2;
+    c.stroke();
+    for (let i = 0; i < 3; i++) {
+      const k = (t * 1.3 + i / 3) % 1;
+      circle(c, (i - 1) * 13 + Math.sin(i * 5) * 4, -5 - Math.sin(k * Math.PI) * 9, 1.8 * (1 - k) + 0.6, '#fff', null);
+    }
   }
-
-  drawHead(c, dir * 1, ty - 9, { skin, hair, style: look.hair % 6, front, dir, mood: o.mood === undefined ? 70 : o.mood, closed: Math.sin(t * 0.9 + (look.top || 0)) > 0.985, talking: pose === 'talk' && Math.sin(t * 9) > 0 });
   c.restore();
 }
+
+/* ── things in hand ──────────────────────────────────────────────────── */
+/* Drawn over the body even from behind: they are big or fly past it. */
+const OVER = new Set(['ball', 'rod', 'axe', 'hammer', 'toss', 'stone', 'can', 'rake', 'tray', 'lantern', 'carrot', 'stick', 'saw', 'heart', 'foam', 'drops']);
+
+const rect = (c, x, y, w, h, fill, r = 1.5) => {
+  c.beginPath(); c.roundRect(x, y, w, h, r); c.fillStyle = fill; c.fill();
+  c.strokeStyle = INK; c.lineWidth = 1; c.stroke();
+};
+/* A point ahead of or above a hand, on screen. */
+const off = (g, at, r, u, f) => g.P([at[0] + r, at[1] + u, at[2] + f]);
+/* The end of a tool held at `angle` (radians up from straight ahead). */
+const aim = (g, at, angle, n) => off(g, at, 0, Math.sin(angle) * n, Math.cos(angle) * n);
+const stick = (c, a, b, color, w = 2.2) => { line(c, a, b, INK, w + 1.4); line(c, a, b, color, w); };
+const leaf = (c, x, y, a) => {
+  c.beginPath(); c.ellipse(x + Math.cos(a) * 4, y + Math.sin(a) * 4, 4.5, 2, a, 0, Math.PI * 2);
+  c.fillStyle = '#4f9d57'; c.fill(); c.strokeStyle = INK; c.lineWidth = 0.8; c.stroke();
+};
+
+const PROPS = {
+  gift(g, p, [x, y]) {
+    rect(g.c, x - 5.5, y - 9, 11, 9, '#e2604f');
+    line(g.c, [x, y - 9], [x, y], '#ffe14d', 2);
+    line(g.c, [x - 5.5, y - 4.5], [x + 5.5, y - 4.5], '#ffe14d', 2);
+    circle(g.c, x - 2, y - 10.5, 2, '#ffe14d'); circle(g.c, x + 2, y - 10.5, 2, '#ffe14d');
+  },
+  letter(g, p, [x, y]) {
+    rect(g.c, x - 6, y - 8, 12, 8.5, '#fffaf0', 1);
+    line(g.c, [x - 6, y - 8], [x, y - 3.5], INK, 0.8);
+    line(g.c, [x + 6, y - 8], [x, y - 3.5], INK, 0.8);
+  },
+  pan(g, p, hand, at) {
+    const [x, y] = off(g, at, 4, -1, 5);
+    stick(g.c, hand, [x, y], '#4a4d57', 2);
+    ellipse(g.c, x, y, 8, 4.2, '#3a3d46', INK);
+    ellipse(g.c, x, y - 0.6, 5.5, 2.6, '#f4b740');
+  },
+  spoon(g, p, hand, at) {
+    const end = off(g, at, -1, -4.5, 3);
+    stick(g.c, hand, end, '#c9d1d9', 1.4);
+    ellipse(g.c, end[0], end[1], 2.4, 1.6, '#c9d1d9', INK);
+  },
+  bowl(g, p, [x, y]) {
+    g.c.beginPath(); g.c.arc(x, y - 3, 6.5, 0, Math.PI); g.c.closePath();
+    g.c.fillStyle = '#5fa8d3'; g.c.fill(); g.c.strokeStyle = INK; g.c.lineWidth = 1.1; g.c.stroke();
+    ellipse(g.c, x, y - 3, 6.5, 2.2, '#f2b35e', INK);
+  },
+  mug(g, p, [x, y]) {
+    circle(g.c, x + 4, y - 3, 2.6, null, INK, 1.4);
+    rect(g.c, x - 3.5, y - 7, 7, 8, '#e2604f');
+  },
+  cookie(g, p, [x, y]) {
+    circle(g.c, x, y - 2.5, 3.8, p.white ? '#fff1d6' : '#d29a63', INK, 0.9);
+    if (!p.white) for (const [dx, dy] of [[-1.5, -3], [1.5, -1.5], [0.5, -4]]) circle(g.c, x + dx, y + dy, 0.8, '#5c3a28', null);
+  },
+  tongs(g, p, hand, at) {
+    const end = off(g, at, 0, -2, 7);
+    stick(g.c, [hand[0], hand[1] - 1.5], end, '#8a99a6', 1.2);
+    stick(g.c, [hand[0], hand[1] + 1.5], end, '#8a99a6', 1.2);
+    const y = end[1] - p.toss * 13;
+    g.c.save(); g.c.translate(end[0] + 1, y); g.c.rotate(p.toss * Math.PI);
+    ellipse(g.c, 0, 0, 5, 2.4, '#c9794a', INK);
+    poly(g.c, [[-4, 0], [-8, -3], [-8, 3]], '#c9794a', INK, 0.8);
+    g.c.restore();
+  },
+  drops(g, p) {
+    const [x, y] = g.P(g.J.chest);
+    for (let i = 0; i < p.n; i++) {
+      const k = (g.t * 1.7 + i / p.n) % 1;
+      circle(g.c, x + Math.sin(i * 7.3) * 14, y - 14 + k * 20, 1.7, '#8fd3f0', 'rgba(40,90,130,0.7)', 0.8);
+    }
+  },
+  foam(g) {
+    const [x, y] = g.P(g.J.head);
+    for (const [i, dx, dy] of [[0, -8, -9], [1, -2, -13], [2, 5, -12], [3, 10, -7], [4, -11, -2]]) {
+      circle(g.c, x + dx, y + dy + Math.sin(g.t * 6 + i) * 1.2, 3.6 + (i % 3), '#fff', 'rgba(60,120,160,0.55)', 0.9);
+    }
+  },
+  sponge(g, p, [x, y]) { rect(g.c, x - 4, y - 5, 8, 6, '#ffe066', 2); },
+  remote(g, p, hand, at) { stick(g.c, hand, off(g, at, 0, 0.5, 5), '#2b2b33', 3); },
+  pad(g, p, [x, y]) {
+    rect(g.c, x - 7, y - 4, 14, 7.5, '#4a4d57', 3.5);
+    circle(g.c, x - 3.5, y - 0.5, 1.4, '#c9d1d9', null);
+    circle(g.c, x + 3.5, y - 1.5, 1.2, '#e8413c', null); circle(g.c, x + 3.5, y + 1.5, 1.2, '#4f8ef7', null);
+  },
+  stick(g, p, hand, at) {
+    const end = off(g, at, 0, 1, 15);
+    stick(g.c, hand, end, '#8a5a3b', 1.4);
+    circle(g.c, end[0], end[1], 3.6, shade('#fff6e6', -0.45 * p.toast), INK, 0.9);
+  },
+  book(g, p, [x, y]) {
+    poly(g.c, [[x, y - 2], [x - 10, y - 6], [x - 10, y + 3], [x, y + 6]], '#fffaf0', INK, 1);
+    poly(g.c, [[x, y - 2], [x + 10, y - 6], [x + 10, y + 3], [x, y + 6]], '#fff1dc', INK, 1);
+    for (const s of [-1, 1]) for (let i = 0; i < 3; i++) line(g.c, [x + s * 2, y - 0.5 + i * 2.2], [x + s * 8, y - 3 + i * 2.2], 'rgba(80,60,50,0.45)', 0.8);
+    line(g.c, [x - 10.5, y + 4], [x, y + 7], '#9b6ad6', 2);
+    line(g.c, [x + 10.5, y + 4], [x, y + 7], '#9b6ad6', 2);
+    if (p.flip) {
+      const a = Math.PI * p.flip;
+      poly(g.c, [[x, y - 2], [x + Math.cos(a) * 10, y - 6 - Math.sin(a) * 4], [x + Math.cos(a) * 10, y + 3 - Math.sin(a) * 4], [x, y + 6]], '#fff', INK, 0.8);
+    }
+  },
+  guitar(g) {
+    const body = g.P(g.J.body([3.5, 4.5, 8])), neck = g.P(g.J.armL.end), head = [neck[0] * 1.35 - body[0] * 0.35, neck[1] * 1.35 - body[1] * 0.35];
+    stick(g.c, body, head, '#6d452c', 3);
+    circle(g.c, body[0], body[1], 7.5, '#d9903f', INK, 1.2);
+    circle(g.c, body[0] * 0.7 + neck[0] * 0.3, body[1] * 0.7 + neck[1] * 0.3, 5, '#d9903f', INK, 1);
+    circle(g.c, body[0], body[1], 2.6, '#3b2a22', null);
+    line(g.c, body, head, 'rgba(255,255,255,0.7)', 0.7);
+    circle(g.c, head[0], head[1], 2.2, '#3b2a22', null);
+    const h = g.P(g.J.armR.end);
+    circle(g.c, h[0], h[1], 2.8, '#f1c08f', INK, 0.9);
+    circle(g.c, neck[0], neck[1], 2.8, '#f1c08f', INK, 0.9);
+  },
+  mic(g, p, [x, y]) {
+    stick(g.c, [x, y + 2], [x, y - 4], '#4a4d57', 2);
+    circle(g.c, x, y - 6, 3.2, '#8a99a6', INK, 1);
+  },
+  bag(g, p, [x, y]) {
+    circle(g.c, x, y + 3, 5.5, '#c29a6b', INK, 1);
+    line(g.c, [x - 3, y - 2], [x + 3, y - 2], '#8a5a3b', 2);
+  },
+  coin(g, p, [x, y]) {
+    ellipse(g.c, x, y - 4, Math.max(0.8, 3.6 * Math.abs(Math.cos(p.spin))), 3.6, '#ffd23f', INK);
+  },
+  thing(g, p, [x, y]) {
+    if (p.which === 0) {          // a lamp
+      stick(g.c, [x, y], [x, y - 8], '#5b4636', 1.6);
+      poly(g.c, [[x - 6, y - 7], [x + 6, y - 7], [x + 3, y - 14], [x - 3, y - 14]], '#ffd1a1', INK, 1);
+    } else if (p.which === 1) {   // a teddy
+      circle(g.c, x, y - 3, 4.5, '#b9774a', INK, 1); circle(g.c, x, y - 9, 3.6, '#b9774a', INK, 1);
+      circle(g.c, x - 3, y - 12, 1.6, '#b9774a', INK, 0.8); circle(g.c, x + 3, y - 12, 1.6, '#b9774a', INK, 0.8);
+    } else {                      // some books
+      rect(g.c, x - 6, y - 4, 12, 4, '#e2604f'); rect(g.c, x - 5, y - 8, 11, 4, '#4f8ef7'); rect(g.c, x - 6, y - 12, 10, 4, '#57b36a');
+    }
+  },
+  palette(g, p, [x, y]) {
+    ellipse(g.c, x, y, 7.5, 5, '#e0b07a', INK);
+    ['#e8413c', '#4f8ef7', '#ffe14d', '#57b36a'].forEach((col, i) => circle(g.c, x - 4 + i * 2.7, y - 1.5 + (i % 2) * 2.4, 1.4, col, null));
+  },
+  brush(g, p, hand, at) {
+    const end = off(g, at, 0, 3, 6);
+    stick(g.c, hand, end, '#8a5a3b', 1.3);
+    circle(g.c, end[0], end[1], 2, ['#e8413c', '#4f8ef7', '#ffe14d'][Math.floor(g.t / 2) % 3], INK, 0.7);
+  },
+  rod(g, p, hand, at) {
+    const end = aim(g, at, p.angle, 27);
+    stick(g.c, hand, end, '#7a5236', 1.8);
+    if (!p.line) return;
+    const water = g.P([at[0], Math.sin(g.t * 2.2) * 1.2 - 1, at[2] + 30]);
+    const up = [end[0], end[1] + 15];
+    const bob = [water[0] + (up[0] - water[0]) * p.catch, water[1] + (up[1] - water[1]) * p.catch];
+    line(g.c, end, bob, 'rgba(40,40,40,0.65)', 0.8);
+    if (p.catch > 0.05) {
+      const w = Math.sin(g.t * 16) * 0.35;
+      g.c.save(); g.c.translate(bob[0], bob[1]); g.c.rotate(Math.PI / 2 + w);
+      ellipse(g.c, 4, 0, 6, 3, '#7fb8d8', INK);
+      poly(g.c, [[9, 0], [13, -3.5], [13, 3.5]], '#7fb8d8', INK, 0.8);
+      g.c.restore();
+    } else {
+      circle(g.c, bob[0], bob[1], 2.2, '#e8413c', INK, 0.7);
+    }
+  },
+  basket(g, p, [x, y]) {
+    g.c.beginPath(); g.c.arc(x, y + 1, 5.5, Math.PI, 0); g.c.strokeStyle = '#8a5a3b'; g.c.lineWidth = 1.6; g.c.stroke();
+    poly(g.c, [[x - 7, y + 1], [x + 7, y + 1], [x + 5, y + 8], [x - 5, y + 8]], '#c5924f', INK, 1);
+  },
+  pick(g, p, [x, y]) { circle(g.c, x + 1, y - 3, 2.8, '#7a5bd1', INK, 0.8); circle(g.c, x - 2, y - 2, 2.2, '#e8413c', INK, 0.7); },
+  seeds(g, p, [x, y]) {
+    for (let i = 0; i < 3; i++) circle(g.c, x - 2 + i * 2.5, y + 3 + ((p.drop + i / 3) % 1) * 6, 1.1, '#6b4730', null);
+  },
+  can(g, p, hand, at) {
+    const [x, y] = hand;
+    const nose = off(g, at, 0, -1, 10);
+    stick(g.c, [x, y], nose, '#5fa8d3', 2.2);
+    rect(g.c, x - 5.5, y - 2, 11, 9, '#5fa8d3', 2);
+    g.c.beginPath(); g.c.arc(x, y - 1, 4.5, Math.PI, 0); g.c.strokeStyle = INK; g.c.lineWidth = 1.6; g.c.stroke();
+    for (let i = 0; i < 6; i++) {
+      const k = (g.t * 1.9 + i / 6) % 1;
+      circle(g.c, nose[0] + (i % 3 - 1) * 2.5 * k + 2 * k * g.dir, nose[1] + 1 + k * 17, 1.2, '#4fb8e8', null);
+    }
+  },
+  leaves(g, p, [x, y]) { for (const a of [-2.4, -1.57, -0.7]) leaf(g.c, x, y - 1, a); },
+  carrot(g, p, [x, y]) {
+    for (const a of [-2.1, -1.57, -1]) leaf(g.c, x, y - 9, a);
+    poly(g.c, [[x - 3.8, y - 9], [x + 3.8, y - 9], [x, y + 3]], '#ff8a3d', INK, 1);
+  },
+  hammer(g, p, hand, at) {
+    const end = aim(g, at, p.angle, 9);
+    stick(g.c, hand, end, '#8a5a3b', 1.8);
+    stick(g.c, aim(g, at, p.angle + 0.45, 9), aim(g, at, p.angle - 0.45, 9), '#8a99a6', 3.4);
+  },
+  plank(g, p, [x, y]) {
+    poly(g.c, [[x - 8, y + 1], [x + 10, y + 5], [x + 8, y + 9], [x - 10, y + 5]], '#d29a63', INK, 1);
+    if (p.hit) for (const a of [-2.6, -1.57, -0.5]) line(g.c, [x + 4 + Math.cos(a) * 5, y + Math.sin(a) * 5], [x + 4 + Math.cos(a) * 10, y + Math.sin(a) * 10], '#ffe14d', 1.8);
+  },
+  axe(g, p, hand, at) {
+    const end = aim(g, at, p.angle, 16);
+    stick(g.c, aim(g, at, p.angle, -3), end, '#8a5a3b', 2);
+    poly(g.c, [aim(g, at, p.angle + 0.05, 17), aim(g, at, p.angle - 0.45, 15), aim(g, at, p.angle - 0.4, 10), aim(g, at, p.angle, 12)], '#b8c0c8', INK, 1);
+    if (p.hit) for (let i = 0; i < 4; i++) rect(g.c, end[0] - 8 + i * 5, end[1] - 2 - (i % 2) * 5, 3, 2.2, '#d29a63', 0.5);
+  },
+  poker(g, p, hand, at) {
+    const end = off(g, at, 0, -5, 11);
+    stick(g.c, hand, end, '#6d452c', 1.6);
+    circle(g.c, end[0], end[1], 1.8, '#ff8a3d', null);
+  },
+  wood(g, p, [x, y]) { rect(g.c, x - 6, y - 6, 12, 6, '#c5824e', 3); circle(g.c, x + 4, y - 3, 2.2, '#e0b07a', INK, 0.7); },
+  knife(g, p, hand, at) {
+    stick(g.c, hand, off(g, at, 0, 2, 4), '#c9d1d9', 1.6);
+    if (p.shave > 0.55) for (const dx of [-4, 1, 6]) circle(g.c, hand[0] + dx, hand[1] + 6 + (dx & 3), 1.3, '#e0b07a', null);
+  },
+  lantern(g, p, [x, y]) {
+    glow(g.c, x, y - 6, 15, '255,215,110', 0.6);
+    line(g.c, [x, y - 12], [x, y - 15], INK, 1.2);
+    rect(g.c, x - 5, y - 12, 10, 11, '#ffd23f', 3);
+    rect(g.c, x - 4, y - 14, 8, 2.6, '#c4442e', 1);
+    rect(g.c, x - 4, y - 2, 8, 2.6, '#c4442e', 1);
+  },
+  stone(g, p, hand, at) {
+    if (p.u < 0.66) { circle(g.c, hand[0], hand[1] - 2, 2.6, '#8a99a6', INK, 0.8); return; }
+    const k = (p.u - 0.66) / 0.34;
+    const [x, y] = off(g, at, 0, -10 * k + Math.abs(Math.sin(k * Math.PI * 2.5)) * 8, 52 * k);
+    circle(g.c, x, y, 2.4, '#8a99a6', INK, 0.8);
+  },
+  ball(g, p) {
+    const u = p.u, from = [3, 70, 34], hit = [5, 42, 11], to = [2, 30, 62];
+    const k = u < 0.52 ? u / 0.52 : (u - 0.52) / 0.48;
+    const [a, b] = u < 0.52 ? [from, hit] : [hit, to];
+    const [x, y] = g.P(a.map((v, i) => v + (b[i] - v) * k));
+    const h = u < 0.52 ? 0 : Math.sin(k * Math.PI) * 14;
+    circle(g.c, x, y - h, 5.5, '#fff6e6', INK, 1.2);
+    line(g.c, [x - 4, y - h - 3], [x + 3, y - h + 4], '#4f8ef7', 1.4);
+    line(g.c, [x + 1, y - h - 5], [x + 5, y - h + 1], '#f4b740', 1.4);
+  },
+  toss(g, p, hand, at) {
+    const [x, y] = off(g, at, 0, Math.sin(p.u * Math.PI) * 16 - p.u * 8, p.u * 30);
+    ellipse(g.c, x, y, Math.max(0.8, 3.4 * Math.abs(Math.cos(g.t * 14))), 3.4, '#ffd23f', INK);
+  },
+  heart(g, p, [x, y]) {
+    const hx = x + Math.sin(p.rise * 9) * 4, hy = y - 8 - p.rise * 30, s = 0.55 + p.rise * 0.35;
+    g.c.save(); g.c.globalAlpha = 1 - p.rise * p.rise; g.c.translate(hx, hy); g.c.scale(s, s);
+    g.c.beginPath(); g.c.moveTo(0, 7); g.c.bezierCurveTo(-12, -1, -5, -11, 0, -3); g.c.bezierCurveTo(5, -11, 12, -1, 0, 7);
+    g.c.fillStyle = '#e8413c'; g.c.fill();
+    g.c.restore();
+  },
+  dough(g, p, [x, y]) {
+    ellipse(g.c, x, y + 4, 11, 5, '#d29a63', INK);
+    ellipse(g.c, x, y + 2.5, 6.5, 3.4, '#f8e3bc', INK);
+  },
+  stack(g, p, [x, y]) { rect(g.c, x - 6, y - 3, 12, 4, '#57b36a'); rect(g.c, x - 5, y - 7, 11, 4, '#f4b740'); rect(g.c, x - 6, y - 11, 11, 4, '#9b6ad6'); },
+  tome(g, p, [x, y]) { rect(g.c, x - 3, y - 9, 7, 11, '#e2604f'); line(g.c, [x - 1, y - 8], [x - 1, y + 1], '#ffe14d', 1); },
+  rake(g, p, hand, at) {
+    const foot = g.P([at[0], 1, at[2] + 13 + p.reach * 4]);
+    stick(g.c, off(g, at, -6, 6, -7), foot, '#a9653c', 2);
+    stick(g.c, [foot[0] - 7, foot[1]], [foot[0] + 7, foot[1]], '#8a99a6', 2.4);
+    for (let i = -6; i <= 6; i += 4) line(g.c, [foot[0] + i, foot[1]], [foot[0] + i, foot[1] + 4], INK, 1.2);
+  },
+  tray(g, p, [x, y]) {
+    ellipse(g.c, x, y - 3, 11, 4.5, '#c9d1d9', INK);
+    rect(g.c, x - 6, y - 11, 5, 7, '#fff'); rect(g.c, x + 1.5, y - 10, 5, 6, '#f78fb3');
+  },
+  twine(g) {
+    const a = g.P(g.J.armL.end), b = g.P(g.J.armR.end);
+    line(g.c, a, b, '#e7d3ac', 1.4);
+    for (const dy of [7, 12]) line(g.c, [a[0] - 3, a[1] + dy], [(a[0] + b[0]) / 2 + 4, a[1] + dy - 2], 'rgba(231,211,172,0.95)', 1);
+    for (const dx of [-3, 2, 7]) line(g.c, [a[0] + dx, a[1]], [a[0] + dx - 2, a[1] + 13], 'rgba(231,211,172,0.95)', 1);
+  },
+  block(g, p, [x, y]) { rect(g.c, x - 8, y - 1, 16, 6, '#c29a6b', 2); },
+  saw(g, p, hand, at) {
+    const end = off(g, at, -2, -6, 13);
+    poly(g.c, [[hand[0], hand[1] - 3], [end[0], end[1] - 1], [end[0], end[1] + 3], [hand[0], hand[1] + 4]], '#c9d1d9', INK, 1);
+    for (let i = 0; i < 4; i++) circle(g.c, end[0] - 4 + i * 3, end[1] + 6 + ((g.t * 3 + i / 4) % 1) * 8, 1, '#e0b07a', null);
+  },
+  clipboard(g, p, [x, y]) {
+    rect(g.c, x - 5.5, y - 10, 11, 13, '#c5824e');
+    rect(g.c, x - 4, y - 8, 8, 9.5, '#fffaf0', 0.5);
+    for (let i = 0; i < 3; i++) line(g.c, [x - 2.5, y - 5.5 + i * 2.6], [x + 2.5, y - 5.5 + i * 2.6], 'rgba(80,60,50,0.5)', 0.8);
+  },
+  pencil(g, p, hand) { stick(g.c, [hand[0] - 3, hand[1] + 2], [hand[0] + 3, hand[1] - 6], '#ffd23f', 1.4); }
+};
 
 function drawHead(c, x, y, h) {
   const { skin, hair, style, front, dir } = h;
@@ -1226,7 +1589,12 @@ function drawHead(c, x, y, h) {
   }
 
   const fx = x + dir * 2.5;
-  if (h.closed) {
+  if (h.laugh) {
+    for (const dx of [-4, 4]) {
+      c.beginPath(); c.arc(fx + dx, y + 1, 2.2, Math.PI * 1.1, Math.PI * 1.9);
+      c.strokeStyle = '#2b1c18'; c.lineWidth = 1.6; c.stroke();
+    }
+  } else if (h.closed) {
     line(c, [fx - 5.5, y], [fx - 2.5, y], '#2b1c18', 1.6);
     line(c, [fx + 2.5, y], [fx + 5.5, y], '#2b1c18', 1.6);
   } else {
@@ -1236,13 +1604,16 @@ function drawHead(c, x, y, h) {
   circle(c, fx - 6.5, y + 3.5, 2, 'rgba(240,110,110,0.35)', null);
   circle(c, fx + 6.5, y + 3.5, 2, 'rgba(240,110,110,0.35)', null);
   c.beginPath();
-  if (h.talking) c.ellipse(fx, y + 5.5, 2.2, 2.4, 0, 0, Math.PI * 2);
+  const open = h.talking || h.laugh;
+  if (h.laugh) { c.moveTo(fx - 3.6, y + 3.8); c.arc(fx, y + 3.8, 3.6, 0, Math.PI); c.closePath(); }
+  else if (h.talking) c.ellipse(fx, y + 5.5, 2.2, 2.4, 0, 0, Math.PI * 2);
+  else if (h.chewing) c.ellipse(fx + 1, y + 5.5, 3, 1.3, 0, 0, Math.PI * 2);
   else if (h.mood >= 55) c.arc(fx, y + 3.5, 3.2, Math.PI * 0.15, Math.PI * 0.85);
   else if (h.mood >= 30) { c.moveTo(fx - 2.5, y + 5.5); c.lineTo(fx + 2.5, y + 5.5); }
   else c.arc(fx, y + 8, 3.2, Math.PI * 1.2, Math.PI * 1.8);
   c.strokeStyle = '#2b1c18';
   c.lineWidth = 1.4;
-  if (h.talking) { c.fillStyle = '#7a2f2f'; c.fill(); }
+  if (open) { c.fillStyle = '#7a2f2f'; c.fill(); }
   c.stroke();
 
   c.fillStyle = hair;

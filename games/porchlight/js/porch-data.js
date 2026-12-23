@@ -201,7 +201,7 @@ export const TYPES = {
   hull: { name: 'Boat hull', w: 3, d: 1, h: 34, actions: [] },
   sawmill: { name: 'Sawmill', w: 3, d: 2, h: 44, actions: [] },
   fountain: { name: 'Fountain', w: 2, d: 2, h: 40, actions: ['wish'] },
-  swing: { name: 'Swings', w: 2, d: 1, h: 52, actions: ['swing'] },
+  swing: { name: 'Swings', w: 2, d: 1, h: 52, actions: ['swing'], seat: { x: 0.68, y: 0.5, z: 4 } },
   bush: { name: 'Berry bush', w: 1, d: 1, h: 26, actions: ['pickberry'] },
   wildflower: { name: 'Wildflowers', w: 1, d: 1, h: 16, actions: ['pickflower'], walk: true, flat: true },
   shroom: { name: 'Mushroom patch', w: 1, d: 1, h: 14, actions: ['pickshroom'], walk: true, flat: true },

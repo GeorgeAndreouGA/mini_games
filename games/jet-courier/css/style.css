@@ -787,3 +787,47 @@ body .bs-toggle button.active { background: var(--yellow); color: var(--ink); }
     body.phone.missions-open .missions li { grid-template-columns: minmax(0, 1fr) 110px 54px 66px; font-size: 0.46rem; }
     body.phone.missions-open .m-bar { height: 10px; }
 }
+
+/* ===== Desktop: board fills the window (css/desktop-fit.css in the hub) ===== */
+body.fit {
+    --fit-ar: 1.7778;
+}
+
+@media (min-width: 1000px) and (min-height: 560px) and (min-aspect-ratio: 5/4) and (hover: hover) and (pointer: fine) {
+    .container > .meta-panel {
+        width: 100%;
+        max-width: none;
+        margin: 0 0 14px;
+        padding: 12px 12px 14px;
+    }
+
+    .meta-head {
+        gap: 8px 12px;
+        margin-bottom: 12px;
+        font-size: 0.52rem;
+    }
+
+    .meta-btn {
+        font-size: 0.52rem;
+        padding: 0.65rem 0.8rem;
+    }
+
+    /* The side column is narrow: stack each mission as two lines. */
+    .missions li {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 6px 8px;
+        font-size: 0.48rem;
+    }
+
+    .m-text { grid-column: 1; grid-row: 1; }
+    .m-rew { grid-column: 2; grid-row: 1; text-align: right; }
+    .m-bar { grid-column: 1; grid-row: 2; }
+    .m-num { grid-column: 2; grid-row: 2; text-align: right; }
+}
+
+/* The pixel font is wide, so the title is set smaller to fit the side column. */
+@media (min-width: 1000px) and (min-height: 560px) and (min-aspect-ratio: 5/4) and (hover: hover) and (pointer: fine) {
+    body.jet-game.fit .container > .title {
+        font-size: clamp(1.4rem, 1.6vw, 1.9rem);
+    }
+}

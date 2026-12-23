@@ -9,10 +9,11 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=2">
+    <link rel="stylesheet" href="css/style.css?v=3">
+    <link rel="stylesheet" href="../../css/desktop-fit.css?v=1">
 </head>
-<body class="comic-game debris-game">
-    <div role="main" class="container">
+<body class="comic-game debris-game fit">
+    <div role="main" class="container fit-root">
         <div class="top-bar">
             <a href="../../" class="back-link">&larr; Back to Hub</a>
             <button id="pauseBtn" class="icon-btn" aria-label="Pause" disabled>&#10074;&#10074;</button>
@@ -37,7 +38,7 @@
                 <span id="lives" class="hud-value ships">&#9650;&#9650;&#9650;</span>
             </div>
         </div>
-        <div class="canvas-wrapper">
+        <div class="canvas-wrapper fit-board">
             <div id="game-stage" class="game-stage" role="group" aria-label="Debris Drift arena"></div>
             <div id="overlay" class="overlay">
                 <div class="overlay-content">
@@ -80,7 +81,7 @@
     <script src="js/debris-cursor.js?v=1"></script>
     <script src="js/debris-ambient.js?v=1"></script>
     <script src="js/debris-sound.js?v=1"></script>
-    <script src="js/game.js?v=1"></script>
+    <script src="js/game.js?v=2"></script>
     <script src="js/debris-settings.js?v=2"></script>
 </body>
 </html>

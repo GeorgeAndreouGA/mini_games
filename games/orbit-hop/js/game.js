@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { crisp } from './crisp.js';
 
 (() => {
     'use strict';
@@ -792,7 +793,7 @@ import Phaser from 'phaser';
         overlay.classList.add('hidden');
     }
 
-    const game = new Phaser.Game({
+    const game = new Phaser.Game(crisp(Phaser, {
         type: Phaser.AUTO,
         parent: stageEl,
         width: W,
@@ -800,7 +801,7 @@ import Phaser from 'phaser';
         backgroundColor: '#1b1f4b',
         render: { powerPreference: 'high-performance' },
         scene: [OrbitScene]
-    });
+    }).config);
 
     function withScene(fn) {
         if (activeScene) fn(activeScene);

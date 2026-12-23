@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { crisp } from './crisp.js';
 
 (() => {
     'use strict';
@@ -976,7 +977,7 @@ import Phaser from 'phaser';
         pauseBtn.setAttribute('aria-label', st === 'paused' ? 'Resume' : 'Pause');
     }
 
-    const game = new Phaser.Game({
+    const game = new Phaser.Game(crisp(Phaser, {
         type: Phaser.AUTO,
         parent: stageEl,
         width: W,
@@ -985,7 +986,7 @@ import Phaser from 'phaser';
         antialias: true,
         render: { powerPreference: 'high-performance' },
         scene: [DebrisScene]
-    });
+    }).config);
 
     function withScene(fn) {
         if (activeScene) fn(activeScene);

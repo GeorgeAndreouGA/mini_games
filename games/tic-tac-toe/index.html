@@ -8,12 +8,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=15">
+  <link rel="stylesheet" href="css/style.css?v=16">
+  <link rel="stylesheet" href="../../css/desktop-fit.css?v=1">
 </head>
-<body>
+<body class="fit fit-root">
   <a href="../../" class="back-link">&larr; Back to Hub</a>
 
-  <div role="main" class="container">
+  <div role="main" class="container fit-flat">
     <h1 class="title">Tic-Tac-Toe</h1>
 
     <!-- Grid size selector -->
@@ -34,7 +35,7 @@
     <p id="status" class="status">Player X's Turn</p>
 
     <!-- Board wrapper (for explosion layer positioning) -->
-    <div class="board-wrapper">
+    <div class="board-wrapper fit-board">
       <div class="board" id="board">
         <!-- Cells generated dynamically by JS -->
       </div>

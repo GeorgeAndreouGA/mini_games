@@ -66,7 +66,8 @@ function bounds() {
 
 function updateCamera(dt) {
   const b = bounds();
-  const base = view.w < 640 || view.h < 320 ? 0.8 : 1.05;
+  // Big desktop stages zoom in too, so people and furniture grow with the window.
+  const base = view.w < 640 || view.h < 320 ? 0.8 : 1.05 * Math.max(1, Math.min(view.w / 1150, view.h / 750));
   view.zoom = base * userZoom;
   if (placing) {
     // Step back far enough to see the whole house while furnishing it.

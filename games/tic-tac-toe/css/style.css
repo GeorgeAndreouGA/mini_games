@@ -929,3 +929,54 @@ body.force-reduced-motion .result-speedlines {
   :root { --sky-ink: oklch(from var(--sky-now, #d4eaf7) clamp(0.18, calc((0.62 - l) * 1000), 0.97) 0 0); }
 }
 .title { color: var(--sky-ink); }
+
+/* ===== Desktop: board fills the window (css/desktop-fit.css in the hub) ===== */
+body.fit {
+    --fit-ar: 1;
+}
+
+@media (min-width: 1000px) and (min-height: 560px) and (min-aspect-ratio: 5/4) and (hover: hover) and (pointer: fine) {
+    .board-wrapper.fit-board .board {
+        width: 100%;
+    }
+
+    .title {
+        text-align: center;
+    }
+
+    .grid-selector,
+    .mode-selector,
+    .scoreboard {
+        flex-wrap: wrap;
+        justify-content: center;
+        margin-bottom: 12px;
+    }
+
+    .status,
+    .new-game-btn {
+        justify-self: center;
+        margin-bottom: 12px;
+    }
+
+    .how-to-play {
+        width: 100%;
+        max-width: none;
+    }
+}
+
+/* Laptop-height windows: smaller choice buttons keep New Game on screen. */
+@media (min-width: 1000px) and (min-height: 560px) and (max-height: 760px) and (min-aspect-ratio: 5/4) and (hover: hover) and (pointer: fine) {
+    .grid-btn,
+    .mode-btn {
+        min-height: 34px;
+        padding-top: 0.2rem;
+        padding-bottom: 0.2rem;
+    }
+
+    .grid-selector,
+    .mode-selector,
+    .scoreboard,
+    .status {
+        margin-bottom: 8px;
+    }
+}

@@ -9,10 +9,11 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=3">
+    <link rel="stylesheet" href="css/style.css?v=4">
+    <link rel="stylesheet" href="../../css/desktop-fit.css?v=1">
 </head>
-<body class="comic-game shamble-game">
-    <div role="main" class="container">
+<body class="comic-game shamble-game fit">
+    <div role="main" class="container fit-root">
         <div class="top-bar">
             <a href="../../" class="back-link">&larr; Back to Hub</a>
             <button id="pauseBtn" class="icon-btn" aria-label="Pause" disabled>&#10074;&#10074;</button>
@@ -37,7 +38,7 @@
                 <span id="health" class="hud-value health">100</span>
             </div>
         </div>
-        <div class="canvas-wrapper">
+        <div class="canvas-wrapper fit-board">
             <div id="game-stage" class="game-stage" role="group" aria-label="Shamble Town arena"></div>
             <div id="upgradePanel" class="upgrade-panel hidden" role="dialog" aria-labelledby="upgradeTitle">
                 <div class="upgrade-content">
@@ -107,7 +108,7 @@
     <script src="js/shamble-cursor.js?v=1"></script>
     <script src="js/shamble-ambient.js?v=1"></script>
     <script src="js/shamble-sound.js?v=1"></script>
-    <script src="js/game.js?v=3"></script>
+    <script src="js/game.js?v=4"></script>
     <script src="js/shamble-settings.js?v=1"></script>
 </body>
 </html>

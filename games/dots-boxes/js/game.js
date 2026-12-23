@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { crisp } from './crisp.js';
 import { createBoard, applyMove, cpuMove, isOver, edgeInfo } from './dots-logic.js';
 
 (() => {
@@ -462,7 +463,7 @@ import { createBoard, applyMove, cpuMove, isOver, edgeInfo } from './dots-logic.
         overlay.classList.add('hidden');
     }
 
-    new Phaser.Game({
+    new Phaser.Game(crisp(Phaser, {
         type: Phaser.AUTO,
         parent: stageEl,
         width: S,
@@ -471,7 +472,7 @@ import { createBoard, applyMove, cpuMove, isOver, edgeInfo } from './dots-logic.
         antialias: true,
         render: { powerPreference: 'high-performance' },
         scene: [DotsScene]
-    });
+    }).config);
 
     if (TOUCH_DEVICE) document.body.classList.add('has-touch');
 

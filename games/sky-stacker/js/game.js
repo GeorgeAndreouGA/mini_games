@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { crisp } from './crisp.js';
 
 (() => {
     'use strict';
@@ -533,7 +534,7 @@ import Phaser from 'phaser';
         }
     }
 
-    const game = new Phaser.Game({
+    const game = new Phaser.Game(crisp(Phaser, {
         type: Phaser.AUTO,
         parent: stageEl,
         width: W,
@@ -541,7 +542,7 @@ import Phaser from 'phaser';
         backgroundColor: '#e3f5ff',
         render: { powerPreference: 'high-performance' },
         scene: [StackScene]
-    });
+    }).config);
 
     // ── Input ──
     function withScene(fn) {

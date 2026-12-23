@@ -101,7 +101,7 @@ import Phaser from 'phaser';
     }
 
     computeMetrics() {
-      const boardSize = Math.floor(Math.max(300, Math.min(stageEl.clientWidth || 540, 620)));
+      const boardSize = Math.floor(Math.max(300, Math.min(stageEl.clientWidth || 540, 1200)));
       const gap = Math.max(8, Math.floor(boardSize * 0.028));
       const cell = (boardSize - gap * (this.size + 1)) / this.size;
       return { boardSize, gap, cell };

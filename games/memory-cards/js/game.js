@@ -330,7 +330,8 @@ import Phaser from 'phaser';
 
     function getStageSize() {
         const measured = Math.round((stageEl.getBoundingClientRect().width || stageEl.clientWidth || 560));
-        return Math.max(220, Math.min(measured, 650));
+        // The desktop layout (css/desktop-fit.css) gives a much wider frame.
+        return Math.max(220, Math.min(measured, 1200));
     }
 
     const initialSize = getStageSize();

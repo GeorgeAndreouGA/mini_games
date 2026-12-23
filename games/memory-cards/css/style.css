@@ -591,3 +591,33 @@ body::before {
   :root { --sky-ink: oklch(from var(--sky-now, #d4eaf7) clamp(0.18, calc((0.62 - l) * 1000), 0.97) 0 0); }
 }
 .title { color: var(--sky-ink); }
+
+/* ===== Desktop: board fills the window (css/desktop-fit.css in the hub) ===== */
+body.fit {
+    --fit-ar: 1;
+}
+
+@media (min-width: 1000px) and (min-height: 560px) and (min-aspect-ratio: 5/4) and (hover: hover) and (pointer: fine) {
+    .game-stage.fit-board {
+        max-width: var(--fit-board-w);
+    }
+
+    .stats-bar,
+    .difficulty-bar {
+        flex-wrap: wrap;
+        justify-content: center;
+        width: 100%;
+        max-width: none;
+        margin-bottom: 12px;
+    }
+
+    #new-game-btn {
+        justify-self: center;
+        margin-bottom: 14px;
+    }
+
+    .how-to-play {
+        width: 100%;
+        max-width: none;
+    }
+}

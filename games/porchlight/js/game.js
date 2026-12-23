@@ -1,12 +1,14 @@
 // Screens, camera, rendering loop, input and the HUD.
 import { ACTIONS, FURNITURE, ITEMS, JOBS, NEEDS, NEED_INFO, PERKS, SKILLS, SOCIAL, TRAITS, TYPES, UPGRADES } from './porch-data.js';
 import { MAPS, MAP_BY_ID } from './porch-maps.js';
-import { Sim, newState, clock12, levelOf, SAVE_VERSION } from './porch-sim.js';
+import { Sim, newState, clock12, levelOf, SAVE_VERSION, MIN_PER_SEC, START_MIN } from './porch-sim.js';
+import { Online, roomSeed } from './porch-online.js';
+import { EMOTES, PHRASES, REWARD, START_MONEY, cleanName, offer, progress, wanted } from './porch-together.js';
 import * as Art from './porch-art.js';
 
 const $ = id => document.getElementById(id);
 const SLUG = 'porchlight';
-const KEY = { save: 'porch:save', stars: 'porch:stars', hero: 'porch:hero', zoom: 'porch:zoom', minimap: 'porch:minimap' };
+const KEY = { save: 'porch:save', stars: 'porch:stars', hero: 'porch:hero', zoom: 'porch:zoom', minimap: 'porch:minimap', name: 'porch:name' };
 
 const read = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (_) { return d; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
@@ -44,6 +46,13 @@ let saveTimer = 0;
 let hudTimer = 0;
 let lastQueueSig = '';
 let lastQuestSig = '';
+let online = null;       // the shared town, when playing together
+let partyRound = 0;
+let partyUntil = 0;
+let myEmote = null;      // { icon, until }
+let mySay = null;        // { text, until }
+let chatLines = [];
+let joinTimer = 0;
 
 /* ── sizing and camera ─────────────────────────────────────────────── */
 function resize() {
@@ -258,30 +267,34 @@ function heroPose() {
   return ACTIONS[c.action].pose || 'work';
 }
 
-function drawHero(x, y, z, pose) {
-  const h = sim.s.hero;
+function drawBody(who, x, y, z, pose) {
   const [sx, sy] = Art.iso(x, y, z);
-  Art.drawPerson(ctx, sx, sy, h.look, { t: anim, pose, face: h.face, mood: sim.mood() });
+  Art.drawPerson(ctx, sx, sy, who.look, { t: anim + (who.phase || 0), pose, face: who.face, mood: who.mood });
 }
 
-function drawSeatedIn(o, v, pose) {
+const me = pose => ({ look: sim.s.hero.look, face: sim.s.hero.face, mood: sim.mood(), pose });
+
+function drawSeatedIn(o, v, sitters) {
   const seat = o.def.seat;
+  const bed = o.type === 'bed';
+  const lying = sitters.filter(p => p.pose === 'lie');
   Art.drawObject(ctx, o, Object.assign({ part: 'base' }, v));
-  if (pose === 'lie') {
-    const bed = o.type === 'bed';
-    drawHero(o.x + (bed ? 0.6 : 0.5), o.y + (bed ? 0.55 : 0.5), bed ? 26 : 20, 'lie');
-    if (bed) Art.drawCover(ctx, o, v);
-    else {
-      Art.drawObject(ctx, o, Object.assign({ part: 'front' }, v));
-      const [sx, sy] = Art.iso(o.x + 1.25, o.y + 0.5, 16);
-      ctx.fillStyle = '#f4b740';
-      ctx.beginPath(); ctx.ellipse(sx, sy, 24, 10, 0.45, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = 'rgba(52,32,28,0.78)'; ctx.stroke();
-    }
-    return;
-  }
-  drawHero(o.x + seat.x, o.y + seat.y, seat.z, pose);
+  for (const p of lying) drawBody(p, o.x + (bed ? 0.6 : 0.5), o.y + (bed ? 0.55 : 0.5), bed ? 26 : 20, 'lie');
+  sitters.filter(p => p.pose !== 'lie').forEach((p, i) => drawBody(p, o.x + seat.x + i * 0.3, o.y + seat.y, seat.z, p.pose));
+  if (lying.length && bed) { Art.drawCover(ctx, o, v); return; }
   Art.drawObject(ctx, o, Object.assign({ part: 'front' }, v));
+  if (lying.length) {
+    const [sx, sy] = Art.iso(o.x + 1.25, o.y + 0.5, 16);
+    ctx.fillStyle = '#f4b740';
+    ctx.beginPath(); ctx.ellipse(sx, sy, 24, 10, 0.45, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(52,32,28,0.78)'; ctx.stroke();
+  }
+}
+
+/* Which object, if any, another player is sitting or lying in. */
+function seatOf(q) {
+  const o = q.use && sim.byId.get(q.use);
+  return o && o.def.seat && sim.visible(o) && ['sit', 'lie', 'work'].includes(q.pose) ? o : null;
 }
 
 function draw(dt) {
@@ -311,7 +324,17 @@ function draw(dt) {
     items.push(it);
   };
   const away = heroPose() === 'away';
-  if (!away && !(seat && seat.o)) actor(s.hero.x, s.hero.y, () => drawHero(s.hero.x + 0.5, s.hero.y + 0.5, 0, seat ? seat.pose : heroPose()));
+  const dancing = myEmote && myEmote.id === 'dance' && myEmote.until > anim && !s.cur;
+  if (!away && !(seat && seat.o)) actor(s.hero.x, s.hero.y, () => drawBody(me(), s.hero.x + 0.5, s.hero.y + 0.5, 0, dancing ? 'dance' : seat ? seat.pose : heroPose()));
+  const sitting = new Map();
+  if (seat && seat.o) sitting.set(seat.o, [me(seat.pose)]);
+  for (const q of online ? online.here() : []) {
+    if (q.pose === 'away') continue;
+    const o = seatOf(q);
+    if (o) { sitting.set(o, (sitting.get(o) || []).concat({ look: q.look, face: q.face, pose: q.pose })); continue; }
+    const pose = q.emote && q.emote.id === 'dance' && q.emoteUntil > performance.now() / 1000 && q.pose === 'idle' ? 'dance' : q.pose;
+    actor(q.x, q.y, () => drawBody({ look: q.look, face: q.face, phase: q.name.length }, q.x + 0.5, q.y + 0.5, 0, pose));
+  }
   const npcsOut = sim.npcHere();
   if (npcsOut) {
     for (const n of s.npcs) {
@@ -340,7 +363,7 @@ function draw(dt) {
     if (it.paint) { it.paint(); continue; }
     const o = it.ref;
     if (o.wall) Art.drawWall(ctx, o, sim.map, night);
-    else if (seat && seat.o === o) drawSeatedIn(o, objectView(o, night), seat.pose);
+    else if (sitting.has(o)) drawSeatedIn(o, objectView(o, night), sitting.get(o));
     else Art.drawObject(ctx, o, objectView(o, night));
   }
 
@@ -436,7 +459,11 @@ function lowestNeed() {
   return low;
 }
 
+const peerOf = id => online && typeof id === 'string' && id.startsWith('peer:') ? online.here().find(q => 'peer:' + q.id === id) || null : null;
+
 function targetPoint(id) {
+  const q = peerOf(id);
+  if (q) return headOf(q);
   const n = sim.npc(id);
   if (n) return Art.iso(n.x + 0.5, n.y + 0.5, 56);
   const o = sim.byId.get(id);
@@ -477,6 +504,7 @@ function drawMarkers(dt, npcsOut) {
     if (p) nameTag(p[0], p[1] - 6, targetName(pick));
   }
 
+  if (online) drawPlayers();
   bubbles = bubbles.filter(b => b.until > anim);
   for (const b of bubbles) {
     const n = sim.npc(b.npc);
@@ -497,7 +525,7 @@ function drawMarkers(dt, npcsOut) {
   }
   ctx.globalAlpha = 1;
 
-  if (s.party && c && c.phase === 'act' && !reducedMotion() && confetti.length < 160) {
+  if (((s.party && c && c.phase === 'act') || anim < partyUntil) && !reducedMotion() && confetti.length < 160) {
     for (let i = 0; i < 3; i++) {
       confetti.push({ x: view.x + (Math.random() - 0.5) * view.w / view.zoom, y: view.y - view.h / view.zoom / 2, vx: (Math.random() - 0.5) * 30, vy: 50 + Math.random() * 60, a: Math.random() * 6, color: ['#ff5d73', '#ffd23f', '#4dabf7', '#69db7c', '#b197fc'][i + (Math.random() * 2 | 0)] });
     }
@@ -514,10 +542,38 @@ function drawMarkers(dt, npcsOut) {
   }
 }
 
+function headOf(q) {
+  const o = seatOf(q);
+  return o ? Art.iso(o.x + o.def.seat.x, o.y + o.def.seat.y, 70) : Art.iso(q.x + 0.5, q.y + 0.5, 66);
+}
+
+function emoteIcon(x, y, icon) {
+  ctx.font = '22px Inter, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(icon, x, y - (reducedMotion() ? 0 : Math.abs(Math.sin(anim * 5)) * 6));
+}
+
+/* Names, speech and gestures over everyone who is here. */
+function drawPlayers() {
+  const now = performance.now() / 1000;
+  for (const q of online.here()) {
+    if (q.pose === 'away') continue;
+    const [x, y] = headOf(q);
+    nameTag(x, y, q.name);
+    if (q.emote && q.emoteUntil > now) emoteIcon(x, y - 26, q.emote.icon);
+    if (q.say && q.sayUntil > now) speech(x, y - 26, q.say);
+  }
+  if (heroPose() === 'away') return;
+  const h = sim.s.hero, seat = seated();
+  const [x, y] = seat && seat.o ? Art.iso(seat.o.x + seat.o.def.seat.x, seat.o.y + seat.o.def.seat.y, 70) : Art.iso(h.x + 0.5, h.y + 0.5, 66);
+  if (myEmote && myEmote.until > anim) emoteIcon(x, y - 14, myEmote.icon);
+  if (mySay && mySay.until > anim) speech(x, y - 14, mySay.text);
+}
+
 function speech(x, y, text) {
   ctx.font = '700 12px Inter, sans-serif';
   const lines = [''];
-  for (const word of text.split(' ')) {
+  for (const word of text.split(' ').flatMap(w => w.match(/.{1,22}/g) || [])) {
     const next = (lines[lines.length - 1] + ' ' + word).trim();
     if (ctx.measureText(next).width > 170) lines.push(word);
     else lines[lines.length - 1] = next;
@@ -578,6 +634,7 @@ function nameTag(x, y, text) {
 }
 
 function targetName(id) {
+  if (String(id).startsWith('peer:')) { const q = peerOf(id); return q ? q.name : ''; }
   const n = sim.npc(id);
   if (n) return sim.npcInfo(id).name;
   const o = sim.byId.get(id);
@@ -596,10 +653,16 @@ function inPoly(px, py, pts) {
   return inside;
 }
 
-const usable = id => sim.actionsFor(id).length > 0;
+const usable = id => String(id).startsWith('peer:') ? !!peerOf(id) : sim.actionsFor(id).length > 0;
 
 function pickAt(px, py) {
   const [wx, wy] = toWorld(px, py);
+  if (online) {
+    const q = online.here()
+      .filter(p => { if (p.pose === 'away') return false; const [sx, sy] = headOf(p); return Math.abs(wx - sx) < 20 && wy > sy - 20 && wy < sy + 72; })
+      .sort((a, b) => (b.x + b.y) - (a.x + a.y))[0];
+    if (q) return { target: 'peer:' + q.id };
+  }
   if (sim.npcHere()) {
     const hit = sim.s.npcs
       .filter(n => { const [sx, sy] = Art.iso(n.x + 0.5, n.y + 0.5); return Math.abs(wx - sx) < 18 && wy > sy - 58 && wy < sy + 10; })
@@ -628,6 +691,7 @@ function interactables() {
   const h = sim.s.hero;
   const out = [];
   if (sim.npcHere()) for (const n of sim.s.npcs) out.push([n.id, Math.abs(n.x - h.x) + Math.abs(n.y - h.y)]);
+  for (const q of online ? online.here() : []) out.push(['peer:' + q.id, Math.abs(q.x - h.x) + Math.abs(q.y - h.y)]);
   for (const o of sim.objects) if (sim.visible(o) && usable(o.id)) out.push([o.id, Math.abs(o.x - h.x) + Math.abs(o.y - h.y)]);
   return out.sort((a, b) => a[1] - b[1]).map(a => a[0]);
 }
@@ -649,7 +713,35 @@ function metaFor(opt, npc) {
   return bits.join('  ');
 }
 
+function menuButton(icon, label, meta, key, run) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'menu-item';
+  b.setAttribute('role', 'menuitem');
+  b.innerHTML = '<span class="mi-icon" aria-hidden="true"></span><span class="mi-text"><span class="mi-label"></span><span class="mi-meta"></span></span><kbd aria-hidden="true"></kbd>';
+  b.querySelector('.mi-icon').textContent = icon;
+  b.querySelector('.mi-label').textContent = label;
+  b.querySelector('.mi-meta').textContent = meta;
+  b.querySelector('kbd').textContent = key;
+  b.addEventListener('click', run);
+  return b;
+}
+
+/* What you can do with another player. */
+function peerChoices(q) {
+  const done = () => { closeMenu(); canvas.focus({ preventScroll: true }); };
+  const list = [
+    ['👋', 'Wave', 'Say hello', () => { emote('wave'); done(); }],
+    ['🚶', 'Walk over', 'Go and stand with them', () => { walkTo(q); done(); }]
+  ];
+  Object.keys(ITEMS).filter(i => sim.s.inv[i] > 0).slice(0, 3).forEach(i => list.push(['🎁', 'Give ' + ITEMS[i].label.toLowerCase(), ITEMS[i].icon + ' from your bag', () => { give(q, i); done(); }]));
+  list.push(online.isMuted(q) ? ['🔊', 'Unmute', 'Show their messages again', () => { online.toggleMute(q); toast(q.name + ' unmuted'); done(); }]
+    : ['🔇', 'Mute', 'Hide what they say', () => { online.toggleMute(q); toast(q.name + ' muted'); done(); }]);
+  return list;
+}
+
 function openMenu(target, at) {
+  if (String(target).startsWith('peer:')) { openPeerMenu(target, at); return; }
   const list = sim.actionsFor(target);
   const npc = sim.npc(target);
   const el = $('menu');
@@ -684,6 +776,10 @@ function openMenu(target, at) {
     b.addEventListener('click', () => choose(target, opt));
     el.appendChild(b);
   });
+  placeMenu(el, target, at);
+}
+
+function placeMenu(el, target, at) {
   el.hidden = false;
   const w = el.offsetWidth, h = el.offsetHeight;
   const p = at || toScreen(...targetPoint(target));
@@ -692,6 +788,21 @@ function openMenu(target, at) {
   const first = el.querySelector('button:not([disabled])');
   if (first && !at) first.focus();
   sound('open');
+}
+
+function openPeerMenu(target, at) {
+  const q = peerOf(target);
+  if (!q) { closeMenu(); return; }
+  const el = $('menu');
+  menu = { target };
+  keyPick = null;
+  el.textContent = '';
+  const title = document.createElement('div');
+  title.className = 'menu-title';
+  title.textContent = q.name;
+  el.appendChild(title);
+  peerChoices(q).forEach(([icon, label, meta, run], i) => el.appendChild(menuButton(icon, label, meta, String(i + 1), run)));
+  placeMenu(el, target, at);
 }
 
 function choose(target, opt) {
@@ -816,6 +927,7 @@ document.addEventListener('keydown', () => document.body.classList.add('kbd'), t
 document.addEventListener('keydown', e => {
   if (screen !== 'play' || e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key.toLowerCase();
+  if (e.target.id === 'chatText') { if (k === 'escape') toggleChat(false); return; }
   const onButton = e.target.closest && e.target.closest('button, summary, a, input');
   if (dialog.length) {
     if ((k === 'enter' || k === ' ') && !onButton) { e.preventDefault(); nextLine(); }
@@ -840,14 +952,21 @@ document.addEventListener('keydown', e => {
   if (k === 'm') { toggleMinimap(); return; }
   if (k === '+' || k === '=') { setZoom(userZoom * 1.2); return; }
   if (k === '-') { setZoom(userZoom / 1.2); return; }
-  if (k === 'h') { openHome(); return; }
+  if (k === 'h' && !online) { openHome(); return; }
   if (k === 'escape') {
     if (menu) { closeMenu(); canvas.focus({ preventScroll: true }); }
     else sim.clearQueue();
     keyPick = null;
   } else if (menu && /^[1-9]$/.test(k)) {
+    const q = peerOf(menu.target);
+    if (q) { const c = peerChoices(q)[+k - 1]; if (c) c[3](); return; }
     const opt = sim.actionsFor(menu.target)[+k - 1];
     if (opt) choose(menu.target, opt);
+  } else if (online && k === 'c') {
+    e.preventDefault();
+    toggleChat(true);
+  } else if (online && (k === ' ' || k === 'p' || /^[123]$/.test(k))) {
+    return;
   } else if (k === ' ' || k === 'p') {
     if (onButton && k === ' ') return;
     e.preventDefault();
@@ -903,6 +1022,7 @@ for (const k of NEEDS) {
 }
 
 function showMe() {
+  if (online) { showParty(); return; }
   if (!sim || !sim.step) return;
   for (let i = 0; i < sim.step.objectives.length; i++) {
     const ob = sim.step.objectives[i];
@@ -928,6 +1048,21 @@ function showMe() {
   else toast(sim.npcHere() ? 'Wait a little, or sleep on it' : 'The neighbours are asleep. Get some rest!');
 }
 $('showMe').addEventListener('click', showMe);
+
+function showParty() {
+  const prog = progress(sim.map.id, online.shared);
+  if (offer(sim.s.inv, prog).length) { toast('You have something to pitch in!'); return; }
+  for (const item of wanted(sim.s.inv, prog)) {
+    const plan = sim.planItem(item, 0);
+    if (!plan || !plan.target) continue;
+    highlight = { target: plan.target, until: anim + 4 };
+    view.pan = null;
+    const opt = sim.actionsFor(plan.target).find(a => a.id === plan.action);
+    toast(targetName(plan.target) + ' → ' + (opt ? opt.label || opt.def.label : ''));
+    return;
+  }
+  toast('Wait a little and try again');
+}
 $('questToggle').addEventListener('click', () => {
   const q = $('quest');
   const open = q.classList.toggle('closed');
@@ -945,6 +1080,8 @@ function updateHud() {
   $('weather').textContent = wet ? '🌧️' : h >= 6 && h < 19 ? '☀️' : '🌙';
   $('weather').setAttribute('aria-label', wet ? 'Raining' : 'Clear');
   $('homeBtn').classList.toggle('has-new', Object.keys(s.storage).length > 0);
+  $('people').hidden = !online;
+  if (online) $('people').textContent = '👥 ' + (online.peers.size + 1);
   const m = sim.mood();
   $('mood').textContent = m >= 70 ? '😄' : m >= 45 ? '🙂' : m >= 28 ? '😕' : '😫';
   $('mood').title = 'Mood: ' + (m >= 70 ? 'great' : m >= 45 ? 'fine' : m >= 28 ? 'grumpy' : 'awful');
@@ -981,6 +1118,8 @@ function updateHud() {
     }
   }
 
+  if (online) partyCard();
+
   const bag = [];
   if (s.job) bag.push('💼 ' + JOBS[s.job].titles[sim.rank()] + ' $' + JOBS[s.job].pay[sim.rank()]);
   for (const [id, p] of Object.entries(PERKS)) if (sim.perk(id)) bag.push(p.icon + ' ' + p.label);
@@ -1005,6 +1144,27 @@ function updateHud() {
   }
   updateQueue();
   drawMinimap();
+}
+
+function partyCard() {
+  const s = sim.s, prog = progress(sim.map.id, online.shared);
+  const can = offer(s.inv, prog);
+  const sig = 'p' + prog.round + '|' + prog.goals.map(g => g.have + ':' + (s.inv[g.item] || 0)).join(',') + '|' + (s.errand ? s.errand.text + s.errand.have : '');
+  if (sig === lastQuestSig) return;
+  lastQuestSig = sig;
+  $('questStep').textContent = sim.map.name + ' · party ' + (prog.round + 1);
+  $('questTitle').textContent = 'Town party';
+  const ul = $('questList');
+  ul.textContent = '';
+  for (const g of prog.goals) {
+    const li = document.createElement('li');
+    li.className = g.have >= g.need ? 'done' : '';
+    const mine = s.inv[g.item] || 0;
+    li.textContent = ITEMS[g.item].icon + ' ' + ITEMS[g.item].label + ' ' + g.have + '/' + g.need + (mine && g.have < g.need ? ' (you have ' + mine + ')' : '');
+    ul.appendChild(li);
+  }
+  if (s.errand) ul.appendChild(el('li', 'errand', s.errand.text + ' · $' + s.errand.money));
+  $('pitch').hidden = !can.length;
 }
 
 /* ── little map ────────────────────────────────────────────────────── */
@@ -1062,6 +1222,7 @@ function drawMinimap() {
     const t = sim.npc(highlight.target) || sim.byId.get(highlight.target);
     if (t && Math.sin(anim * 8) > -0.4) dot(t.x, t.y, 7, '#ffe14d');
   }
+  for (const q of online ? online.here() : []) dot(q.x, q.y, 4.2, '#4f8ef7');
   dot(sim.s.hero.x, sim.s.hero.y, 5, '#e2413c');
 }
 
@@ -1367,7 +1528,7 @@ function finishChapter(e) {
 }
 
 function save() {
-  if (sim && !sim.s.done && !sim.s.party && screen === 'play') write(KEY.save, sim.s);
+  if (sim && !sim.s.together && !sim.s.done && !sim.s.party && screen === 'play') write(KEY.save, sim.s);
 }
 
 /* ── overlays ──────────────────────────────────────────────────────── */
@@ -1385,7 +1546,21 @@ function button(text, cls, fn) {
   return b;
 }
 
+function leaveTown() {
+  clearTimeout(joinTimer);
+  if (!online) return;
+  online.leave();
+  online = null;
+  chatLines = [];
+  renderChat();
+  toggleChat(false);
+  stage.classList.remove('together');
+  document.body.classList.remove('in-town');
+  $('pitch').hidden = true;
+}
+
 function openOverlay(name) {
+  if (name !== 'join') leaveTown();
   screen = name;
   closeMenu();
   dialog = [];
@@ -1447,6 +1622,11 @@ function showTitle() {
     card.appendChild(button('▶ Continue: ' + saved.hero.name + ' in ' + map.name + ', day ' + (Math.floor(saved.t / 1440) + 1), 'primary continue', () => begin(saved, false)));
   }
 
+  const together = button('', 'together-card', showJoin);
+  together.appendChild(el('strong', '', '🧑‍🤝‍🧑 Play together'));
+  together.appendChild(el('span', '', 'Meet other players in a shared town and throw a party. Just pick a name.'));
+  card.appendChild(together);
+
   const stars = read(KEY.stars, {});
   const grid = el('div', 'maps');
   for (const map of MAPS) {
@@ -1468,24 +1648,24 @@ function showTitle() {
 const randomLook = () => ({ skin: Math.random() * 5 | 0, hair: Math.random() * 6 | 0, hairColor: Math.random() * 6 | 0, top: Math.random() * 8 | 0, bottom: Math.random() * 5 | 0 });
 const NAMES = ['Alex', 'Sam', 'Robin', 'Kai', 'Noor', 'Charlie', 'Ari', 'Jules', 'Remy', 'Sky'];
 
-function showCreate(map) {
-  const card = openOverlay('create');
-  const prev = read(KEY.hero, null);
-  const hero = prev && prev.look ? prev : { name: NAMES[Math.random() * NAMES.length | 0], look: randomLook(), trait: 'cook' };
+function nameInput(value, max = 12) {
+  const name = document.createElement('input');
+  name.type = 'text';
+  name.maxLength = max;
+  name.value = value;
+  name.className = 'name-input';
+  name.setAttribute('aria-label', 'Name');
+  return name;
+}
 
-  card.appendChild(el('h2', 'logo small', 'Who’s moving to ' + map.name + '?'));
+/* The preview, name box and look and trait choices. */
+function lookForm(card, hero, name) {
   const wrap = el('div', 'creator');
   const left = el('div', 'creator-left');
   const pv = document.createElement('canvas');
   pv.width = 240; pv.height = 300; pv.className = 'preview';
   pv.setAttribute('aria-hidden', 'true');
   left.appendChild(pv);
-  const name = document.createElement('input');
-  name.type = 'text';
-  name.maxLength = 12;
-  name.value = hero.name;
-  name.className = 'name-input';
-  name.setAttribute('aria-label', 'Name');
   left.appendChild(name);
   wrap.appendChild(left);
 
@@ -1540,7 +1720,20 @@ function showCreate(map) {
   right.appendChild(note);
   wrap.appendChild(right);
   card.appendChild(wrap);
+  refresh();
+  return { refresh, right };
 
+}
+
+function showCreate(map) {
+  const card = openOverlay('create');
+  const prev = read(KEY.hero, null);
+  const hero = prev && prev.look ? prev : { name: NAMES[Math.random() * NAMES.length | 0], look: randomLook(), trait: 'cook' };
+
+  card.appendChild(el('h2', 'logo small', 'Who’s moving to ' + map.name + '?'));
+  const name = nameInput(hero.name);
+  const form = lookForm(card, hero, name);
+  const refresh = form.refresh;
   const actions = el('div', 'actions');
   actions.appendChild(button('← Maps', 'ghost', showTitle));
   actions.appendChild(button('🎲 Surprise me', 'ghost', () => { hero.look = randomLook(); name.value = NAMES[Math.random() * NAMES.length | 0]; refresh(); }));
@@ -1550,7 +1743,6 @@ function showCreate(map) {
     begin(newState(map.id, hero, (Math.random() * 1e9) | 0), true);
   }));
   card.appendChild(actions);
-  refresh();
   actions.lastChild.focus({ preventScroll: true });
 }
 
@@ -1575,6 +1767,9 @@ function begin(state, fresh) {
   stopPlacing();
   lastQueueSig = '-';
   lastQuestSig = '';
+  stage.classList.toggle('together', !!state.together);
+  document.body.classList.toggle('in-town', !!state.together);
+  $('menuBtn').setAttribute('aria-label', state.together ? 'Leave the town' : 'Save and go to the map menu');
   $('quest').classList.toggle('closed', window.matchMedia('(max-width: 640px), (max-height: 520px)').matches);
   $('questToggle').setAttribute('aria-expanded', String(!$('quest').classList.contains('closed')));
   setSpeed(1);
@@ -1583,6 +1778,7 @@ function begin(state, fresh) {
   updateHud();
   canvas.focus({ preventScroll: true });
   stage.scrollIntoView({ block: 'nearest' });
+  if (state.together) return;
   if (fresh) say(sim.map.intro.concat(sim.step.intro || []));
   else toast('Welcome back, ' + state.hero.name + '!');
   save();
@@ -1610,6 +1806,228 @@ function showEnd(e) {
   nb.focus({ preventScroll: true });
 }
 
+/* ── playing together ──────────────────────────────────────────────── */
+const townClock = () => START_MIN + online.age() * MIN_PER_SEC;
+
+function together(dt) {
+  // The town has one clock, so aim each step to land on it.
+  const step = dt * MIN_PER_SEC;
+  sim.s.t = Math.max(START_MIN, townClock() - step);
+  handle(sim.update(dt, 1));
+  online.glide(dt);
+  const h = sim.s.hero;
+  sim.company(step, online.near(h.x, h.y));
+  const c = sim.s.cur, seat = seated();
+  const dancing = myEmote && myEmote.id === 'dance' && myEmote.until > anim && !c;
+  online.tell({
+    x: Math.round(h.x * 20) / 20, y: Math.round(h.y * 20) / 20, z: 0, f: h.face,
+    p: dancing ? 'dance' : seat ? seat.pose : heroPose(),
+    u: seat && seat.o ? seat.o.id : ''
+  });
+  const prog = progress(sim.map.id, online.shared);
+  if (prog.round > partyRound) {
+    partyRound = prog.round;
+    celebrate();
+  }
+}
+
+function celebrate() {
+  partyUntil = anim + 9;
+  sim.s.money += REWARD;
+  for (const k of ['fun', 'social']) sim.s.needs[k] = Math.min(100, sim.s.needs[k] + 35);
+  sound('party');
+  toast('The town threw its party! +$' + REWARD);
+  lastQuestSig = '';
+}
+
+function emote(id) {
+  const e = EMOTES.find(x => x.id === id);
+  myEmote = { id, icon: e.icon, until: anim + 4 };
+  online.emote(id);
+  const h = sim.s.hero;
+  if (online.near(h.x, h.y)) sim.s.needs.social = Math.min(100, sim.s.needs.social + 3);
+  sound('pick');
+}
+
+
+function chat(name, text) {
+  chatLines = chatLines.concat({ name, text, until: performance.now() + 9000 }).slice(-4);
+  renderChat();
+}
+
+function renderChat() {
+  const box = $('chatLog');
+  box.textContent = '';
+  for (const l of chatLines) {
+    const p = document.createElement('p');
+    p.appendChild(el('strong', '', l.name + ': '));
+    p.appendChild(document.createTextNode(l.text));
+    box.appendChild(p);
+  }
+}
+
+function toggleChat(open) {
+  const bar = $('chatBar');
+  bar.hidden = !open;
+  $('chatBtn').setAttribute('aria-pressed', String(!!open));
+  if (open) { closeMenu(); $('chatText').focus({ preventScroll: true }); }
+  else if (document.activeElement && bar.contains(document.activeElement)) canvas.focus({ preventScroll: true });
+}
+
+function walkTo(q) {
+  const x = Math.round(q.x), y = Math.round(q.y);
+  for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, -1], [0, 0]]) {
+    if (sim.walkable(x + dx, y + dy)) { if (sim.enqueue({ walk: { x: x + dx, y: y + dy } })) sound('step'); return; }
+  }
+}
+
+function give(q, item) {
+  if (sim.s.inv[item] <= 0 || !online.peers.has(q.id)) return;
+  sim.s.inv[item]--;
+  online.gift(q.id, item);
+  sim.s.needs.social = Math.min(100, sim.s.needs.social + 8);
+  emote('love');
+  toast('You gave ' + q.name + ' ' + ITEMS[item].label.toLowerCase());
+}
+
+$('pitch').addEventListener('click', () => {
+  if (!online) return;
+  const list = offer(sim.s.inv, progress(sim.map.id, online.shared));
+  if (!list.length) return;
+  for (const o of list) {
+    sim.s.inv[o.item] -= o.n;
+    online.pitch(o.key, o.n);
+  }
+  sound('quest');
+  toast('You pitched in ' + list.map(o => o.n + ' ' + ITEMS[o.item].icon).join(' '));
+  lastQuestSig = '';
+});
+
+$('chatBtn').addEventListener('click', () => toggleChat($('chatBar').hidden));
+for (const e of EMOTES) {
+  const b = button(e.icon, 'pill', () => { if (online) emote(e.id); toggleChat(false); });
+  b.setAttribute('aria-label', e.label);
+  $('emoteRow').appendChild(b);
+}
+PHRASES.forEach((text, i) => $('phraseRow').appendChild(button(text, 'pill', () => { if (online) online.phrase(i); toggleChat(false); })));
+$('chatForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const text = $('chatText').value.trim().slice(0, 80);
+  if (!online || !text) return;
+  online.say(text);
+  $('chatText').value = '';
+  toggleChat(false);
+});
+setInterval(() => {
+  const keep = chatLines.filter(l => l.until > performance.now());
+  if (keep.length !== chatLines.length) { chatLines = keep; renderChat(); }
+}, 1000);
+
+/* Pick a name, a look and a town, then knock on the server's door. */
+function showJoin(message) {
+  const card = openOverlay('join');
+  const prev = read(KEY.hero, null);
+  const hero = prev && prev.look ? prev : { name: NAMES[Math.random() * NAMES.length | 0], look: randomLook(), trait: 'chatty' };
+  card.appendChild(el('h2', 'logo small', 'Play together'));
+  card.appendChild(el('p', 'lede', 'Pick a name nobody in town is using right now. No account, and nothing is kept after you leave.'));
+  const name = nameInput(read(KEY.name, hero.name), 14);
+  name.setAttribute('aria-label', 'Your name in town');
+  lookForm(card, hero, name);
+
+  let town = MAPS[0].id;
+  const towns = el('div', 'opts towns');
+  towns.setAttribute('role', 'group');
+  towns.setAttribute('aria-label', 'Town');
+  const picks = MAPS.map(map => {
+    const b = button(map.name, 'opt', () => { town = map.id; mark(); });
+    towns.appendChild(b);
+    return b;
+  });
+  const mark = () => picks.forEach((b, i) => b.setAttribute('aria-pressed', String(MAPS[i].id === town)));
+  mark();
+  card.appendChild(towns);
+
+  const note = el('p', 'join-note', message || '');
+  note.setAttribute('role', 'alert');
+  card.appendChild(note);
+  const actions = el('div', 'actions');
+  actions.appendChild(button('← Back', 'ghost', showTitle));
+  const go = button('Join ▶', 'primary', () => {
+    const picked = cleanName(name.value);
+    if (picked.length < 2) { note.textContent = 'Names need at least two letters or numbers.'; name.focus(); return; }
+    name.value = picked;
+    hero.name = picked;
+    write(KEY.hero, hero);
+    write(KEY.name, picked);
+    joinTown(picked, town, hero, note, go, name);
+  });
+  actions.appendChild(go);
+  card.appendChild(actions);
+  name.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go.click(); } });
+  name.focus({ preventScroll: true });
+}
+
+function joinTown(who, town, hero, note, go, input) {
+  leaveTown();
+  if (!window.HubNet) { note.textContent = 'Playing together isn’t available here. The stories still work.'; return; }
+  go.disabled = true;
+  note.textContent = 'Knocking on the door…';
+  const failed = text => {
+    leaveTown();
+    go.disabled = false;
+    note.textContent = text;
+    input.focus({ preventScroll: true });
+  };
+  joinTimer = setTimeout(() => failed('Can’t reach the town right now. Try again in a moment.'), 8000);
+  online = new Online({
+    name: who, town, look: hero.look,
+    on: {
+      welcome: () => {
+        clearTimeout(joinTimer);
+        go.disabled = false;
+        if (screen === 'join') arrive(town, hero);
+        else { toast('Back in town'); sim.s.world = roomSeed(online.room); partyRound = progress(town, online.shared).round; }
+      },
+      refused: text => {
+        if (screen === 'join') failed(text);
+        else { leaveTown(); showJoin(text); }
+      },
+      joined: q => { toast(q.name + ' came to town'); sound('talk'); },
+      left: q => { toast(q.name + ' went home'); if (menu && menu.target === 'peer:' + q.id) closeMenu(); },
+      chat: (name, text) => chat(name, text),
+      mine: text => { mySay = { text, until: anim + 5 }; chat(online.name, text); },
+      closed: text => { leaveTown(); showJoin(text); },
+      gift: (q, item) => { sim.s.inv[item]++; toast(q.name + ' gave you ' + ITEMS[item].label.toLowerCase()); sound('quest'); },
+      shared: () => { lastQuestSig = ''; },
+      status: st => { if (screen === 'play' && st !== 'online') toast(st === 'offline' ? 'Lost the connection. Trying again…' : 'Reconnecting…'); }
+    }
+  });
+}
+
+function arrive(town, hero) {
+  const state = newState(town, { name: online.name, look: hero.look, trait: hero.trait }, (Math.random() * 1e9) | 0);
+  state.together = true;
+  state.money = START_MONEY;
+  state.world = roomSeed(online.room);
+  state.t = townClock();
+  // Arrive beside one another, not on top of one another.
+  const home = MAP_BY_ID[town].home;
+  state.hero.x = home.x;
+  state.hero.y = home.y;
+  myEmote = mySay = null;
+  partyUntil = 0;
+  partyRound = progress(town, online.shared).round;
+  begin(state, true);
+  sim.followClock(0, true);
+  const near = [];
+  for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 2; dy++) {
+    if (sim.walkable(home.x + dx, home.y + dy) && sim.path(home, [{ x: home.x + dx, y: home.y + dy }])) near.push({ x: home.x + dx, y: home.y + dy });
+  }
+  Object.assign(sim.s.hero, near[online.me % near.length] || home);
+  const others = online.peers.size;
+  say([[sim.map.npcs[0].id, 'Welcome, {name}! ' + (others ? others + (others > 1 ? ' neighbours are' : ' neighbour is') + ' already out and about.' : 'You’re the first one here. Friends can join any time.')], [sim.map.npcs[0].id, 'The town is planning a party. Gather what’s on the card, press Pitch in, and everyone celebrates together.']]);
+}
+
 /* ── main loop ─────────────────────────────────────────────────────── */
 let last = 0;
 function frame(now) {
@@ -1617,8 +2035,11 @@ function frame(now) {
   const dt = Math.min(0.1, (now - (last || now)) / 1000);
   last = now;
   if (screen !== 'play' || !sim) return;
-  const running = speed > 0 && !dialog.length && !panel && !placing && !document.hidden;
-  if (running) {
+  const running = online ? true : speed > 0 && !dialog.length && !panel && !placing && !document.hidden;
+  if (online) {
+    anim += dt;
+    together(dt);
+  } else if (running) {
     anim += dt;
     handle(sim.update(dt, speed));
   } else {
@@ -1644,4 +2065,4 @@ showTitle();
 requestAnimationFrame(frame);
 
 // Handle for browser tests.
-window.__porch = { get sim() { return sim; }, showTitle, showCreate: id => showCreate(MAP_BY_ID[id]), setSpeed, setZoom, openShop, openHome, openErrands, startPlacing, toScreen: id => toScreen(...targetPoint(id)), types: TYPES, clock12 };
+window.__porch = { get sim() { return sim; }, get online() { return online; }, showJoin, showTitle, showCreate: id => showCreate(MAP_BY_ID[id]), setSpeed, setZoom, openShop, openHome, openErrands, startPlacing, toScreen: id => toScreen(...targetPoint(id)), types: TYPES, clock12 };

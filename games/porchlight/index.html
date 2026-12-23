@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=3">
+    <link rel="stylesheet" href="css/style.css?v=4">
     <link rel="stylesheet" href="../../css/desktop-fit.css?v=1">
 </head>
 <body class="comic-game porch-game fit">
@@ -24,6 +24,7 @@
                 <div class="hud-bar">
                     <div class="status-card">
                         <span id="clock">Day 1</span>
+                        <span id="people" hidden>👥 1</span>
                         <span id="money" class="money">$0</span>
                         <span id="weather" role="img" aria-label="Clear">☀️</span>
                         <span id="mood" role="img" aria-label="Mood">🙂</span>
@@ -43,18 +44,31 @@
                     </button>
                     <div class="quest-body">
                         <ul id="questList"></ul>
-                        <button type="button" id="showMe">Show me &#10140;</button>
+                        <div class="quest-actions">
+                            <button type="button" id="pitch" hidden>Pitch in &#127873;</button>
+                            <button type="button" id="showMe">Show me &#10140;</button>
+                        </div>
                     </div>
                 </section>
                 <canvas id="minimap" width="300" height="160" role="img" aria-label="Map of the town. Press to look around." hidden></canvas>
                 <div class="tools" role="group" aria-label="View and home">
+                    <button type="button" id="chatBtn" aria-label="Chat and gestures" aria-pressed="false">💬</button>
                     <button type="button" id="homeBtn" aria-label="Your furniture">🛋️</button>
                     <button type="button" id="mapBtn" aria-label="Little map" aria-pressed="true">🗺️</button>
                     <button type="button" id="recenter" aria-label="Centre on me">◎</button>
                     <button type="button" id="zoomIn" aria-label="Zoom in">+</button>
                     <button type="button" id="zoomOut" aria-label="Zoom out">−</button>
                 </div>
+                <div class="chat-log" id="chatLog" role="log" aria-label="What players are saying"></div>
                 <div class="queue" id="queue" role="group" aria-label="To-do list"></div>
+                <div class="chat-bar" id="chatBar" role="group" aria-label="Chat and gestures" hidden>
+                    <div class="chat-row" id="emoteRow"></div>
+                    <div class="chat-row" id="phraseRow"></div>
+                    <form class="chat-row" id="chatForm">
+                        <input type="text" id="chatText" maxlength="80" placeholder="Say something" aria-label="Message" autocomplete="off">
+                        <button type="submit" class="pill">Send</button>
+                    </form>
+                </div>
                 <div class="placing" id="placing" role="group" aria-label="Placing furniture" hidden>
                     <span id="placingText"></span>
                     <button type="button" id="placeHere">Set down</button>
@@ -98,6 +112,7 @@
 
         <p class="controls-hint">
             <span class="desktop-hint">Click anything to use it &middot; click the ground to walk &middot; tap a need bar to fix it &middot; SPACE pause &middot; 1&ndash;3 speed &middot; Q/E + Enter pick &middot; G show me &middot; M map &middot; H home &middot; +/&minus; zoom &middot; ESC cancel</span>
+            <span class="town-hint">Click anything to use it &middot; click a player to wave or give a present &middot; C chat &middot; G show me &middot; M map &middot; +/&minus; zoom &middot; ESC cancel</span>
             <span class="mobile-hint">Tap things to use them &middot; tap a need bar to fix it &middot; drag to look around &middot; pinch to zoom</span>
         </p>
 
@@ -113,15 +128,17 @@
                 <li>Tap furniture, neighbours and spots outside to choose an action. Actions line up in your <strong>to-do list</strong>; tap one to cancel it.</li>
                 <li>The quest card shows your goal. <strong>Show me</strong> points at the next thing to do.</li>
                 <li>Pick a <strong>trait</strong> when you move in: it changes how you cook, make friends, rest or earn.</li>
+                <li><strong>Play together</strong> puts you in a shared town with other players. Pick a name nobody is using, chat or gesture with the 💬 button, click someone to give them a present, and pitch in for the town party. Nothing is saved.</li>
                 <li>Finish a story quickly for <strong>three stars</strong>. Your game is saved on this device as you play.</li>
             </ul>
         </details>
     </div>
     <script src="../../js/hub-scores.js?v=2"></script>
+    <script src="../../js/hub-net.js?v=1"></script>
     <script src="js/porch-cursor.js?v=2"></script>
     <script src="js/porch-ambient.js?v=2"></script>
     <script src="js/porch-sound.js?v=2"></script>
-    <script src="js/game.js?v=3"></script>
+    <script src="js/game.js?v=4"></script>
     <script src="js/porch-settings.js?v=2"></script>
 </body>
 </html>

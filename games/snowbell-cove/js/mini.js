@@ -4,6 +4,7 @@
 // key(code, held), and `score`, `status`, `done`.
 import { rng, findLoop, inPoly, loopScore, clamp } from './sim.js';
 import { INK, drawCritter } from './art-critter.js';
+import { createAnim, advance, THROW_RELEASE, THROW_SECS } from './anim.js';
 import { path, box, oval, pine, label } from './art-scenes.js';
 
 const TAU = Math.PI * 2;
@@ -47,6 +48,9 @@ export function createToss({ seed, look, sound }) {
   let wind = 0;
   let time = 0;
   let throwFor = 0;
+  let shots = 0;
+  let shotAt = -9;
+  const anim = createAnim();
   let ending = 0;
   let done = false;
 
@@ -82,6 +86,8 @@ export function createToss({ seed, look, sound }) {
     const o = origin();
     flying.push({ x: o.x + 24, y: o.y - 70, ...{ vx: velocity().x, vy: velocity().y }, hit: false, wind });
     throwFor = 0.3;
+    shots += 1;
+    shotAt = time;
     sound('throw');
     wind = Math.round((r() - 0.5) * 8) / 4;
   }
@@ -164,7 +170,10 @@ export function createToss({ seed, look, sound }) {
         }
       }
       const o = origin();
-      drawCritter(g, { x: o.x, y: o.y + 40, s: 1.05, ...look, facing: 1, t, emote: throwFor > 0 ? 'throw' : '' });
+      // The snowball has already left the sling, so the throw starts at the release.
+      const throwing = time - shotAt < THROW_SECS - THROW_RELEASE;
+      advance(anim, { x: o.x, y: o.y + 40, facing: 1, emote: throwing ? 'throw' : '', seq: shots, from: THROW_RELEASE, aim: drag && balls && !done ? aim.power : 0 }, t);
+      drawCritter(g, { x: o.x, y: o.y + 40, s: 1.05, ...look, facing: 1, t, anim, cold: true });
       if (balls && (drag || showAim) && !done) {
         const v = velocity();
         let x = o.x + 24, y = o.y - 70, vx = v.x, vy = v.y;
@@ -226,6 +235,8 @@ export function createSkate({ seed, look, sound }) {
   let stun = 0;
   let time = 0;
   let done = false;
+  let facing = 1;
+  const anim = createAnim();
   const held = new Set();
   const item = () => ({ u: 0.06 + r() * 0.88, v: 0.08 + r() * 0.84, du: (r() - 0.5) * 0.03, dv: (r() - 0.5) * 0.03, wait: 0, phase: r() * TAU });
   const flakes = Array.from({ length: 11 }, item);
@@ -368,7 +379,10 @@ export function createSkate({ seed, look, sound }) {
         oval(g, p.x, p.y, 21, 19, '#3a3450', 4);
         for (const dx of [-7, 7]) { oval(g, p.x + dx, p.y - 3, 4.5, 4.5, '#ff8f3a', 0); }
       }
-      drawCritter(g, { x: pos.x, y: pos.y + 14, s: 0.62, ...look, facing: vel.x < -20 ? -1 : 1, t, emote: stun ? 'cheer' : '' });
+      if (Math.abs(vel.x) > 30) facing = vel.x < 0 ? -1 : 1;
+      const speed = Math.hypot(vel.x, vel.y);
+      advance(anim, { x: pos.x, y: pos.y + 14, s: 0.62, facing, gait: 'skate', moving: speed > 40 && !stun, snowed: stun, dizzy: stun > 0 }, t);
+      drawCritter(g, { x: pos.x, y: pos.y + 14, s: 0.62, ...look, facing, t, anim });
       pop.draw(g);
     },
     down(x, y) { target = { x, y }; },
@@ -392,6 +406,9 @@ export function createChimes({ seed, look, sound, chime }) {
   let lit = [0, 0, 0, 0, 0, 0];
   let done = false;
   let rest = 0;
+  let rings = 0;
+  let ringDir = 0;
+  const anim = createAnim();
 
   const bar = (i) => {
     const each = (w - 60) / 6;
@@ -400,6 +417,8 @@ export function createChimes({ seed, look, sound, chime }) {
 
   function strike(i) {
     lit[i] = 0.45;
+    rings += 1;
+    ringDir = (i - 2.5) / 2.5;
     chime(i);
   }
 
@@ -475,7 +494,9 @@ export function createChimes({ seed, look, sound, chime }) {
         g.beginPath(); g.moveTo(b.x + b.w * 0.26, b.y + 22); g.lineTo(b.x + b.w * 0.36 + swing, b.y + b.h * 0.42); g.stroke();
         label(g, String(i + 1), b.x + b.w / 2, b.y + 34, 34, '#fff');
       }
-      drawCritter(g, { x: w / 2, y: h - 34, s: 1.05, ...look, facing: 1, t, emote: phase === 'rest' ? 'cheer' : '' });
+      const emote = phase === 'rest' ? 'cheer' : lit.some((v) => v > 0) ? 'ring' : '';
+      advance(anim, { x: w / 2, y: h - 34, facing: 1, emote, seq: emote === 'ring' ? rings : 0, dir: ringDir }, t);
+      drawCritter(g, { x: w / 2, y: h - 34, s: 1.05, ...look, facing: 1, t, anim });
       pop.draw(g);
     },
     down(x, y) {

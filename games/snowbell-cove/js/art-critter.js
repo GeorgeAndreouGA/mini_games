@@ -1,6 +1,7 @@
 // The critters of the cove, drawn from the feet up. About 140 units tall at scale 1.
 import { SPECIES } from './data.js';
 import { CLOTHES_BY } from './sim.js';
+import { poseOf, still } from './anim.js';
 
 export const INK = '#2b2140';
 const TAU = Math.PI * 2;
@@ -38,11 +39,16 @@ function star(g, x, y, r, fill, line = 2) {
   }, line);
 }
 
-function limb(g, x1, y1, x2, y2, width, fill) {
+// A wave that changes its beat as a critter goes from standing (w 0) to walking (w 1).
+const sway = (t, w, idleRate, idleSize, walkRate, walkSize) =>
+  Math.sin(t * idleRate) * idleSize * (1 - w) + Math.sin(t * walkRate) * walkSize * w;
+
+function limb(g, x1, y1, x2, y2, width, fill, bendX = 0, bendY = 0) {
   g.lineCap = 'round';
   g.beginPath();
   g.moveTo(x1, y1);
-  g.lineTo(x2, y2);
+  if (bendX || bendY) g.quadraticCurveTo((x1 + x2) / 2 + bendX, (y1 + y2) / 2 + bendY, x2, y2);
+  else g.lineTo(x2, y2);
   g.strokeStyle = INK;
   g.lineWidth = width + 7;
   g.stroke();
@@ -85,11 +91,11 @@ function tail(g, sp, fur, wag) {
 }
 
 /* ── Ears ────────────────────────────────────────────────────────────── */
-function ears(g, sp, fur, twitch) {
+function ears(g, sp, fur, twitch, flop = 0) {
   for (const side of [-1, 1]) {
     g.save();
     g.translate(side * 21, -116);
-    g.rotate(side * 0.22 + (side > 0 ? twitch : 0));
+    g.rotate(side * (0.22 + flop) + (side > 0 ? twitch : 0));
     if (sp === 'hare') {
       blob(g, 0, -24, 10, 30, fur);
       blob(g, 0, -23, 5, 22, '#f6b8c0', 0, 0);
@@ -114,10 +120,12 @@ function ears(g, sp, fur, twitch) {
 /* ── Faces ───────────────────────────────────────────────────────────── */
 function face(g, sp, fur, o) {
   const muzzle = SPECIES[sp].muzzle;
+  const look = o.look || 0;
   g.save();
   g.beginPath();
   g.ellipse(0, -90, 37, 33, 0, 0, TAU);
   g.clip();
+  g.translate(look * 0.6, 0);
   if (sp === 'fox') {
     blob(g, -26, -72, 24, 18, muzzle, 0.4, 0);
     blob(g, 30, -72, 24, 18, muzzle, -0.4, 0);
@@ -137,8 +145,11 @@ function face(g, sp, fur, o) {
   } else if (sp === 'otter') {
     blob(g, 4, -68, 34, 22, muzzle, 0, 0);
   }
+  g.translate(-look * 0.6, 0);
   blob(g, -30, -104, 20, 12, 'rgba(255,255,255,0.16)', -0.5, 0);
   g.restore();
+  g.save();
+  g.translate(look, 0);
 
   // Muzzle
   if (sp === 'bear' || sp === 'otter' || sp === 'hare') blob(g, 5, -74, sp === 'bear' ? 17 : 14, sp === 'bear' ? 13 : 10, muzzle, 0, 2.5);
@@ -146,12 +157,15 @@ function face(g, sp, fur, o) {
 
   // Eyes
   for (const x of [-10, 20]) {
-    if (o.blink || o.happy) {
+    if (o.blink || o.happy || o.squeeze) {
       g.strokeStyle = INK;
       g.lineWidth = 3.5;
       g.lineCap = 'round';
       g.beginPath();
-      if (o.happy) g.arc(x, -87, 5.5, Math.PI * 1.1, Math.PI * 1.9);
+      if (o.squeeze) {
+        const d = x < 0 ? 5 : -5;
+        g.moveTo(x - d, -94); g.lineTo(x + d, -89); g.lineTo(x - d, -84);
+      } else if (o.happy) g.arc(x, -87, 5.5, Math.PI * 1.1, Math.PI * 1.9);
       else { g.moveTo(x - 5, -90); g.lineTo(x + 5, -90); }
       g.stroke();
     } else {
@@ -167,8 +181,12 @@ function face(g, sp, fur, o) {
   g.strokeStyle = INK;
   g.lineWidth = 2.4;
   g.lineCap = 'round';
-  if (o.laugh) {
+  if (o.mouth === 'laugh') {
     shape(g, '#8c2f45', () => { g.moveTo(-3, -73); g.quadraticCurveTo(5, -58, 13, -73); }, 2.4);
+  } else if (o.mouth === 'grin') {
+    shape(g, '#8c2f45', () => { g.moveTo(-2, -72); g.quadraticCurveTo(5, -64, 12, -72); }, 2.2);
+  } else if (o.mouth === 'o') {
+    blob(g, 5, -68, 5, 6, '#8c2f45', 0, 2.2);
   } else {
     g.beginPath();
     g.moveTo(-2, -71);
@@ -188,6 +206,7 @@ function face(g, sp, fur, o) {
       }
     }
   }
+  g.restore();
 }
 
 /* ── Clothes ─────────────────────────────────────────────────────────── */
@@ -249,7 +268,7 @@ function outfit(g, id) {
   g.stroke();
 }
 
-function neckwear(g, id, t, moving) {
+function neckwear(g, id, t, w) {
   const item = CLOTHES_BY[id];
   if (!item) return;
   const c = item.c;
@@ -260,11 +279,11 @@ function neckwear(g, id, t, moving) {
   }
   if (id === 'neck_bell') {
     shape(g, c, () => { g.moveTo(-20, -68); g.quadraticCurveTo(3, -54, 24, -68); g.quadraticCurveTo(3, -46, -20, -68); });
-    blob(g, 4 + Math.sin(t * (moving ? 12 : 2)) * 1.5, -54, 7, 7, '#ffcf3d');
+    blob(g, 4 + sway(t, w, 2, 1.5, 12, 2.5), -54, 7, 7, '#ffcf3d');
     blob(g, 4, -51, 1.8, 1.8, INK, 0, 0);
     return;
   }
-  const flap = Math.sin(t * (moving ? 11 : 2.4)) * (moving ? 6 : 2);
+  const flap = sway(t, w, 2.4, 2, 11, 6) + w * 7;
   shape(g, c, () => { g.moveTo(-15, -60); g.quadraticCurveTo(-30, -44, -30 - flap, -28); g.lineTo(-16 - flap, -26); g.quadraticCurveTo(-13, -42, -4, -54); });
   shape(g, c, () => { g.moveTo(-23, -68); g.quadraticCurveTo(3, -52, 27, -68); g.lineTo(26, -57); g.quadraticCurveTo(3, -40, -22, -57); });
   if (id === 'neck_stripe') {
@@ -374,14 +393,14 @@ function hat(g, id, t) {
   g.restore();
 }
 
-function backItem(g, id, t, moving) {
+function backItem(g, id, t, w) {
   const item = CLOTHES_BY[id];
   if (!item) {
     return;
   }
   const c = item.c;
   if (id === 'back_wings') {
-    const flap = Math.sin(t * (moving ? 10 : 3)) * 0.14;
+    const flap = sway(t, w, 3, 0.14, 10, 0.2);
     for (const s of [-1, 1]) {
       g.save();
       g.translate(s * 18, -54);
@@ -395,20 +414,20 @@ function backItem(g, id, t, moving) {
     shape(g, c, () => g.roundRect(-46, -66, 28, 44, 10));
     shape(g, shade(c, 0.2), () => g.roundRect(-43, -44, 22, 16, 6), 2.5);
   } else if (id === 'back_balloon') {
-    const sway = Math.sin(t * 1.6) * 6;
+    const drift = Math.sin(t * 1.6) * 6 - w * 9;
     g.strokeStyle = INK; g.lineWidth = 1.8;
-    g.beginPath(); g.moveTo(-28, -36); g.quadraticCurveTo(-52, -86, -48 + sway, -134); g.stroke();
-    blob(g, -48 + sway, -156, 20, 24, c);
-    blob(g, -56 + sway, -166, 5, 8, 'rgba(255,255,255,0.7)', 0.5, 0);
+    g.beginPath(); g.moveTo(-28, -36); g.quadraticCurveTo(-52, -86, -48 + drift, -134); g.stroke();
+    blob(g, -48 + drift, -156, 20, 24, c);
+    blob(g, -56 + drift, -166, 5, 8, 'rgba(255,255,255,0.7)', 0.5, 0);
   } else if (id === 'back_lantern') {
     limb(g, -24, -30, -46, -132, 4, '#8a5a3b');
-    const sway = Math.sin(t * (moving ? 7 : 2)) * 3;
-    const glow = g.createRadialGradient(-52 + sway, -116, 2, -52 + sway, -116, 36);
+    const swing = sway(t, w, 2, 3, 7, 5);
+    const glow = g.createRadialGradient(-52 + swing, -116, 2, -52 + swing, -116, 36);
     glow.addColorStop(0, 'rgba(255,214,90,0.75)');
     glow.addColorStop(1, 'rgba(255,214,90,0)');
     g.fillStyle = glow;
     g.fillRect(-90, -154, 76, 76);
-    shape(g, c, () => g.roundRect(-61 + sway, -127, 18, 22, 6));
+    shape(g, c, () => g.roundRect(-61 + swing, -127, 18, 22, 6));
   } else if (id === 'back_kite') {
     const lift = Math.sin(t * 1.3) * 5;
     g.strokeStyle = INK; g.lineWidth = 1.5;
@@ -420,118 +439,177 @@ function backItem(g, id, t, moving) {
 }
 
 /* ── The whole critter ───────────────────────────────────────────────── */
-// o: x, y, s, species, fur, wear, facing, t, moving, emote, sit, snowed, seed
+function foot(g, x, y, rot, rx, ry, dark, sole) {
+  blob(g, x, y, rx, ry, dark, rot);
+  if (sole) blob(g, x + 2, y + 1, rx * 0.45, ry * 0.45, sole, rot, 0);
+}
+
+function puffs(g, k) {
+  if (!(k > 0 && k < 1)) return;
+  g.save();
+  g.globalAlpha = (1 - k) * 0.95;
+  for (const side of [-1, 1]) {
+    for (const [far, high, r] of [[30, 3, 9], [42, 9, 6]]) {
+      blob(g, side * (far + k * 18), -high - k * 7, r * (1 - k * 0.5), r * 0.75 * (1 - k * 0.5), '#fff', 0, 1.6);
+    }
+  }
+  g.restore();
+}
+
+// o: x, y, s, species, fur, wear, facing, t, moving, emote, sit, snowed, seed,
+// cold (out in the snow) and anim (a running state from anim.js; without one
+// the critter is drawn as it stands at time t).
 export function drawCritter(g, o) {
   const sp = SPECIES[o.species] ? o.species : 'fox';
   const fur = SPECIES[sp].fur[o.fur] || SPECIES[sp].fur[0];
   const wear = o.wear || {};
   const t = o.t + (o.seed || 0);
-  const emote = o.emote || '';
-  const moving = !!o.moving && !emote;
+  const emote = o.sit ? 'sit' : o.emote || '';
+  const a = o.anim || still({ ...o, emote }, o.t);
+  const p = poseOf(a, o.t, o.seed || 0, !!o.cold);
+  const w = a.w;
   const s = o.s || 1;
+  const side = o.facing < 0 ? -1 : 1;
 
   g.save();
   g.translate(o.x, o.y);
   g.scale(s, s);
+  const height = Math.max(0, -p.air);
   g.fillStyle = 'rgba(40,50,110,0.22)';
   g.beginPath();
-  g.ellipse(0, 1, 34, 10, 0, 0, TAU);
+  g.ellipse(0, 1, 34 * (1 - Math.min(0.4, height / 70)) + p.sit * 5, 10 * (1 - Math.min(0.4, height / 70)), 0, 0, TAU);
   g.fill();
 
-  let lift = 0;
-  let lean = 0;
-  if (moving) lift = -Math.abs(Math.sin(t * 9)) * 6;
-  if (emote === 'dance') { lift = -Math.abs(Math.sin(t * 7)) * 12; lean = Math.sin(t * 7) * 0.14; }
-  if (emote === 'cheer') lift = -Math.abs(Math.sin(t * 8)) * 18;
-  if (emote === 'laugh') lift = -Math.abs(Math.sin(t * 16)) * 4;
-  const sitting = o.sit || emote === 'sit';
-  if (sitting) lift = 12;
-
-  g.scale(o.facing < 0 ? -1 : 1, 1);
-  g.translate(0, lift);
-  g.rotate(lean);
+  g.scale(side * p.spin, 1);
+  g.translate(0, p.air);
   g.lineJoin = 'round';
 
-  if (wear.back && wear.back !== 'back_pack') backItem(g, wear.back, t, moving);
-  if (wear.body === 'body_cape') {
-    const sway = Math.sin(t * (moving ? 9 : 2)) * (moving ? 9 : 3);
-    shape(g, shade(CLOTHES_BY.body_cape.c, -0.15), () => { g.moveTo(-18, -62); g.quadraticCurveTo(-48, -30, -42 - sway, -4); g.lineTo(34 - sway * 0.4, -6); g.quadraticCurveTo(40, -34, 20, -62); });
-  }
-  tail(g, sp, fur, Math.sin(t * (emote === 'love' || emote === 'dance' ? 12 : 2.2)) * 0.14);
-  if (wear.back === 'back_pack') backItem(g, wear.back, t, moving);
-
-  // Feet
-  const dark = shade(fur, sp === 'panda' ? -0.45 : -0.18);
-  if (sitting) {
-    blob(g, -16, -13, 15, 10, dark);
-    blob(g, 20, -13, 15, 10, dark);
-  } else {
-    const step = moving ? Math.sin(t * 9) : 0;
-    blob(g, -13 + step * 5, -6 - Math.max(0, step) * 7, 13, 9, dark);
-    blob(g, 14 - step * 5, -6 - Math.max(0, -step) * 7, 13, 9, dark);
-  }
-
-  // Body
-  bodyPath(g);
-  g.fillStyle = fur;
-  g.fill();
-  g.save();
-  g.clip();
-  blob(g, 6, -28, 20, 25, SPECIES[sp].muzzle, 0, 0);
-  blob(g, -24, -40, 12, 34, 'rgba(30,20,60,0.12)', 0.1, 0);
-  g.restore();
-  g.strokeStyle = INK;
-  g.lineWidth = 3.5;
-  g.stroke();
-  outfit(g, wear.body);
-
-  // Arms
-  const sleeve = wear.body && wear.body !== 'body_apron' && wear.body !== 'body_cape' ? CLOTHES_BY[wear.body].c : fur;
-  const swing = moving ? Math.sin(t * 9) * 9 : Math.sin(t * 2) * 1.5;
-  let left = [-26 - 6, -30 + swing * 0.4];
-  let right = [28 + 6, -30 - swing * 0.4];
-  if (emote === 'wave') right = [46 + Math.sin(t * 12) * 8, -84];
-  if (emote === 'dance') { left = [-44, -62 + Math.sin(t * 7) * 22]; right = [46, -62 - Math.sin(t * 7) * 22]; }
-  if (emote === 'cheer') { left = [-36, -90]; right = [38, -90]; }
-  if (emote === 'throw') right = [50, -58];
-  if (emote === 'love') { left = [-4, -40]; right = [14, -40]; }
-  limb(g, -23, -48, left[0], left[1], 11, sleeve);
-  limb(g, 25, -48, right[0], right[1], 11, sleeve);
-  blob(g, left[0], left[1], 7, 7, dark);
-  blob(g, right[0], right[1], 7, 7, dark);
-
-  neckwear(g, wear.neck, t, moving);
-
-  // Head
-  const nod = moving ? Math.sin(t * 18) * 1.2 : Math.sin(t * 2) * 1.4;
-  g.save();
-  g.translate(0, nod);
-  ears(g, sp, fur, Math.max(0, Math.sin(t * 0.9) - 0.94) * 3);
-  blob(g, 0, -90, 37, 33, fur);
-  face(g, sp, fur, {
-    blink: (t % 3.7) < 0.13,
-    happy: emote === 'dance' || emote === 'cheer' || emote === 'laugh' || emote === 'love',
-    laugh: emote === 'laugh' || emote === 'cheer'
-  });
-  eyewear(g, wear.face);
-  hat(g, wear.hat, t);
-  g.restore();
-
-  if (o.snowed) {
-    for (let i = 0; i < 9; i++) blob(g, ((i * 37) % 56) - 26, -108 + ((i * 53) % 74), 7 - (i % 3), 6 - (i % 2), '#fff', 0, 1.5);
-  }
-  g.restore();
-
-  if (emote === 'love') {
+  // Everything above the feet leans, squashes and bounces together.
+  const upper = (draw) => {
     g.save();
-    g.translate(o.x, o.y);
-    g.scale(s, s);
+    g.translate(0, -6 + p.dy + p.sit * 12);
+    g.rotate(p.rot);
+    g.scale(p.sx, p.sy);
+    g.translate(0, 6);
+    draw();
+    g.restore();
+  };
+  const dark = shade(fur, sp === 'panda' ? -0.45 : -0.18);
+  const feet = () => {
+    const k = p.sit;
+    const mixed = (stand, seat) => stand + (seat - stand) * k;
+    const sole = k > 0.6 ? shade(SPECIES[sp].muzzle, -0.08) : '';
+    foot(g, mixed(-13 + p.lfx, -22), mixed(-6 + p.lfy, -3 + p.lfy), p.lfr - k * 0.25, 13 + k * 2, 9 + k * 2, dark, sole);
+    foot(g, mixed(14 + p.rfx, 25), mixed(-6 + p.rfy, -3 + p.rfy), p.rfr + k * 0.25, 13 + k * 2, 9 + k * 2, dark, sole);
+  };
+
+  upper(() => {
+    if (wear.back && wear.back !== 'back_pack') backItem(g, wear.back, t, w);
+    if (wear.body === 'body_cape') {
+      const flow = sway(t, w, 2, 3, 9, 9) + w * 8;
+      shape(g, shade(CLOTHES_BY.body_cape.c, -0.15), () => { g.moveTo(-18, -62); g.quadraticCurveTo(-48, -30, -42 - flow, -4 - w * 8); g.lineTo(34 - flow * 0.4, -6); g.quadraticCurveTo(40, -34, 20, -62); });
+    }
+    tail(g, sp, fur, p.tail);
+    if (wear.back === 'back_pack') backItem(g, wear.back, t, w);
+  });
+
+  if (p.sit < 0.5) feet();
+
+  upper(() => {
+    // Body
+    bodyPath(g);
+    g.fillStyle = fur;
+    g.fill();
+    g.save();
+    g.clip();
+    blob(g, 6, -28, 20, 25, SPECIES[sp].muzzle, 0, 0);
+    blob(g, -24, -40, 12, 34, 'rgba(30,20,60,0.12)', 0.1, 0);
+    g.restore();
+    bodyPath(g);
+    g.strokeStyle = INK;
+    g.lineWidth = 3.5;
+    g.stroke();
+    outfit(g, wear.body);
+    if (p.sit >= 0.5) feet();
+
+    // Arms
+    const sleeve = wear.body && wear.body !== 'body_apron' && wear.body !== 'body_cape' && CLOTHES_BY[wear.body] ? CLOTHES_BY[wear.body].c : fur;
+    const arm = (which) => {
+      const left = which === 'l';
+      const x = left ? p.lhx : p.rhx;
+      const y = left ? p.lhy : p.rhy;
+      limb(g, left ? -23 : 25, -48, x, y, 11, sleeve, left ? -6 : 6, 4);
+      blob(g, x, y, 7, 7, dark);
+      if (!left && p.ball) blob(g, x, y - 7, 9, 9, '#fff', 0, 2.5);
+    };
+    for (const which of ['l', 'r']) if (!p.front.includes(which)) arm(which);
+
+    neckwear(g, wear.neck, t, w);
+
+    // Head, tipping about the neck.
+    g.save();
+    g.translate(p.hx, p.hy);
+    g.translate(0, -62);
+    g.rotate(p.hr);
+    g.translate(0, 62);
+    ears(g, sp, fur, Math.max(0, Math.sin(t * 0.9) - 0.94) * 3, p.ear);
+    blob(g, 0, -90, 37, 33, fur);
+    face(g, sp, fur, {
+      look: p.look,
+      blink: p.eyes === 'shut' || (!p.eyes && (t % 3.7) < 0.13),
+      happy: p.eyes === 'happy',
+      squeeze: p.eyes === 'squeeze',
+      mouth: p.mouth
+    });
+    g.save();
+    g.translate(p.look, 0);
+    eyewear(g, wear.face);
+    g.restore();
+    hat(g, wear.hat, t);
+    g.restore();
+
+    for (const which of p.front) arm(which);
+
+    if (o.snowed) {
+      for (let i = 0; i < 9; i++) blob(g, ((i * 37) % 56) - 26, -108 + ((i * 53) % 74), 7 - (i % 3), 6 - (i % 2), '#fff', 0, 1.5);
+    }
+  });
+
+  if (p.breath > 0) {
+    g.save();
+    g.globalAlpha = (1 - p.breath) * 0.85;
+    blob(g, 30 + p.breath * 18, -70 - p.breath * 8, 3 + p.breath * 8, 3 + p.breath * 6, '#fff', 0, 1.4);
+    g.restore();
+  }
+  if (p.shake > 0 && p.shake < 1) {
+    g.save();
+    g.globalAlpha = 1 - p.shake;
+    for (let i = 0; i < 8; i++) {
+      const dir = (i / 8) * TAU + 0.4;
+      const far = 40 + (i % 3) * 7 + p.shake * 34;
+      blob(g, Math.cos(dir) * far, -72 + Math.sin(dir) * far * 0.8 + p.shake * p.shake * 40, 5.5, 5, '#fff', 0, 1.5);
+    }
+    g.restore();
+  }
+  if (p.dizzy) {
+    for (let i = 0; i < 3; i++) {
+      const dir = o.t * 6 + (i * TAU) / 3;
+      star(g, Math.cos(dir) * 36, -140 + Math.sin(dir) * 10, 8, '#ffe066');
+    }
+  }
+  g.restore();
+
+  g.save();
+  g.translate(o.x, o.y);
+  g.scale(s, s);
+  puffs(g, p.puff);
+  if ((a.emote || emote) === 'love') {
     for (let i = 0; i < 3; i++) {
       const k = (o.t * 0.7 + i / 3) % 1;
       heart(g, -34 + i * 32 + Math.sin(k * 6) * 6, -130 - k * 46, 9 * (1 - k * 0.4), 1 - k);
     }
-    g.restore();
   }
+  g.restore();
 }
 
 export function heart(g, x, y, r, alpha = 1, fill = '#ff5d7a') {
@@ -546,41 +624,78 @@ export function heart(g, x, y, r, alpha = 1, fill = '#ff5d7a') {
 }
 
 /* ── Pals ────────────────────────────────────────────────────────────── */
-export function drawPal(g, id, x, y, s, facing, t, moving) {
+// a: a running state for a pal that trails along (see game.js): how far through
+// its stride it is, how fast it is going (0..1) and whether it is joining in.
+export function drawPal(g, id, x, y, s, facing, t, moving, a) {
+  const w = a ? a.w : moving ? 1 : 0;
+  const phase = a ? a.phase : (t * 2) % 1;
+  const happy = !!(a && a.happy);
+  const hop = happy ? Math.abs(Math.sin(t * 8)) : 0;
+  const step = Math.sin(phase * TAU);
   g.save();
   g.translate(x, y);
   g.scale(s * (facing < 0 ? -1 : 1), s);
   g.fillStyle = 'rgba(40,50,110,0.2)';
-  g.beginPath(); g.ellipse(0, 1, 20, 6, 0, 0, TAU); g.fill();
-  g.translate(0, moving ? -Math.abs(Math.sin(t * 11)) * 5 : 0);
+  g.beginPath(); g.ellipse(0, 1, 20 * (1 - hop * 0.3), 6 * (1 - hop * 0.3), 0, 0, TAU); g.fill();
+  g.translate(0, -hop * 18);
   if (id === 'hedgehog') {
+    const bounce = -Math.abs(step) * 4 * w;
+    for (const [fx, k] of [[-12, step], [10, -step]]) blob(g, fx + k * 6 * w, -3 - Math.max(0, k) * 5 * w, 6, 4, '#c9a488', 0, 2.5);
+    g.translate(0, bounce);
+    g.rotate(step * 0.09 * w);
+    g.scale(1 + 0.025 * Math.sin(t * 2.4), 1 - 0.025 * Math.sin(t * 2.4));
     shape(g, '#7a5a45', () => {
       g.moveTo(-24, -4);
       for (let i = 0; i <= 8; i++) {
-        const a = Math.PI + (i / 8) * Math.PI * 0.86;
-        g.lineTo(Math.cos(a) * (i % 2 ? 29 : 23) - 2, Math.sin(a) * (i % 2 ? 32 : 24) - 6);
+        const q = Math.PI + (i / 8) * Math.PI * 0.86;
+        g.lineTo(Math.cos(q) * (i % 2 ? 29 : 23) - 2, Math.sin(q) * (i % 2 ? 32 : 24) - 6);
       }
       g.lineTo(12, -4);
     }, 3);
+    // Now and then it stops to sniff about.
+    const sniff = (1 - w) * (t % 4 < 1 ? Math.sin(t * 22) : 0);
+    g.translate(0, sniff * 1.4);
     blob(g, 12, -13, 14, 11, '#f0d8bd', 0, 3);
-    blob(g, 25, -14, 3.5, 3.5, INK, 0, 0);
-    blob(g, 14, -17, 2.6, 3, INK, 0, 0);
+    blob(g, 25 + sniff, -14 - sniff, 3.5, 3.5, INK, 0, 0);
+    if (happy || t % 3.3 < 0.12) { g.strokeStyle = INK; g.lineWidth = 2.4; g.beginPath(); g.moveTo(11, -17); g.lineTo(17, -17); g.stroke(); }
+    else blob(g, 14, -17, 2.6, 3, INK, 0, 0);
   } else if (id === 'mouse') {
     g.strokeStyle = '#d99aa6'; g.lineWidth = 3; g.lineCap = 'round';
-    g.beginPath(); g.moveTo(-14, -8); g.quadraticCurveTo(-34, -2, -32, -24 + Math.sin(t * 3) * 3); g.stroke();
-    blob(g, -2, -13, 18, 13, '#eef1f8', 0, 3);
-    blob(g, 6, -32, 9, 9, '#eef1f8', 0, 3);
-    blob(g, 6, -32, 4.5, 4.5, '#f6b8c0', 0, 0);
+    const whip = Math.sin(t * 3) * 4 * (1 - w) + Math.sin(phase * TAU * 2) * 9 * w;
+    g.beginPath(); g.moveTo(-14, -8); g.quadraticCurveTo(-34, -2 - whip * 0.5, -32 - whip * 0.3, -24 + whip); g.stroke();
+    const quick = Math.sin(phase * TAU * 2);
+    for (const [fx, k] of [[-10, quick], [9, -quick]]) blob(g, fx + k * 7 * w, -3 - Math.max(0, k) * 4 * w, 5.5, 3.5, '#f6b8c0', 0, 2.2);
+    g.translate(0, -Math.abs(quick) * 3 * w);
+    // Sits up to look around when there is nothing to chase.
+    const up = (1 - w) * Math.max(0, Math.min(1, Math.sin(t * 0.9) * 4 - 2.4));
+    blob(g, -2, -13 - up * 4, 18 - up * 3, 13 + up * 4, '#eef1f8', -0.35 * up, 3);
+    g.translate(up * -2, -up * 11);
+    const twitch = Math.max(0, Math.sin(t * 1.7) - 0.9) * 30;
+    blob(g, 6, -32 - twitch, 9, 9, '#eef1f8', 0, 3);
+    blob(g, 6, -32 - twitch, 4.5, 4.5, '#f6b8c0', 0, 0);
     blob(g, 12, -20, 13, 11, '#eef1f8', 0, 3);
-    blob(g, 16, -22, 2.4, 3, INK, 0, 0);
-    blob(g, 25, -18, 3, 2.6, '#e5728c', 0, 0);
+    if (happy) { g.strokeStyle = INK; g.lineWidth = 2.4; g.beginPath(); g.arc(16, -20, 3.5, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); }
+    else blob(g, 16, -22, 2.4, 3, INK, 0, 0);
+    blob(g, 25, -18 + Math.sin(t * 14) * 0.6, 3, 2.6, '#e5728c', 0, 0);
   } else {
-    shape(g, '#f3c98b', () => { g.moveTo(-26, -2); g.quadraticCurveTo(10, 4, 22, -4); g.quadraticCurveTo(30, -30, 16, -28); g.quadraticCurveTo(10, -10, -26, -2); }, 3);
-    blob(g, -6, -20, 18, 17, '#e0705a', 0, 3);
+    // A snail inches along: the front reaches out, then the shell catches up.
+    const reach = step * w;
+    const front = reach * 6;
+    shape(g, '#f3c98b', () => { g.moveTo(-26 + front * 0.4, -2); g.quadraticCurveTo(10, 4, 22 + front, -4); g.quadraticCurveTo(30 + front, -30, 16 + front, -28); g.quadraticCurveTo(10 + front, -10, -26 + front * 0.4, -2); }, 3);
+    g.save();
+    g.translate(-6 - front * 0.3, -20 + reach * 1.5);
+    g.rotate(reach * 0.1 + (happy ? Math.sin(t * 8) * 0.35 : 0));
+    blob(g, 0, 0, 18 - reach * 1.2, 17 + reach * 1.2, '#e0705a', 0, 3);
     g.strokeStyle = INK; g.lineWidth = 2.4;
-    g.beginPath(); g.arc(-6, -20, 9, 0.4, Math.PI * 1.9); g.arc(-6, -20, 3, Math.PI * 1.9, Math.PI * 3); g.stroke();
-    for (const ex of [15, 24]) { g.beginPath(); g.moveTo(ex, -26); g.lineTo(ex, -38); g.stroke(); blob(g, ex, -39, 3.4, 3.4, INK, 0, 0); }
-    shape(g, '#3fa9d6', () => g.roundRect(10, -19, 18, 6, 3), 2);
+    g.beginPath(); g.arc(0, 0, 9, 0.4, Math.PI * 1.9); g.arc(0, 0, 3, Math.PI * 1.9, Math.PI * 3); g.stroke();
+    g.restore();
+    for (const [ex, k] of [[15, 0], [24, 1.9]]) {
+      const lean = Math.sin(t * 1.8 + k) * 3 - reach * 2;
+      g.strokeStyle = INK; g.lineWidth = 2.4;
+      g.beginPath(); g.moveTo(ex + front, -26); g.quadraticCurveTo(ex + front, -33, ex + front + lean, -38); g.stroke();
+      blob(g, ex + front + lean, -39, 3.4, 3.4, INK, 0, 0);
+    }
+    shape(g, '#3fa9d6', () => g.roundRect(10 + front, -19, 18, 6, 3), 2);
   }
   g.restore();
 }

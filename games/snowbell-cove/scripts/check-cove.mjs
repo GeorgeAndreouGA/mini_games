@@ -6,6 +6,7 @@ import { drawCritter, drawPal } from '../js/art-critter.js';
 import { SCENES, sky, snowman } from '../js/art-scenes.js';
 import { drawFurniture, furnitureIcon } from '../js/art-items.js';
 import { MINI } from '../js/mini.js';
+import { createAnim, advance, poseOf, createPal, follow, fidgetAt, THROW_SECS } from '../js/anim.js';
 
 let failures = 0;
 const fail = (msg) => { failures += 1; console.error('  FAIL ' + msg); };
@@ -89,6 +90,41 @@ for (const species of Object.keys(SPECIES)) {
     draws(species + ' ' + emote, () => drawCritter(g, { x: 100, y: 200, s: 1, species, fur: 3, wear: {}, facing: 1, t: 0.4, emote, moving: !emote, snowed: emote === 'laugh' }));
   }
 }
+
+// Animations, run frame by frame: nothing may go to NaN or jump between frames.
+const SCRIPT = [
+  // seconds, what the critter is doing
+  [20, {}], [2, { moving: true }], [1, { moving: true, facing: -1 }], [1.5, {}],
+  [3, { emote: 'wave' }], [4, { emote: 'dance' }], [2, { emote: 'cheer' }], [4, { emote: 'sit' }],
+  [3, { emote: 'laugh' }], [3, { emote: 'love' }], [THROW_SECS, { emote: 'throw', seq: 1 }], [THROW_SECS, { emote: 'throw', seq: 2 }],
+  [1.5, { snowed: 2 }], [1, { moving: true, emote: 'wave' }], [1, { aim: 1 }], [0.5, { emote: 'ring', dir: -1 }], [2, { moving: true, gait: 'skate' }]
+];
+for (const cold of [false, true]) {
+  const a = createAnim();
+  const pal = createPal();
+  let t = 100, x = 300, last = null;
+  draws('animation' + (cold ? ' in the cold' : ''), () => {
+    for (const [secs, doing] of SCRIPT) {
+      for (let f = 0; f < secs * 30; f++) {
+        t += 1 / 30;
+        if (doing.moving) x += 9;
+        advance(a, { x, y: 700, s: 1, facing: 1, ...doing }, t);
+        follow(pal, x - 68, 706, 1, doing.facing || 1, t, false);
+        const p = poseOf(a, t, 3, cold);
+        for (const [key, v] of Object.entries(p)) if (typeof v === 'number' && !Number.isFinite(v)) throw new Error(key + ' is ' + v + ' while ' + JSON.stringify(doing));
+        // Hands and feet move fast in a throw or a jump, but never teleport.
+        if (last) for (const key of ['lhx', 'lhy', 'rhx', 'rhy', 'lfx', 'lfy', 'rfx', 'rfy']) if (Math.abs(p[key] - last[key]) > 48) throw new Error(key + ' jumps ' + Math.round(p[key] - last[key]) + ' while ' + JSON.stringify(doing));
+        last = p;
+        drawCritter(g, { x, y: 700, s: 1, species: 'hare', fur: 1, wear: {}, facing: 1, t, anim: a, cold, seed: 3 });
+        for (const id of Object.keys(PALS)) drawPal(g, id, pal.x, pal.y, 1, pal.facing, t, false, pal);
+      }
+    }
+  });
+}
+const fidgets = new Set();
+for (let t = 0; t < 600; t += 0.25) { const f = fidgetAt(t, 4, true); if (f) fidgets.add(f.name); }
+if (fidgets.size < 5) fail('standing critters only ever ' + [...fidgets].join(', '));
+
 for (const c of CLOTHES) {
   if (!sim.SLOTS.includes(c.slot)) fail(c.id + ': unknown slot');
   draws(c.id, () => drawCritter(g, { x: 100, y: 200, s: 1, species: 'fox', fur: 0, wear: { [c.slot]: c.id }, facing: 1, t: 2 }));

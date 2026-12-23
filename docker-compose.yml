@@ -37,6 +37,7 @@ services:
       - porchlight
       - bramble-bee
       - bazaar-breach
+      - realtime
     user: "101:101"
     cap_drop:
       - ALL
@@ -574,6 +575,28 @@ services:
       - /var/cache/nginx:uid=101,gid=101,mode=0700
       - /var/run:uid=101,gid=101,mode=0700
       - /tmp:uid=101,gid=101,mode=0700
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 128M
+
+  # Shared multiplayer server: live rooms and on-the-fly usernames, nothing stored.
+  realtime:
+    build: ./realtime
+    restart: unless-stopped
+    environment:
+      CHAT: "open"            # "open" = filtered typing, "phrases" = preset phrases only
+    networks:
+      - frontend
+    user: "1000:1000"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp:uid=1000,gid=1000,mode=0700
     deploy:
       resources:
         limits:

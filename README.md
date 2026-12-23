@@ -14,6 +14,7 @@ Release notes: [GitHub Releases](https://github.com/GeorgeAndreouGA/mini_games/r
 
 - [Games](#games)
 - [Hub Features](#hub-features)
+- [Online Play](#online-play)
 - [Phones, Tablets and Accessibility](#phones-tablets-and-accessibility)
 - [Tech Stack](#tech-stack)
 - [Security](#security)
@@ -187,6 +188,19 @@ window.HubScores && HubScores.report('sudoku', seconds, { lower: true, fmt: 'tim
 
 ---
 
+## Online Play
+
+Online games share one small server, [`realtime/`](realtime/). There are no accounts and no database: a player types a name, it is theirs while they are online, and it is free again when they leave. Rooms live in memory and a restart empties them.
+
+- **Names** are 2 to 16 letters, numbers, spaces, `-` or `_`, unique per game ignoring case, and rude or reserved names are refused.
+- **Chat** is filtered on the server: swearing is masked, and links, email addresses and phone numbers are removed. Set `CHAT: "phrases"` on the `realtime` service in `docker-compose.yml` to allow preset phrases only. There is no private chat, and players can mute each other.
+- **Limits** cover message size and rate, players per room (a full room gets a second copy), 200 players in total, and only pages from the same host may connect.
+- **Adding a game:** add one line to `GAMES` in [`realtime/lib/rooms.js`](realtime/lib/rooms.js), load [`hub/js/hub-net.js`](hub/js/hub-net.js) from the game page and call `HubNet.connect`. The API is documented at the top of that file.
+- **Local development:** `cd realtime && npm ci && PORT=8787 node server.js`, then on a `localhost` page set `window.HUB_RT_URL = 'ws://127.0.0.1:8787/ws'`. `npm test` runs the server tests.
+- **Behind your own host proxy**, `/mini-games/rt` needs the WebSocket upgrade headers, as in [`host-nginx.conf`](host-nginx.conf). Without them the games still run, but nobody sees anyone else.
+
+---
+
 ## Phones, Tablets and Accessibility
 
 - **Phone landscape layouts.** Every game has a layout for a phone held sideways, with a settings gear (a settings menu in Bazaar Breach) and on-screen controls that fit the screen, as well as layouts for portrait phones, tablets and desktop.
@@ -229,10 +243,12 @@ The stack is built with a defence-in-depth approach:
 - Image builds run `npm ci` as the unprivileged `node` user, so package install scripts never run as root
 - No git-tracked file has the executable bit set
 - Default Nginx config removed to prevent information disclosure via the default page
+- The multiplayer server runs as the non-root `node` user with the same read-only, no-capability settings; it stores nothing and logs no names or chat
 
 **Resource limits**
 - Reverse proxy and hub: 0.25 CPU / 64 MB RAM each
 - Each game: 0.50 CPU / 128 MB RAM
+- Multiplayer server: 0.50 CPU / 128 MB RAM
 
 **HTTP security headers** (set at the edge, stripped from upstreams)
 - `X-Frame-Options: DENY`
@@ -262,13 +278,14 @@ The stack is built with a defence-in-depth approach:
 
 ```
 mini_games/
-├── docker-compose.yml          # Orchestrates the proxy, the hub and all 24 games (2048's service is `game-2048`)
+├── docker-compose.yml          # Orchestrates the proxy, the hub, the multiplayer server and all 24 games (2048's service is `game-2048`)
 ├── host-nginx.conf             # Host-level Nginx config (TLS, HSTS, proxy to Docker)
 ├── LICENSE                     # MIT
 ├── docs/
 │   └── screenshots/            # The pictures used in this README (one JPEG per game and the hub)
 ├── nginx/
 │   └── default.conf.template   # Reverse proxy config (envsubst on BASE_PATH)
+├── realtime/                   # Multiplayer server (Node + ws): rooms, usernames, chat filter, tests
 ├── hub/                        # Landing page (no build step)
 │   ├── Dockerfile
 │   ├── index.html              # One <a class="game-card"> per game
@@ -279,6 +296,7 @@ mini_games/
 │   └── js/
 │       ├── main.js             # Card interactions
 │       ├── hub-scores.js       # Shared data layer: scores, favorites, recent (also loaded by games)
+│       ├── hub-net.js          # Multiplayer client for online games
 │       ├── library.js          # Search, favorites, recently played, high-score board UI
 │       ├── hub-audio.js        # UI sound effects
 │       ├── cursor.js           # Custom cursor

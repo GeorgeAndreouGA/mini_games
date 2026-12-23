@@ -3,6 +3,7 @@
 
 export const CELL = 84;          // one square on the 720px board
 export const TEX = CELL * 2;     // textures are drawn at 2x so they stay crisp
+export const FRAMES = 8;         // steps in each creature's little routine
 const INK = '#111111';
 
 export const KIND_COLORS = [0xfb923c, 0xef4444, 0xa78bfa, 0xfacc15, 0xf472b6, 0x38bdf8];
@@ -37,9 +38,26 @@ function shine(ctx, x, y, rx, ry, rot) {
     ctx.restore();
 }
 
-function eye(ctx, x, y, r, look) {
+// A pose is {a, blink, happy}: `a` runs 0..1 through the creature's routine
+// (0 is standing still), and the other two change the face.
+function eye(ctx, x, y, r, look, pose, lid) {
     ctx.save();
-    ctx.fillStyle = '#fff';
+    if (pose.blink || pose.happy) {
+        // eyes that stick out on stalks need a lid behind the closed line
+        if (lid) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); outline(ctx, lid, 2.2); }
+        ctx.lineWidth = Math.max(3, r * 0.55);
+        ctx.beginPath();
+        if (pose.happy) {
+            ctx.moveTo(x - r * 0.85, y + r * 0.35);
+            ctx.quadraticCurveTo(x, y - r * 0.95, x + r * 0.85, y + r * 0.35);
+        } else {
+            ctx.moveTo(x - r * 0.85, y);
+            ctx.quadraticCurveTo(x, y + r * 0.7, x + r * 0.85, y);
+        }
+        ctx.stroke();
+        ctx.restore();
+        return;
+    }
     ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); outline(ctx, '#fff', 2.2);
     ctx.fillStyle = INK;
     ctx.beginPath(); ctx.arc(x + (look || 0) * r * 0.25, y + r * 0.1, r * 0.55, 0, Math.PI * 2); ctx.fill();
@@ -48,26 +66,39 @@ function eye(ctx, x, y, r, look) {
     ctx.restore();
 }
 
-function smile(ctx, x, y, w) {
+function smile(ctx, x, y, w, pose) {
     ctx.save();
     ctx.lineWidth = 2.6;
     ctx.strokeStyle = INK;
     ctx.beginPath();
     ctx.moveTo(x - w, y);
-    ctx.quadraticCurveTo(x, y + w * 0.95, x + w, y);
+    if (pose.happy) {
+        ctx.quadraticCurveTo(x, y + w * 2.1, x + w, y);
+        ctx.closePath();
+        ctx.fillStyle = '#7f1d1d';
+        ctx.fill();
+    } else {
+        ctx.quadraticCurveTo(x, y + w * 0.95, x + w, y);
+    }
     ctx.stroke();
     ctx.restore();
 }
 
 // ── The six reef creatures ──
 
+const REST = { a: 0 };
+
 const CREATURES = [
-    // 0 starfish
-    (ctx) => {
+    // 0 starfish: waves an arm while the others stretch
+    (ctx, pose) => {
+        const t = pose.a * Math.PI * 2, lift = Math.sin(pose.a * Math.PI);
+        const bend = [0, 0.32 * Math.sin(t * 2), 0.07 * Math.sin(t), 0, -0.14 * Math.sin(t)];
+        const grow = [2.5 * Math.sin(t), 3 * lift, -2.5 * Math.sin(t), 2.5 * Math.sin(t), -2 * Math.sin(t)];
         ctx.beginPath();
         for (let i = 0; i < 10; i++) {
-            const a = -Math.PI / 2 + (i * Math.PI) / 5;
-            const rad = i % 2 === 0 ? 45 : 22;
+            const tip = i % 2 === 0;
+            const a = -Math.PI / 2 + (i * Math.PI) / 5 + (tip ? bend[i / 2] : 0);
+            const rad = tip ? 45 + grow[i / 2] : 22;
             const x = 50 + Math.cos(a) * rad, y = 54 + Math.sin(a) * rad;
             if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
         }
@@ -76,30 +107,44 @@ const CREATURES = [
         outline(ctx, '#fb923c', 3.6);
         ctx.fillStyle = '#c2410c';
         for (let i = 0; i < 5; i++) {
-            const a = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
+            const a = -Math.PI / 2 + (i * 2 * Math.PI) / 5 + bend[i] * 0.8;
             ctx.beginPath(); ctx.arc(50 + Math.cos(a) * 31, 54 + Math.sin(a) * 31, 2.6, 0, Math.PI * 2); ctx.fill();
         }
         shine(ctx, 40, 38, 8, 4.5);
-        eye(ctx, 43, 52, 4.8, 0); eye(ctx, 57, 52, 4.8, 0);
-        smile(ctx, 50, 62, 5);
+        eye(ctx, 43, 52, 4.8, 0, pose); eye(ctx, 57, 52, 4.8, 0, pose);
+        smile(ctx, 50, 62, 5, pose);
     },
-    // 1 crab
-    (ctx) => {
+    // 1 crab: lifts both claws, snips them and shuffles its feet
+    (ctx, pose) => {
+        const lift = Math.sin(pose.a * Math.PI), step = Math.sin(pose.a * Math.PI * 4);
+        const open = Math.abs(step);
         // legs
         ctx.strokeStyle = INK; ctx.lineWidth = 3.4;
         [[-1, 0], [-1, 1], [1, 0], [1, 1]].forEach(([s, i]) => {
             const x0 = 50 + s * 27, y0 = 62 + i * 8;
-            ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(50 + s * 41, y0 + 9); ctx.stroke();
+            const tap = ((i + (s > 0 ? 1 : 0)) % 2 ? 4.5 : -4.5) * step;
+            ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(50 + s * 41, y0 + 9 + tap); ctx.stroke();
         });
         // arms + claws
         [-1, 1].forEach((s) => {
-            ctx.beginPath(); ctx.moveTo(50 + s * 26, 54); ctx.lineTo(50 + s * 35, 38);
+            const up = 7 * lift * (s < 0 ? 1 : 0.55);
+            const x = 50 + s * (37 + lift), y = 29 - up;
+            ctx.beginPath(); ctx.moveTo(50 + s * 26, 54); ctx.lineTo(50 + s * 35, 38 - up);
             ctx.lineWidth = 7; ctx.strokeStyle = INK; ctx.stroke();
             ctx.lineWidth = 3; ctx.strokeStyle = '#ef4444'; ctx.stroke();
-            ctx.beginPath(); ctx.arc(50 + s * 37, 29, 12, 0, Math.PI * 2);
-            outline(ctx, '#ef4444', 3.4);
-            ctx.beginPath(); ctx.moveTo(50 + s * 37, 29); ctx.lineTo(50 + s * 37 - s * 3, 15);
-            ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+            const notch = -Math.PI / 2 - s * 0.21, gap = open * 1.25;
+            ctx.beginPath();
+            if (gap > 0.05) {
+                ctx.moveTo(x, y);
+                ctx.arc(x, y, 12, notch + gap / 2, notch - gap / 2 + Math.PI * 2);
+                ctx.closePath();
+                outline(ctx, '#ef4444', 3.4);
+            } else {
+                ctx.arc(x, y, 12, 0, Math.PI * 2);
+                outline(ctx, '#ef4444', 3.4);
+                ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - s * 3, y - 14);
+                ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+            }
         });
         // body
         ctx.beginPath(); ctx.ellipse(50, 62, 32, 23, 0, 0, Math.PI * 2);
@@ -108,19 +153,24 @@ const CREATURES = [
         [-1, 1].forEach((s) => {
             ctx.beginPath(); ctx.moveTo(50 + s * 9, 46); ctx.lineTo(50 + s * 9, 36);
             ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
-            eye(ctx, 50 + s * 9, 31, 6.4, -s * 0.3);
+            eye(ctx, 50 + s * 9, 31, 6.4, -s * 0.3, pose, '#ef4444');
         });
         shine(ctx, 36, 56, 8, 4);
-        smile(ctx, 50, 66, 6);
+        smile(ctx, 50, 66, 6, pose);
     },
-    // 2 jellyfish
-    (ctx) => {
+    // 2 jellyfish: pumps its bell and ripples its tentacles
+    (ctx, pose) => {
+        const t = pose.a * Math.PI * 2, lift = Math.sin(pose.a * Math.PI);
+        const beat = Math.sin(pose.a * Math.PI * 4) * lift;
+        ctx.translate(0, -5 * lift);
         [30, 43, 57, 70].forEach((x, i) => {
+            const sway = 9 * Math.sin(t * 2 + i * 1.4) * lift;
             ctx.beginPath(); ctx.moveTo(x, 48);
-            ctx.bezierCurveTo(x - 7, 62, x + 7, 74, x - 2 + (i % 2) * 4, 90);
+            ctx.bezierCurveTo(x - 7 - sway * 0.6, 62, x + 7 + sway, 74, x - 2 + (i % 2) * 4 - sway * 0.7, 90 - 4 * beat);
             ctx.lineWidth = 8; ctx.strokeStyle = INK; ctx.stroke();
             ctx.lineWidth = 3.4; ctx.strokeStyle = '#c4b5fd'; ctx.stroke();
         });
+        ctx.translate(50, 52); ctx.scale(1 + 0.11 * beat, 1 - 0.13 * beat); ctx.translate(-50, -52);
         ctx.beginPath();
         ctx.moveTo(16, 52); ctx.arc(50, 52, 34, Math.PI, 0);
         ctx.quadraticCurveTo(80, 60, 66, 54); ctx.quadraticCurveTo(58, 62, 50, 54);
@@ -132,42 +182,49 @@ const CREATURES = [
             ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
         });
         shine(ctx, 33, 34, 9, 4.5);
-        eye(ctx, 41, 46, 5, 0); eye(ctx, 59, 46, 5, 0);
-        smile(ctx, 50, 53, 4.6);
+        eye(ctx, 41, 46, 5, 0, pose); eye(ctx, 59, 46, 5, 0, pose);
+        smile(ctx, 50, 53, 4.6, pose);
     },
-    // 3 pufferfish
-    (ctx) => {
+    // 3 pufferfish: puffs up, bristles and wags its tail
+    (ctx, pose) => {
+        const puff = Math.sin(pose.a * Math.PI), wag = Math.sin(pose.a * Math.PI * 4);
+        const R = 31 + 4.5 * puff;
         // tail
-        ctx.beginPath(); ctx.moveTo(72, 52); ctx.lineTo(95, 34); ctx.lineTo(90, 52); ctx.lineTo(95, 70); ctx.closePath();
+        ctx.beginPath(); ctx.moveTo(72, 52); ctx.lineTo(95, 34 + 7 * wag); ctx.lineTo(90, 52 + 5 * wag); ctx.lineTo(95, 70 + 7 * wag); ctx.closePath();
         outline(ctx, '#eab308', 3.4);
         // spikes
         ctx.fillStyle = '#eab308';
         for (let i = 0; i < 12; i++) {
             const a = (i * Math.PI * 2) / 12 + 0.2;
             if (Math.cos(a) > 0.55) continue;
-            const bx = 46 + Math.cos(a) * 29, by = 52 + Math.sin(a) * 29;
             ctx.beginPath();
-            ctx.moveTo(46 + Math.cos(a - 0.2) * 27, 52 + Math.sin(a - 0.2) * 27);
-            ctx.lineTo(46 + Math.cos(a) * 41, 52 + Math.sin(a) * 41);
-            ctx.lineTo(46 + Math.cos(a + 0.2) * 27, 52 + Math.sin(a + 0.2) * 27);
+            ctx.moveTo(46 + Math.cos(a - 0.2) * (R - 4), 52 + Math.sin(a - 0.2) * (R - 4));
+            ctx.lineTo(46 + Math.cos(a) * (41 + 4.5 * puff), 52 + Math.sin(a) * (41 + 4.5 * puff));
+            ctx.lineTo(46 + Math.cos(a + 0.2) * (R - 4), 52 + Math.sin(a + 0.2) * (R - 4));
             ctx.closePath();
             outline(ctx, '#eab308', 3);
-            void bx; void by;
         }
-        ctx.beginPath(); ctx.arc(46, 52, 31, 0, Math.PI * 2);
+        ctx.beginPath(); ctx.arc(46, 52, R, 0, Math.PI * 2);
         outline(ctx, '#facc15', 3.6);
         ctx.beginPath(); ctx.ellipse(44, 63, 17, 10, 0, 0, Math.PI * 2);
         ctx.fillStyle = '#fef08a'; ctx.fill();
         // side fin
-        ctx.beginPath(); ctx.ellipse(58, 58, 8, 5, 0.6, 0, Math.PI * 2); outline(ctx, '#eab308', 2.8);
+        ctx.beginPath(); ctx.ellipse(58, 58, 8, 5, 0.6 + 0.6 * wag, 0, Math.PI * 2); outline(ctx, '#eab308', 2.8);
         shine(ctx, 34, 36, 8, 4.5);
         ctx.fillStyle = 'rgba(244,114,182,0.55)';
         ctx.beginPath(); ctx.arc(32, 60, 4.5, 0, Math.PI * 2); ctx.fill();
-        eye(ctx, 38, 46, 7, -0.6);
-        ctx.beginPath(); ctx.ellipse(22, 56, 3.6, 3, 0, 0, Math.PI * 2); outline(ctx, '#fb7185', 2.4);
+        eye(ctx, 38, 46, 7 + 1.6 * puff, -0.6, pose);
+        if (pose.happy) smile(ctx, 25, 56, 5, pose);
+        else { ctx.beginPath(); ctx.ellipse(22 - 2 * puff, 56, 3.6 + puff, 3 + 1.6 * puff, 0, 0, Math.PI * 2); outline(ctx, '#fb7185', 2.4); }
     },
-    // 4 seashell
-    (ctx) => {
+    // 4 seashell: hops and rocks, stretching its fan
+    (ctx, pose) => {
+        const t = pose.a * Math.PI * 2;
+        const hop = Math.max(0, Math.sin(t)), dip = Math.max(0, -Math.sin(t));
+        ctx.translate(50, 86 - 8 * hop);
+        ctx.rotate(0.14 * Math.sin(t * 2) * Math.sin(pose.a * Math.PI));
+        ctx.scale(1 - 0.07 * hop + 0.09 * dip, 1 + 0.1 * hop - 0.14 * dip);
+        ctx.translate(-50, -86);
         const cx = 50, cy = 84, lobes = 6;
         const a0 = Math.PI * 1.08, a1 = Math.PI * 1.92;
         ctx.beginPath(); ctx.moveTo(cx, cy);
@@ -188,14 +245,23 @@ const CREATURES = [
         ctx.beginPath(); ctx.roundRect ? ctx.roundRect(39, 78, 22, 12, 4) : ctx.rect(39, 78, 22, 12);
         outline(ctx, '#fbcfe8', 3);
         shine(ctx, 34, 46, 7, 4, -0.9);
-        eye(ctx, 42, 62, 4.6, 0); eye(ctx, 58, 62, 4.6, 0);
-        smile(ctx, 50, 70, 4.6);
+        eye(ctx, 42, 62, 4.6, 0, pose); eye(ctx, 58, 62, 4.6, 0, pose);
+        smile(ctx, 50, 70, 4.6, pose);
     },
-    // 5 fish
-    (ctx) => {
-        ctx.beginPath(); ctx.moveTo(66, 52); ctx.lineTo(95, 30); ctx.quadraticCurveTo(87, 52, 95, 74); ctx.closePath();
+    // 5 fish: swims on the spot and blows a bubble
+    (ctx, pose) => {
+        const wag = Math.sin(pose.a * Math.PI * 4), lift = Math.sin(pose.a * Math.PI);
+        if (pose.a > 0.2) {
+            ctx.save();
+            ctx.beginPath(); ctx.arc(15 - 4 * pose.a, 46 - 32 * pose.a, 2 + 4 * pose.a, 0, Math.PI * 2);
+            ctx.fillStyle = '#ffffff'; ctx.fill();
+            ctx.lineWidth = 2; ctx.strokeStyle = '#0284c7'; ctx.stroke();
+            ctx.restore();
+        }
+        ctx.translate(46, 52); ctx.rotate(0.09 * wag * lift); ctx.translate(-46, -52);
+        ctx.beginPath(); ctx.moveTo(66, 52); ctx.lineTo(95 - 3 * Math.abs(wag), 30 + 10 * wag); ctx.quadraticCurveTo(87, 52 + 7 * wag, 95 - 3 * Math.abs(wag), 74 + 10 * wag); ctx.closePath();
         outline(ctx, '#0ea5e9', 3.4);
-        ctx.beginPath(); ctx.moveTo(26, 34); ctx.lineTo(42, 14); ctx.lineTo(58, 32); ctx.closePath();
+        ctx.beginPath(); ctx.moveTo(26, 34); ctx.lineTo(42 + 7 * wag, 14); ctx.lineTo(58, 32); ctx.closePath();
         outline(ctx, '#0ea5e9', 3.2);
         ctx.beginPath(); ctx.ellipse(44, 52, 33, 24, 0, 0, Math.PI * 2);
         outline(ctx, '#38bdf8', 3.6);
@@ -205,8 +271,8 @@ const CREATURES = [
         [52, 62].forEach((x) => { ctx.beginPath(); ctx.moveTo(x, 32); ctx.quadraticCurveTo(x + 6, 52, x, 72); ctx.stroke(); });
         ctx.beginPath(); ctx.arc(33, 54, 10, -1.1, 1.1); ctx.lineWidth = 2.4; ctx.stroke();
         shine(ctx, 38, 38, 9, 4.2, -0.3);
-        eye(ctx, 27, 46, 6.6, -0.6);
-        smile(ctx, 18, 56, 3);
+        eye(ctx, 27, 46, 6.6, -0.6, pose);
+        smile(ctx, 18, 56, pose.happy ? 4.5 : 3, pose);
     }
 ];
 
@@ -227,7 +293,7 @@ function drawSpecial(ctx, kind, sp) {
         ctx.beginPath(); ctx.arc(50, 50, 44, 0, Math.PI * 2);
         ctx.lineWidth = 3; ctx.strokeStyle = '#f59e0b'; ctx.stroke();
         ctx.save(); ctx.translate(50, 50); ctx.scale(0.74, 0.74); ctx.translate(-50, -50);
-        CREATURES[kind](ctx); ctx.restore();
+        CREATURES[kind](ctx, REST); ctx.restore();
         if (sp === 'row') { drawBadge(ctx, 91, 50, 0); drawBadge(ctx, 9, 50, Math.PI); }
         else { drawBadge(ctx, 50, 9, -Math.PI / 2); drawBadge(ctx, 50, 91, Math.PI / 2); }
     } else if (sp === 'bomb') {
@@ -245,7 +311,7 @@ function drawSpecial(ctx, kind, sp) {
         g.addColorStop(0, '#fff'); g.addColorStop(1, '#ddd6fe');
         ctx.fillStyle = g; ctx.fill();
         ctx.save(); ctx.translate(50, 50); ctx.scale(0.66, 0.66); ctx.translate(-50, -50);
-        CREATURES[kind](ctx); ctx.restore();
+        CREATURES[kind](ctx, REST); ctx.restore();
     }
 }
 
@@ -327,7 +393,10 @@ export const texKey = (kind, sp) => (sp === 'whirl' ? 'whirl' : sp ? 'c' + kind 
 
 export function bakeTextures(scene, kinds, boardPx, pad, rows, cols) {
     for (let k = 0; k < kinds; k++) {
-        const cv = add(scene, 'c' + k, TEX, (ctx) => CREATURES[k](ctx));
+        const cv = add(scene, 'c' + k, TEX, (ctx) => CREATURES[k](ctx, REST));
+        for (let f = 1; f < FRAMES; f++) add(scene, 'c' + k + '-a' + f, TEX, (ctx) => CREATURES[k](ctx, { a: f / FRAMES }));
+        add(scene, 'c' + k + '-blink', TEX, (ctx) => CREATURES[k](ctx, { a: 0, blink: true }));
+        add(scene, 'c' + k + '-happy', TEX, (ctx) => CREATURES[k](ctx, { a: 0, happy: true }));
         // a small copy for the goal chips
         const small = document.createElement('canvas');
         small.width = 64; small.height = 64;

@@ -3,6 +3,7 @@
 import { SPECIES, NEIGHBOURS, CLOTHES } from './data.js';
 import * as sim from './sim.js';
 import { drawCritter } from './art-critter.js';
+import { createAnim, advance } from './anim.js';
 
 const $ = (id) => document.getElementById(id);
 const NAME_RE = /^[A-Za-z0-9][A-Za-z0-9 _-]{0,14}[A-Za-z0-9]$/;
@@ -47,10 +48,11 @@ export function createEntry(app) {
 
   const preview = $('preview');
   const pg = preview.getContext('2d');
+  const anim = createAnim();
   function animate(now) {
     if ($('overlay').hidden) return;
     pg.clearRect(0, 0, preview.width, preview.height);
-    drawCritter(pg, { x: 100, y: 214, s: 1.35, species: look.species, fur: look.fur, wear: { neck: look.neck, hat: app.S ? app.S.wear.hat : '', face: app.S ? app.S.wear.face : '', body: app.S ? app.S.wear.body : '' }, facing: 1, t: now / 1000, emote: (now / 1000) % 6 < 1.6 ? 'wave' : '' });
+    drawCritter(pg, { x: 100, y: 214, s: 1.35, species: look.species, fur: look.fur, wear: { neck: look.neck, hat: app.S ? app.S.wear.hat : '', face: app.S ? app.S.wear.face : '', body: app.S ? app.S.wear.body : '' }, facing: 1, t: now / 1000, anim: advance(anim, { x: 100, y: 214, facing: 1, emote: (now / 1000) % 6 < 1.6 ? 'wave' : '' }, now / 1000) });
     requestAnimationFrame(animate);
   }
 

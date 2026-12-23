@@ -317,20 +317,6 @@ export function drawMoveFx(g, f, mv, camX, t) {
     glow(g, x + d * 44, y - 30, 52, '#ff7a1f', 0.4);
     for (let i = 0; i < 9; i++) rect(g, i % 2 ? '#ffd23e' : '#ff7a1f', x + d * (20 + i * 8), y - 4 - ((f.t * 3 + i * 5) % 22), 4, 4);
   }
-  if ((mv.anim === 'roundhouse' || mv.anim === 'uppercut' || mv.anim === 'sweep' || mv.anim === 'rise' || mv.anim === 'slash' || mv.anim === 'leap') && f.t < mv.s + 4) {
-    // a smear behind a big swing
-    const col = mv.fx === 'fire' ? '#ffb22e' : mv.fx === 'ice' ? '#a6ecff' : '#ffffff';
-    g.globalAlpha = 0.75;
-    for (let i = 0; i < 14; i++) {
-      const u = i / 14;
-      let ax, ay;
-      if (mv.anim === 'sweep') { ax = x + d * (10 + u * 56); ay = y - 6 - Math.sin(u * 3) * 6; }
-      else if (mv.anim === 'uppercut' || mv.anim === 'rise') { ax = x + d * (10 + Math.sin(u * 2.4) * 24); ay = y - 46 - u * 70; }
-      else { const a = -1.3 + u * 1.7; ax = x + d * Math.cos(a) * 52; ay = y - 64 + Math.sin(a) * 46; }
-      rect(g, col, ax - 2, ay - 2, 2 + u * 5, 2 + u * 3);
-    }
-    g.globalAlpha = 1;
-  }
   if (mv.fx === 'fire' && (mv.anim === 'rush' || mv.anim === 'rise' || mv.anim === 'flurry')) {
     for (let i = 0; i < 10; i++) disc(g, ['#fff6b0', '#ffb22e', '#e8521f'][i % 3], x - d * ((i * 7 + t * 3) % 40) + Math.sin(t + i) * 4, y - 18 - ((i * 23 + t * 5) % 70), 4 - (i % 3));
     glow(g, x, y - 50, 50, '#ff7a1f', 0.22);
@@ -339,6 +325,28 @@ export function drawMoveFx(g, f, mv, camX, t) {
     const c = mv.fx === 'ice' ? ['#ffffff', '#a6ecff'] : ['#eafffb', '#2fe0c0'];
     for (let i = 0; i < 12; i++) rect(g, c[i % 2], x - d * (i * 6), y - ((i * 7 + t * 4) % 14), 6 - i / 3, 3);
   }
+}
+
+/* ── motion trails ─────────────────────────────────────────────────────── */
+// A crescent swept by a fist, foot or blade between two drawings, curving
+// round the joint it swings from. Points are [x, y] on screen.
+export function drawTrail(g, pivot, from, to, color, width, fade) {
+  const a0 = Math.atan2(from[1] - pivot[1], from[0] - pivot[0]);
+  let turn = Math.atan2(to[1] - pivot[1], to[0] - pivot[0]) - a0;
+  if (turn > Math.PI) turn -= Math.PI * 2;
+  if (turn < -Math.PI) turn += Math.PI * 2;
+  const r0 = Math.hypot(from[0] - pivot[0], from[1] - pivot[1]);
+  const r1 = Math.hypot(to[0] - pivot[0], to[1] - pivot[1]);
+  const steps = Math.ceil(Math.max(Math.abs(turn) * Math.max(r0, r1), Math.hypot(to[0] - from[0], to[1] - from[1]))) + 1;
+  g.globalAlpha = fade;
+  for (let i = 0; i <= steps; i++) {
+    const u = i / steps;
+    const a = a0 + turn * u, r = r0 + (r1 - r0) * u;
+    const w = Math.max(1, Math.round(width * u));
+    const x = pivot[0] + Math.cos(a) * r, y = pivot[1] + Math.sin(a) * r;
+    rect(g, u > 0.72 ? '#ffffff' : color, x - w / 2, y - w / 2, w, w);
+  }
+  g.globalAlpha = 1;
 }
 
 /* ── last rites ────────────────────────────────────────────────────────── */

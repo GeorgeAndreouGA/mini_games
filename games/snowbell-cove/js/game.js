@@ -7,10 +7,12 @@ import { drawFurniture } from './art-items.js';
 import { MINI } from './mini.js';
 import { createPanels } from './panels.js';
 import { createEntry } from './entry.js';
+import { createAnim, advance, createPal, follow, THROW_RELEASE, THROW_SECS } from './anim.js';
 
 const TAU = Math.PI * 2;
 const SAVE_KEY = 'cove:save';
 const GAME = 'snowbell-cove';
+const FLIGHT = 0.48;   // seconds a snowball is in the air
 const $ = (id) => document.getElementById(id);
 
 const stage = $('stage');
@@ -35,10 +37,11 @@ const app = {
   playing: false,
   place: 'square',
   home: null,          // { id, name, layout } while visiting someone else's cabin
-  me: { x: 800, y: 700, facing: 1, path: [], moving: false, emote: '', emoteLeft: 0, snowed: 0, then: null, chasing: null },
+  me: { x: 800, y: 700, facing: 1, path: [], moving: false, emote: '', emoteLeft: 0, emoteSeq: 0, snowed: 0, then: null, chasing: null },
   others: new Map(),   // other players in this place, smoothed for drawing
   bubbles: new Map(),
   balls: [],
+  splats: [],
   muted: new Set(),
   parcel: null,
   mini: null,
@@ -134,6 +137,21 @@ function roomFor(place) {
   return 'home-' + (app.net ? app.net.id : 0);
 }
 
+/* ── Running animations, one for each critter and pal on show ────────── */
+const actors = new Map();
+const pals = new Map();
+function actor(key, input, t) {
+  let a = actors.get(key);
+  if (!a) actors.set(key, (a = createAnim()));
+  return advance(a, { ...input, calm: window._coveNoMotion }, t);
+}
+const PAL_JOINS_IN = new Set(['wave', 'dance', 'cheer', 'laugh', 'love']);
+function trail(key, owner, s, emote, t) {
+  let pal = pals.get(key);
+  if (!pal) pals.set(key, (pal = createPal()));
+  return follow(pal, owner.x - owner.facing * 68 * s, owner.y + 6, s, owner.facing, t, PAL_JOINS_IN.has(emote));
+}
+
 /* ── Moving between places ───────────────────────────────────────────── */
 let fade = 0;
 app.goTo = (place, at, home) => {
@@ -154,6 +172,9 @@ app.goTo = (place, at, home) => {
   me.y = free.y;
   app.others.clear();
   app.balls = [];
+  app.splats = [];
+  actors.clear();
+  pals.clear();
   footprints.length = 0;
   camera.snap = true;
   fade = 1;
@@ -215,7 +236,8 @@ app.say = (message) => {
 app.emote = (id) => {
   const me = app.me;
   me.emote = id;
-  me.emoteLeft = id === 'sit' ? 600 : id === 'throw' ? 0.35 : 3.2;
+  me.emoteSeq += 1;
+  me.emoteLeft = id === 'sit' ? 600 : id === 'throw' ? THROW_SECS : 3.2;
   me.path = [];
   me.then = null;
   if (id !== 'throw') {
@@ -232,7 +254,11 @@ app.emote = (id) => {
 };
 
 const npcActs = new Map();
-app.npcEmote = (id, emote, secs = 2.4) => npcActs.set(id, { emote, left: secs, snowed: (npcActs.get(id) || {}).snowed || 0 });
+let npcSeq = 0;
+app.npcEmote = (id, emote, secs = 2.4, face = 0) => npcActs.set(id, { emote, face, seq: ++npcSeq, left: secs, snowed: (npcActs.get(id) || {}).snowed || 0 });
+
+// The ball shows once the throwing arm has come over.
+const snowball = (x0, y0, x1, y1, mine) => ({ x0, y0, x1, y1, t: -THROW_RELEASE / FLIGHT, mine });
 
 app.throwAt = (tx, ty) => {
   const me = app.me;
@@ -241,7 +267,7 @@ app.throwAt = (tx, ty) => {
   if (reach > 700) { tx = me.x + ((tx - me.x) * 700) / reach; ty = me.y + ((ty - me.y) * 700) / reach; }
   me.facing = tx < me.x ? -1 : 1;
   app.emote('throw');
-  const ball = { x0: me.x + me.facing * 40, y0: me.y - 70, x1: tx, y1: ty, t: 0, mine: true };
+  const ball = snowball(me.x + me.facing * 58, me.y - 100, tx, ty, true);
   app.balls.push(ball);
   if (app.net) app.net.send('ball', { x0: Math.round(ball.x0), y0: Math.round(ball.y0), x1: Math.round(tx), y1: Math.round(ty) });
   sound('throw');
@@ -249,6 +275,7 @@ app.throwAt = (tx, ty) => {
 
 function land(ball) {
   sound('puff');
+  app.splats.push({ x: ball.x1, y: ball.y1, age: 0 });
   const hit = (x, y) => Math.abs(ball.x1 - x) < 52 && ball.y1 < y + 24 && ball.y1 > y - 150;
   const me = app.me;
   if (!ball.mine) {
@@ -266,8 +293,9 @@ function land(ball) {
       later(1.1, () => {
         const p = sim.npcPose(n.id, seconds());
         if (p.place !== app.place) return;
-        app.npcEmote(n.id, 'throw', 0.35);
-        app.balls.push({ x0: p.x, y0: p.y - 70, x1: app.me.x, y1: app.me.y - 30, t: 0, mine: false });
+        const side = app.me.x < p.x ? -1 : 1;
+        app.npcEmote(n.id, 'throw', THROW_SECS, side);
+        app.balls.push(snowball(p.x + side * 58, p.y - 100, app.me.x, app.me.y - 30, false));
       });
     }
     app.changed();
@@ -330,7 +358,7 @@ function upsert(player) {
   const spawn = PLACES[app.place].spawn;
   let o = app.others.get(player.id);
   if (!o) {
-    o = { id: player.id, name: String(player.name).slice(0, 16), x: num(s.x, 0, W, spawn[0]), y: num(s.y, 0, H, spawn[1]), facing: 1, moving: false, emote: '', snowed: 0, mini: '' };
+    o = { id: player.id, name: String(player.name).slice(0, 16), x: num(s.x, 0, W, spawn[0]), y: num(s.y, 0, H, spawn[1]), facing: 1, moving: false, emote: '', snowed: 0, mini: '', throwing: 0, throws: 0 };
     app.others.set(player.id, o);
   }
   o.look = lookOf(player.profile);
@@ -398,7 +426,8 @@ function onMessage({ from, name, kind, data, self }) {
   if (kind === 'emote') {
     if (o && EMOTE_OK.has(d.e)) o.emote = d.e;
   } else if (kind === 'ball') {
-    if (app.balls.length < 24) app.balls.push({ x0: num(d.x0, 0, W, 0), y0: num(d.y0, 0, H, 0), x1: num(d.x1, 0, W, 0), y1: num(d.y1, 0, H, 0), t: 0, mine: false });
+    if (app.balls.length < 24) app.balls.push(snowball(num(d.x0, 0, W, 0), num(d.y0, 0, H, 0), num(d.x1, 0, W, 0), num(d.y1, 0, H, 0), false));
+    if (o) { o.throwing = THROW_SECS; o.throws += 1; o.facing = num(d.x1, 0, W, 0) < o.x ? -1 : 1; }
   } else if (!app.muted.has(String(name).toLowerCase())) {
     // The rest are private: gifts, challenges and cabin visits.
     if (kind === 'gift' && own(sim.TREAT_BY, d.treat)) {
@@ -853,6 +882,7 @@ function update(dt) {
   for (const [key, a] of npcActs) {
     a.left -= dt;
     a.snowed = Math.max(0, (a.snowed || 0) - dt);
+    if (a.left <= 0) { a.emote = ''; a.face = 0; }
     if (a.left <= 0 && !a.snowed) npcActs.delete(key);
   }
   for (const o of app.others.values()) {
@@ -865,9 +895,12 @@ function update(dt) {
     }
     o.moving = o.walking || d > 6;
     o.snowed = Math.max(0, o.snowed - dt);
+    o.throwing = Math.max(0, o.throwing - dt);
   }
+  for (const splat of app.splats) splat.age += dt;
+  app.splats = app.splats.filter((splat) => splat.age < 0.45);
   for (const ball of app.balls) {
-    ball.t += dt / 0.48;
+    ball.t += dt / FLIGHT;
     if (ball.t >= 1) {
       if (!ball.mine) for (const o of app.others.values()) if (Math.abs(o.x - ball.x1) < 52 && ball.y1 < o.y + 24 && ball.y1 > o.y - 150) o.snowed = 2;
       land(ball);
@@ -1101,19 +1134,29 @@ function draw(t, dt) {
   for (const { n, pose } of here) {
     const act = npcActs.get(n.id) || {};
     const s = depth(pose.y);
-    const facing = Math.hypot(pose.x - me.x, pose.y - me.y) < 150 ? (me.x < pose.x ? -1 : 1) : pose.facing;
-    things.push({ y: pose.y, draw: () => drawCritter(g, { x: pose.x, y: pose.y, s, species: n.species, fur: n.fur, wear: n.wear, facing, t, moving: pose.moving, emote: act.emote, snowed: act.snowed > 0, seed: sim.hashStr(n.id) % 10 }) });
+    const facing = act.face || (Math.hypot(pose.x - me.x, pose.y - me.y) < 150 && !pose.moving ? (me.x < pose.x ? -1 : 1) : pose.facing);
+    const anim = actor('n:' + n.id, { x: pose.x, y: pose.y, s, facing, moving: pose.moving, emote: act.emote, seq: act.seq, snowed: act.snowed }, t);
+    things.push({ y: pose.y, draw: () => drawCritter(g, { x: pose.x, y: pose.y, s, species: n.species, fur: n.fur, wear: n.wear, facing, t, anim, cold: outdoors(), snowed: act.snowed > 0, seed: sim.hashStr(n.id) % 10 }) });
     tags.push({ key: n.id, x: pose.x, y: pose.y, s, name: n.name, npc: true });
   }
   for (const o of app.others.values()) {
     const s = depth(o.y);
-    things.push({ y: o.y, draw: () => drawCritter(g, { x: o.x, y: o.y, s, ...o.look, facing: o.facing, t, moving: o.moving, emote: o.emote, snowed: o.snowed > 0, seed: o.id % 10 }) });
-    if (o.look.pal) things.push({ y: o.y + 6, draw: () => drawPal(g, o.look.pal, o.x - o.facing * 68 * s, o.y + 6, s, o.facing, t, o.moving) });
+    const emote = o.throwing > 0 ? 'throw' : o.emote;
+    const anim = actor('p:' + o.id, { x: o.x, y: o.y, s, facing: o.facing, moving: o.moving, emote, seq: o.throws, snowed: o.snowed }, t);
+    things.push({ y: o.y, draw: () => drawCritter(g, { x: o.x, y: o.y, s, ...o.look, facing: o.facing, t, anim, cold: outdoors(), snowed: o.snowed > 0, seed: o.id % 10 }) });
+    if (o.look.pal) {
+      const pal = trail('p:' + o.id, o, s, emote, t);
+      things.push({ y: pal.y, draw: () => drawPal(g, o.look.pal, pal.x, pal.y, s, pal.facing, t, o.moving, pal) });
+    }
     tags.push({ key: 'p' + o.id, x: o.x, y: o.y, s, name: o.name + (o.mini ? ' 🎮' : ''), player: true });
   }
   const mine = depth(me.y);
-  things.push({ y: me.y + 0.5, draw: () => drawCritter(g, { x: me.x, y: me.y, s: mine, ...app.myLook(), facing: me.facing, t, moving: me.moving, emote: me.emote, snowed: me.snowed > 0 }) });
-  if (S.pal) things.push({ y: me.y + 6, draw: () => drawPal(g, S.pal, me.x - me.facing * 68 * mine, me.y + 6, mine, me.facing, t, me.moving) });
+  const anim = actor('me', { x: me.x, y: me.y, s: mine, facing: me.facing, moving: me.moving, emote: me.emote, seq: me.emoteSeq, snowed: me.snowed }, t);
+  things.push({ y: me.y + 0.5, draw: () => drawCritter(g, { x: me.x, y: me.y, s: mine, ...app.myLook(), facing: me.facing, t, anim, cold: outdoors(), snowed: me.snowed > 0 }) });
+  if (S.pal) {
+    const pal = trail('me', me, mine, me.emote, t);
+    things.push({ y: pal.y, draw: () => drawPal(g, S.pal, pal.x, pal.y, mine, pal.facing, t, me.moving, pal) });
+  }
   tags.push({ key: 'me', x: me.x, y: me.y, s: mine, name: S.name, mine: true });
 
   if (app.placing && pointer.x >= 0) {
@@ -1139,7 +1182,21 @@ function draw(t, dt) {
     g.restore();
   }
 
+  g.fillStyle = '#fff';
+  g.strokeStyle = '#9db8e0';
+  g.lineWidth = 1.5;
+  for (const splat of app.splats) {
+    const k = splat.age / 0.45;
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * TAU;
+      g.beginPath();
+      g.arc(splat.x + Math.cos(a) * (8 + k * 46), splat.y + Math.sin(a) * (6 + k * 30) + k * k * 26, 8 * (1 - k) + 1, 0, TAU);
+      g.fill();
+      g.stroke();
+    }
+  }
   for (const ball of app.balls) {
+    if (ball.t < 0) continue;
     const k = Math.min(1, ball.t);
     const x = ball.x0 + (ball.x1 - ball.x0) * k;
     const y = ball.y0 + (ball.y1 - ball.y0) * k - Math.sin(k * Math.PI) * 90;

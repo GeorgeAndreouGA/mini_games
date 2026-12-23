@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
-import { buildScenery, STAGES, COURIER, SCOOTER, NUM, PX } from './jet-scenery.js';
+import { buildScenery, STAGES, NUM, PX } from './jet-scenery.js';
+import { COURIER, SCOOTER, WALKER, NOZZLE } from './jet-rig.js';
+import { CourierAnim } from './jet-anim.js';
 import { meta } from './jet-meta.js';
 
 (() => {
@@ -134,6 +136,7 @@ import { meta } from './jet-meta.js';
             super('CourierScene');
             this.best = lsGetNum(LS_BEST);
             this.bestDist = lsGetNum(LS_BEST_DIST);
+            this.anim = new CourierAnim();
         }
 
         create() {
@@ -246,6 +249,8 @@ import { meta } from './jet-meta.js';
             this.coinStreak = 0;
             this.coinStreakT = 0;
             this.player = { y: FLOOR - FOOT, vy: 0, run: 0, spin: 0, onFloor: true };
+            this.anim.reset();
+            this.passedBest = false;
             this.thrusting = false;
             this.banner.setAlpha(0);
             this.updateHud();
@@ -394,13 +399,16 @@ import { meta } from './jet-meta.js';
             this.clock += dt;
             if (this.state === 'play') this.step(dt);
             else if (this.state === 'dying') this.stepDying(dt);
-            else if (this.state === 'ready') {
-                this.player.run += dt * 6;
-            }
+            if (this.state !== 'paused') this.anim.step(dt, this.state, this.crashed() && this.resting());
             this.stepWalkers(dt);
             this.stepParticles(dt);
             this.render();
         }
+
+        crashed() { return this.state === 'dying' || this.state === 'over' || this.state === 'spin'; }
+
+        // A crashed courier has stopped sliding and can collapse on the pavement.
+        resting() { return this.player.y >= FLOOR - FOOT - 0.5 && this.speed <= 60; }
 
         step(dt) {
             const p = this.player;
@@ -427,10 +435,15 @@ import { meta } from './jet-meta.js';
                 p.vy += GRAVITY * dt;
                 if (thrust) p.vy -= THRUST * dt;
                 p.vy = clamp(p.vy, MAX_UP, MAX_DOWN);
+                const wasOnFloor = p.onFloor;
                 p.y += p.vy * dt;
                 if (p.y > FLOOR - FOOT) {
                     p.y = FLOOR - FOOT;
-                    if (p.vy > 200) playSound('land');
+                    if (p.vy > 200) {
+                        playSound('land');
+                        this.anim.play('land');
+                        this.dust(8);
+                    }
                     p.vy = 0;
                     p.onFloor = true;
                 } else {
@@ -440,7 +453,16 @@ import { meta } from './jet-meta.js';
                     p.y = CEIL + HEAD - 14;
                     if (p.vy < 0) p.vy = 0;
                 }
-                if (p.onFloor) p.run += dt * this.speed / 22;
+                if (wasOnFloor && !p.onFloor && thrust) {
+                    this.anim.play('takeoff');
+                    this.dust(6);
+                }
+                if (p.onFloor) {
+                    // a puff of dust each time a foot comes down
+                    const stepBefore = Math.floor((p.run * 1.05 + 2) / 4);
+                    p.run += dt * this.speed / 22;
+                    if (Math.floor((p.run * 1.05 + 2) / 4) !== stepBefore) this.dust(1);
+                }
             }
 
             // spawning
@@ -585,6 +607,7 @@ import { meta } from './jet-meta.js';
                         this.floatText(PLAYER_X, p.y - 30, 'MAGNET!', '#ff77a8');
                     }
                     playSound('power');
+                    this.anim.play('cheer');
                 }
             }
             this.powerups = this.powerups.filter((u) => !u.got && u.x > this.wx - 60);
@@ -606,6 +629,7 @@ import { meta } from './jet-meta.js';
                     meta.add('tokens', 1);
                     this.floatText(PLAYER_X, p.y - 30, 'LUCKY TOKEN!', '#b46cff');
                     playSound('token');
+                    this.anim.play('cheer');
                 }
             }
             this.tokenItems = this.tokenItems.filter((t) => !t.got && t.x > this.wx - 60);
@@ -621,6 +645,11 @@ import { meta } from './jet-meta.js';
                 this.bonus += DELIVERY_BONUS;
                 this.showBanner('DELIVERY ' + due + '! +' + DELIVERY_BONUS);
                 playSound('delivery');
+                this.anim.play('cheer');
+            }
+            if (!this.passedBest && this.bestDist > 20 && m > this.bestDist) {
+                this.passedBest = true;
+                this.anim.play('cheer');
             }
 
             meta.set('dist', m);
@@ -648,6 +677,7 @@ import { meta } from './jet-meta.js';
                 if (src && src.type === 'drone') src.dead = true;
                 this.burst(PLAYER_X, this.player.y, 0x7dd3fc, 18);
                 playSound('shieldPop');
+                this.anim.play('flinch');
                 if (!motionOff()) this.shake = 0.25;
                 return;
             }
@@ -763,6 +793,7 @@ import { meta } from './jet-meta.js';
                 this.burst(PLAYER_X, this.player.y + 10, NUM.orange, 26);
                 this.sparks.explode(motionOff() ? 8 : 24, PLAYER_X, this.player.y + 10);
                 playSound('rideBreak');
+                this.anim.play('flinch');
                 if (!motionOff()) this.shake = 0.3;
             }
         }
@@ -791,6 +822,7 @@ import { meta } from './jet-meta.js';
                 if (p.y >= FLOOR - FOOT) {
                     if (!p.onFloor && p.vy > 250) {
                         playSound('land');
+                        this.anim.play('land');
                         if (!motionOff()) this.sparkle(PLAYER_X, FLOOR, NUM.lgray, 4);
                     }
                     p.y = FLOOR - FOOT;
@@ -810,6 +842,7 @@ import { meta } from './jet-meta.js';
                     p.vy = ride.gdir * 160;
                     p.onFloor = false;
                     playSound('flip');
+                    this.anim.play('flip');
                     if (!motionOff()) this.sparkle(PLAYER_X, p.y, NUM.cyan, 8);
                 }
                 p.vy = clamp(p.vy + 2300 * ride.gdir * dt, -MAX_DOWN, MAX_DOWN);
@@ -827,7 +860,10 @@ import { meta } from './jet-meta.js';
                     if (p.vy < 0) p.vy = 0;
                     if (ride.gdir < 0) p.onFloor = true;
                 }
-                if (p.onFloor && !was) playSound('land');
+                if (p.onFloor && !was) {
+                    playSound('land');
+                    this.anim.play('land');
+                }
                 if (p.onFloor) p.run += dt * this.speed / 22;
                 if (ride.t <= 0) this.endRide(false);
             }
@@ -857,6 +893,7 @@ import { meta } from './jet-meta.js';
         onMission(m) {
             this.toastText.setText('MISSION DONE! +' + m.reward + ' COINS').setColor('#ffec27').setAlpha(1);
             this.toastT = 2.6;
+            if (this.state === 'play') this.anim.play('cheer');
         }
 
         stepWalkers(dt) {
@@ -867,11 +904,24 @@ import { meta } from './jet-meta.js';
                     dir: Math.random() < 0.5 ? -1 : 1, spd: rand(14, 26), kind: randInt(0, 2), ph: rand(0, 6)
                 });
             }
-            for (const c of w) c.x += c.dir * c.spd * dt;
+            for (const c of w) {
+                const x = c.x - this.wx;
+                if (this.crashed() && Math.abs(x - PLAYER_X) < 150) c.mood = 'gasp';
+                else if (this.player.y < FLOOR - 90 && Math.abs(x - PLAYER_X) < 90) c.mood = 'wave';
+                else c.mood = 'walk';
+                if (c.mood === 'walk') c.x += c.dir * c.spd * dt;
+            }
             this.walkers = w.filter((c) => c.x > this.wx - 120);
         }
 
         /* ---------- effects ---------- */
+
+        dust(n) {
+            if (motionOff()) return;
+            for (let i = 0; i < n; i++) {
+                this.particles.push({ x: PLAYER_X + rand(-12, 6), y: FLOOR - 2, vx: rand(-150, -60), vy: rand(-90, -20), life: 0.25, max: 0.25, r: rand(3, 5), c: NUM.lgray, screen: true });
+            }
+        }
 
         sparkle(x, y, color, n) {
             for (let i = 0; i < n; i++) {
@@ -1058,9 +1108,13 @@ import { meta } from './jet-meta.js';
             for (const c of this.walkers) {
                 const x = c.x - this.wx;
                 if (x < -30 || x > W + 30) continue;
-                const wave = this.player.y < FLOOR - 90 && Math.abs(x - PLAYER_X) < 90;
-                const f = wave ? 2 : (still ? 0 : Math.floor(this.clock * 5 + c.ph) % 2);
-                this.poolSprite('walker', 'jc-w' + c.kind + f, x, FLOOR + 8, 2.3).setOrigin(0.5, 19 / 20).setFlipX(c.dir < 0);
+                // strides follow the ground covered, so feet don't slide
+                let f = 'walk' + (still ? 0 : Math.floor(Math.abs(c.x) / 3.5 + c.ph) % 6);
+                let flip = c.dir < 0;
+                if (c.mood === 'wave') f = 'wave' + (still ? 1 : [0, 1, 2, 1][Math.floor(this.clock * 8 + c.ph) % 4]);
+                if (c.mood === 'gasp') f = 'gasp0';
+                if (c.mood !== 'walk') flip = x > PLAYER_X; // turn to look at the courier
+                this.poolSprite('walker', 'jc-w' + c.kind + f, x, FLOOR + 8, 2.3).setOrigin(WALKER.ox, WALKER.oy).setFlipX(flip);
             }
 
             // hazards
@@ -1229,8 +1283,10 @@ import { meta } from './jet-meta.js';
         drawCourier(g, x, y) {
             const p = this.player;
             const sprite = this.courierSprite;
-            const dying = this.state === 'dying' || this.state === 'over';
-            const blink = this.invuln > 0 && Math.floor(this.clock * 14) % 2 === 0;
+            const still = motionOff();
+            const dying = this.crashed();
+            // after a hit the courier blinks, once the flinch has been seen
+            const blink = this.invuln > 0 && !dying && this.anim.progress('flinch') < 0 && Math.floor(this.clock * 14) % 2 === 0;
             this.flameSprite.setVisible(false);
             if (blink) { sprite.setVisible(false); this.exhaust.emitting = false; this.smoke.emitting = false; return; }
             // tilt in 15 degree steps, like a sprite with a few drawn angles
@@ -1238,41 +1294,65 @@ import { meta } from './jet-meta.js';
             const ride = !dying ? this.ride : null;
             const belt = ride && ride.type === 'belt';
             const sgn = belt ? ride.gdir : 1;
-            const raw = dying ? p.spin : belt ? 0 : clamp(p.vy / 2200, -0.18, 0.22);
-            const ang = Math.round(raw / STEP) * STEP;
+            const resting = dying && this.resting();
+            const raw = dying ? (resting ? 0 : p.spin) : belt ? 0 : clamp(p.vy / 2200, -0.18, 0.22);
+            let ang = Math.round(raw / STEP) * STEP;
             const c = Math.cos(ang);
             const s = Math.sin(ang);
             const P = (lx, ly) => ({ x: x + lx * c - ly * s, y: y + lx * s + ly * c });
 
+            const key = this.anim.frame({
+                state: this.state, crashed: dying, resting, onFloor: p.onFloor, vy: p.vy, run: p.run,
+                thrusting: this.thrusting, ride: ride ? ride.type : null, still
+            });
+            const org = key.startsWith('jc-sc') ? SCOOTER : COURIER;
+
             // jetpack: pixel flame + fire and smoke particles from the nozzle
             const thrust = this.thrusting && this.state === 'play';
-            const noz = P(COURIER.nozzle.x, FOOT + COURIER.nozzle.y);
+            const n = NOZZLE[key] || NOZZLE['jc-c-fly0'];
+            const noz = P(n.x, FOOT + n.y);
             this.exhaust.setPosition(noz.x, noz.y + 12);
             this.smoke.setPosition(noz.x, noz.y + 20);
-            this.exhaust.emitting = thrust && !motionOff();
-            this.smoke.emitting = thrust && !motionOff();
+            this.exhaust.emitting = thrust && !still;
+            this.smoke.emitting = thrust && !still;
             if (thrust) {
-                const fi = motionOff() ? 0 : Math.floor(this.clock * 24) % 3;
+                const fi = still ? 0 : Math.floor(this.clock * 24) % 3;
                 this.flameSprite.setTexture('jc-flame' + fi).setPosition(noz.x, noz.y).setRotation(ang).setVisible(true);
             }
 
-            let key;
-            let org = COURIER;
-            if (ride && ride.type === 'scooter') {
-                key = 'jc-sc' + (p.onFloor ? (motionOff() ? 0 : Math.floor(p.run * 0.8) % 2) : 2);
-                org = SCOOTER;
-            } else if (dying) key = 'jc-c-hit' + (Math.floor(this.clock * 8) % 2);
-            else if (p.onFloor) key = 'jc-c-run' + (motionOff() ? 0 : Math.floor(p.run * 0.6) % 4);
-            else if (this.thrusting || p.vy < 0) key = 'jc-c-fly' + (motionOff() ? 0 : Math.floor(this.clock * 14) % 2);
-            else key = 'jc-c-fall';
             // Feet sit FOOT below the centre; the sprite turns around its boots.
-            const feet = P(0, FOOT * sgn);
+            let pos = P(0, FOOT * sgn);
+            let originY = org.oy;
+            let scaleY = sgn;
+            const flip = this.anim.progress('flip');
+            if (belt && !still && flip >= 0) {
+                // somersault about the middle of the body while gravity turns over
+                pos = { x, y };
+                originY = org.oy - FOOT / PX / org.h;
+                ang = flip * Math.PI * 2 * sgn;
+                scaleY = flip < 0.5 ? -sgn : sgn;
+            }
             sprite.setTexture(key)
-                .setOrigin(org.ox, org.oy)
-                .setScale(PX, PX * sgn)
+                .setOrigin(org.ox, originY)
+                .setScale(PX, PX * scaleY)
                 .setRotation(ang)
-                .setPosition(feet.x, feet.y)
+                .setPosition(pos.x, pos.y)
                 .setVisible(true);
+
+            // dazed: little stars circle the courier's head
+            if (key.startsWith('jc-c-daze')) {
+                const o = this.over;
+                for (let i = 0; i < 3; i++) {
+                    const a = (still ? 0 : this.anim.clock * 4) + i * Math.PI * 2 / 3;
+                    const sx = Math.round((x + 4 + Math.cos(a) * 22) / PX) * PX;
+                    const sy = Math.round((y - 20 + Math.sin(a) * 6) / PX) * PX;
+                    o.fillStyle(NUM.yellow, 1);
+                    o.fillRect(sx - 4, sy, 10, 2);
+                    o.fillRect(sx, sy - 4, 2, 10);
+                    o.fillStyle(NUM.white, 1);
+                    o.fillRect(sx, sy, 2, 2);
+                }
+            }
 
             // shield bubble
             g = this.over;

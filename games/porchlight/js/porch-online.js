@@ -2,6 +2,7 @@
 // the other players. Everything they send is checked here before it is used.
 import { ITEMS } from './porch-data.js';
 import { EMOTES, PHRASES, cleanName } from './porch-together.js';
+import { hasMove } from './porch-anim.js';
 
 const POSES = new Set(['idle', 'walk', 'sit', 'lie', 'work', 'fish', 'talk', 'dance', 'away']);
 const FACES = new Set(['se', 'sw', 'ne', 'nw']);
@@ -70,7 +71,7 @@ export class Online {
 
   add(p) {
     if (!p || p.id === undefined || p.id === this.me) return null;
-    const q = { id: p.id, name: cleanName(p.name) || 'Neighbour', look: readLook(p.profile), x: null, y: null, tx: 0, ty: 0, z: 0, pose: 'idle', face: 'se', use: null, say: null, sayUntil: 0, emote: null, emoteUntil: 0 };
+    const q = { id: p.id, name: cleanName(p.name) || 'Neighbour', look: readLook(p.profile), x: null, y: null, tx: 0, ty: 0, z: 0, pose: 'idle', move: '', face: 'se', use: null, say: null, sayUntil: 0, emote: null, emoteUntil: 0 };
     this.peers.set(p.id, q);
     this.apply(q, p.state);
     return q;
@@ -83,6 +84,7 @@ export class Online {
     if (q.x === null || Math.abs(q.x - q.tx) + Math.abs(q.y - q.ty) > 4) { q.x = q.tx; q.y = q.ty; }
     q.z = num(s.z, 0, 40, 0);
     q.pose = POSES.has(s.p) ? s.p : 'idle';
+    q.move = typeof s.m === 'string' && hasMove(s.m) ? s.m : '';
     q.face = FACES.has(s.f) ? s.f : 'se';
     q.use = typeof s.u === 'string' ? s.u.slice(0, 40) : null;
   }

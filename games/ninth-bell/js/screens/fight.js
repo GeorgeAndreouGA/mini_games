@@ -6,7 +6,7 @@ import { B } from '../sim/consts.js';
 import { drawStage, FLOOR_Y } from '../art/stages.js';
 import { spriteFor, portrait } from '../art/sprites.js';
 import { LOOKS } from '../art/looks.js';
-import { drawShot, drawMoveFx, drawRite, createFx, RITES } from '../art/fx.js';
+import { drawShot, drawMoveFx, drawTrail, drawRite, createFx, RITES } from '../art/fx.js';
 import { text } from '../art/font.js';
 import { createHud } from '../ui/hud.js';
 import { panel, shade, banner } from '../ui/ui.js';
@@ -207,10 +207,38 @@ export function createFight(app, cfg) {
     }
   }
 
+  // Fast fists, feet and blades leave a short trail behind them.
+  const TRAIL_LIFE = 5;
+  let trails = [];
+  function swing(side, f, before, sprite) {
+    if (!before || before.sprite === sprite || before.face !== f.face || f.st !== 'attack') return;
+    const mv = moveOf(f.char, f.mv);
+    const striking = f.t <= mv.s + 2 || ((mv.hits || mv.anim === 'spin') && f.t < mv.s + mv.a);
+    if (!striking) return;
+    const a = before.sprite.anchors, b = sprite.anchors;
+    const moved = (k) => Math.hypot(b[k][0] - a[k][0], b[k][1] - a[k][1]);
+    const add = (k, pivot, width) => trails.push({ side, from: a[k], to: b[k], pivot: b[pivot], width, life: TRAIL_LIFE });
+    let best = null;
+    for (const [k, pivot, width] of [['handN', 'chest', 5], ['handF', 'chest', 5], ['footN', 'hips', 7], ['footF', 'hips', 7]]) {
+      if (moved(k) > (best ? moved(best[0]) : 15)) best = [k, pivot, width];
+    }
+    if (best) add(...best);
+    if (b.tip && a.tip && moved('tip') > 18) add('tip', 'handN', 5);
+  }
+
+  function drawTrails(g, side, x, y, face) {
+    const f = match.p[side];
+    const mv = f.st === 'attack' ? moveOf(f.char, f.mv) : null;
+    const color = mv && mv.fx === 'fire' ? '#ffb22e' : mv && mv.fx === 'ice' ? '#a6ecff' : LOOKS[f.char].glow;
+    const at = (p) => [x + face * p[0], y + p[1]];
+    for (const t of trails) if (t.side === side) drawTrail(g, at(t.pivot), at(t.from), at(t.to), color, t.width, (t.life / TRAIL_LIFE) * 0.8);
+  }
+
   const drawn = [null, null];
   function place(side) {
     const f = match.p[side];
     const sprite = spriteFor(f, variants[side]);
+    swing(side, f, drawn[side], sprite);
     let x = Math.round(f.x / 100 - camX);
     let y = Math.round(FLOOR_Y - f.y / 100);
     if (match.hitstop > 0 && (f.st === 'hitstun' || f.st === 'airhit')) x += (tick % 4 < 2 ? 2 : -2);
@@ -240,6 +268,7 @@ export function createFight(app, cfg) {
     if (vanished) g.globalAlpha = 0.25;
     g.drawImage(canvas, -sprite.ox, -sprite.oy);
     g.restore();
+    if (!vanished) drawTrails(g, side, x, y - lift, face);
     if (f.freeze > 0) {
       const h = 100 * BODY[f.char].scale;
       for (let i = 0; i < 9; i++) {
@@ -283,7 +312,7 @@ export function createFight(app, cfg) {
       if (!result && !lost) advance();
       if (match.round !== round) {
         round = match.round;
-        fx.reset(); hud.reset(); ribbons = [makeRibbons(0), makeRibbons(1)]; cut = null;
+        fx.reset(); hud.reset(); ribbons = [makeRibbons(0), makeRibbons(1)]; cut = null; trails = [];
         rite = { lift: 0, hide: false, tint: null, squash: 1 };
       }
       if (result || lost) for (const f of match.p) f.t++;
@@ -294,6 +323,8 @@ export function createFight(app, cfg) {
       shake = shake > 0.4 ? shake * 0.82 : 0;
       for (const a of announce) a.t++;
       announce = announce.filter((a) => a.t < a.dur);
+      for (const tr of trails) tr.life--;
+      trails = trails.filter((tr) => tr.life > 0);
       const mid = (match.p[0].x + match.p[1].x) / 200;
       const want = Math.max(0, Math.min(STAGE_W - app.W, mid - app.W / 2));
       camX += (want - camX) * 0.16;

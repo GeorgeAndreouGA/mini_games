@@ -4,6 +4,9 @@
 // scales up with nearest-neighbour. So one art pixel below is `PX` (2) game-space units:
 // textures are authored 1:1 in art pixels and shown at scale PX.
 
+import { canvasTex, R, disc, outline } from './jet-pixels.js';
+import { buildCharacters } from './jet-rig.js';
+
 export const PX = 2;
 
 // A small, fixed palette (PICO-8 flavoured) shared by every sprite.
@@ -54,27 +57,6 @@ function shade(hex, f) {
     return '#' + h(r) + h(g) + h(b);
 }
 
-function canvasTex(scene, key, w, h, draw) {
-    if (scene.textures.exists(key)) scene.textures.remove(key);
-    const tex = scene.textures.createCanvas(key, w, h);
-    const c = tex.context;
-    c.imageSmoothingEnabled = false;
-    draw(c, w, h);
-    tex.refresh();
-    return tex;
-}
-
-function R(c, col, x, y, w, h) { c.fillStyle = col; c.fillRect(x, y, w, h); }
-
-// Filled disc, one row at a time so the edge stays on the pixel grid.
-function disc(c, col, cx, cy, r) {
-    c.fillStyle = col;
-    for (let dy = -r; dy <= r; dy++) {
-        const dx = Math.floor(Math.sqrt(r * r - dy * dy + r * 0.45));
-        c.fillRect(cx - dx, cy + dy, dx * 2 + 1, 1);
-    }
-}
-
 function ellipse(c, col, cx, cy, rx, ry) {
     c.fillStyle = col;
     for (let dy = -ry; dy <= ry; dy++) {
@@ -83,120 +65,14 @@ function ellipse(c, col, cx, cy, rx, ry) {
     }
 }
 
-// Give every sprite the classic 1px dark outline (4-neighbour dilation).
-function outline(c, w, h, col) {
-    const src = c.getImageData(0, 0, w, h);
-    const out = c.createImageData(w, h);
-    out.data.set(src.data);
-    const n = parseInt(col.slice(1), 16);
-    const or = n >> 16;
-    const og = (n >> 8) & 255;
-    const ob = n & 255;
-    const a = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : src.data[(y * w + x) * 4 + 3]);
-    for (let y = 0; y < h; y++) {
-        for (let x = 0; x < w; x++) {
-            if (a(x, y) > 0) continue;
-            if (a(x - 1, y) || a(x + 1, y) || a(x, y - 1) || a(x, y + 1)) {
-                const i = (y * w + x) * 4;
-                out.data[i] = or; out.data[i + 1] = og; out.data[i + 2] = ob; out.data[i + 3] = 255;
-            }
-        }
-    }
-    c.putImageData(out, 0, 0);
-}
-
 function sprite(scene, key, w, h, draw) {
     return canvasTex(scene, key, w, h, (c) => { draw(c); outline(c, w, h, P.ink); });
 }
 
 /* ---------- sprites ---------- */
 
-// Courier, facing right. Local box ~19x28, drawn with a 4/3 px margin for the outline.
-const COURIER_W = 28;
-const COURIER_H = 34;
-export const COURIER = { w: COURIER_W, h: COURIER_H, ox: 13.5 / COURIER_W, oy: 30 / COURIER_H, nozzle: { x: -14, y: -10 } };
-
-function leg(c, tx, len) {
-    R(c, '#2f6fdb', tx, 19, 3, len);
-    R(c, '#1f4fa8', tx, 19, 1, len);
-    R(c, P.wood, tx, 19 + len, 5, 2);
-}
-
-function courierBody(c, face) {
-    // jetpack
-    R(c, P.lgray, 0, 8, 5, 11);
-    R(c, P.white, 1, 9, 1, 8);
-    R(c, P.dgray, 4, 9, 1, 9);
-    R(c, P.red, 0, 8, 5, 1);
-    R(c, P.dgray, 0, 19, 5, 2);
-    R(c, P.orange, 1, 21, 3, 1);
-    R(c, P.brown, 5, 10, 2, 1);
-    // torso
-    R(c, P.orange, 5, 10, 9, 9);
-    R(c, '#c8640a', 5, 16, 9, 1);
-    R(c, P.white, 5, 13, 9, 1);
-    R(c, P.brown, 5, 17, 9, 2);
-    R(c, P.yellow, 9, 17, 2, 2);
-    // head
-    R(c, P.peach, 8, 4, 7, 7);
-    R(c, '#e8a07c', 8, 9, 7, 2);
-    R(c, '#b04a3a', 12, 9, 2, 1);
-    R(c, P.peach, 15, 6, 1, 2);
-    if (face === 'x') {
-        R(c, P.ink, 11, 5, 1, 1); R(c, P.ink, 13, 5, 1, 1);
-        R(c, P.ink, 12, 6, 1, 1);
-        R(c, P.ink, 11, 7, 1, 1); R(c, P.ink, 13, 7, 1, 1);
-    } else {
-        R(c, P.ink, 12, 6, 1, 2);
-    }
-    // cap
-    R(c, P.red, 7, 0, 8, 4);
-    R(c, P.red, 14, 3, 3, 1);
-    R(c, '#b00030', 7, 3, 2, 1);
-    R(c, P.white, 10, 1, 2, 1);
-    // arm + parcel held in front
-    R(c, P.orange, 9, 11, 4, 3);
-    R(c, P.tan, 12, 11, 7, 7);
-    R(c, '#a87038', 12, 17, 7, 1);
-    R(c, P.red, 15, 11, 1, 7);
-    R(c, P.red, 12, 14, 7, 1);
-    R(c, P.peach, 12, 12, 2, 2);
-}
-
-// Scooter with the courier riding it: origin is the midpoint between the wheels, on the ground.
-export const SCOOTER = { w: 40, h: 38, ox: 17.5 / 40, oy: 34 / 38 };
-
-const RUN_LEGS = [
-    [[5, 3], [10, 6]],
-    [[7, 6], [9, 4]],
-    [[10, 3], [5, 6]],
-    [[9, 6], [7, 4]]
-];
-
-function buildCourier(scene) {
-    const mk = (key, draw) => sprite(scene, key, COURIER_W, COURIER_H, (c) => { c.translate(4, 3); draw(c); });
-    RUN_LEGS.forEach((legs, i) => mk('jc-c-run' + i, (c) => {
-        // back leg first, so the front leg overlaps it
-        leg(c, legs[0][0], legs[0][1]); leg(c, legs[1][0], legs[1][1]);
-        courierBody(c);
-    }));
-    [0, 1].forEach((i) => mk('jc-c-fly' + i, (c) => {
-        R(c, '#2f6fdb', 5, 19, 4, 3 + i); R(c, P.wood, 2, 21 + i, 5, 2);
-        R(c, '#2f6fdb', 9, 19, 3, 3); R(c, P.wood, 7, 22 - i, 5, 2);
-        courierBody(c);
-    }));
-    mk('jc-c-fall', (c) => {
-        leg(c, 6, 5); leg(c, 10, 4);
-        courierBody(c);
-        R(c, P.orange, 9, 7, 3, 4); R(c, P.peach, 9, 5, 3, 2);
-    });
-    [0, 1].forEach((i) => mk('jc-c-hit' + i, (c) => {
-        R(c, '#2f6fdb', 3, 19, 3, 4); R(c, P.wood, 1, 22 + i, 4, 2);
-        R(c, '#2f6fdb', 12, 19, 3, 4); R(c, P.wood, 14, 22 - i, 4, 2);
-        courierBody(c, 'x');
-    }));
-
-    // jetpack flame, three flicker frames (tip points down)
+// Jetpack flame, three flicker frames (tip points down).
+function buildFlames(scene) {
     [10, 14, 8].forEach((len, i) => canvasTex(scene, 'jc-flame' + i, 9, 16, (c) => {
         for (let y = 0; y < len; y++) {
             const t = y / len;
@@ -339,30 +215,6 @@ function buildRides(scene) {
         c.translate(1, 1);
         glyph(c, BOLT, 3, 2, P.yellow);
     });
-
-    // scooter with rider: 0/1 spin the wheels, 2 is the in-air pose
-    [0, 1, 2].forEach((i) => sprite(scene, 'jc-sc' + i, SCOOTER.w, SCOOTER.h, (c) => {
-        c.translate(4, 3);
-        // body, deck and front stem
-        R(c, P.blue, 3, 22, 21, 3);
-        R(c, P.white, 3, 22, 21, 1);
-        R(c, '#1f6fb5', 3, 24, 21, 1);
-        R(c, P.blue, 0, 20, 5, 4);
-        R(c, P.lgray, 22, 12, 2, 11);
-        R(c, P.dgray, 20, 11, 5, 2);
-        R(c, P.yellow, 24, 20, 2, 3);
-        // wheels
-        for (const wx of [6, 21]) {
-            disc(c, '#3a3e5c', wx, 27, 4);
-            disc(c, P.lgray, wx, 27, 1);
-            if (i === 1) R(c, P.lgray, wx - 3, 27, 7, 1);
-            else R(c, P.lgray, wx, 24, 1, 7);
-        }
-        // rider: back, head, parcel and bent legs resting on the deck
-        courierBody(c);
-        R(c, '#2f6fdb', 7, 19, 7, 3);
-        R(c, P.wood, 12, 21, 4, 2);
-    }));
 }
 
 function buildLasers(scene) {
@@ -376,25 +228,6 @@ function buildLasers(scene) {
         R(c, i ? P.white : P.red, 4, 11, 2, 4);
         R(c, P.yellow, 1, 4, 1, 1); R(c, P.yellow, 1, 21, 1, 1);
     }));
-}
-
-const WALKERS = [
-    { shirt: '#ff77a8', hair: '#5a2d1a', pants: '#1d2b53' },
-    { shirt: '#00a152', hair: '#14112b', pants: '#5f574f' },
-    { shirt: '#8a4dff', hair: '#e0a860', pants: '#1d2b53' }
-];
-function buildWalkers(scene) {
-    WALKERS.forEach((w, k) => [0, 1, 2].forEach((f) => sprite(scene, 'jc-w' + k + f, 14, 20, (c) => {
-        c.translate(2, 2);
-        R(c, P.peach, 2, 2, 4, 4);
-        R(c, w.hair, 2, 1, 4, 2);
-        R(c, w.shirt, 1, 6, 6, 6);
-        R(c, w.pants, f === 1 ? 2 : 1, 12, 2, 5);
-        R(c, w.pants, f === 1 ? 4 : 5, 12, 2, 5);
-        R(c, P.wood, f === 1 ? 2 : 1, 16, 3, 1);
-        R(c, P.wood, f === 1 ? 4 : 5, 16, 3, 1);
-        if (f === 2) { R(c, w.shirt, 7, 2, 2, 5); R(c, P.peach, 7, 1, 2, 2); } else R(c, w.shirt, 0, 7, 1, 4);
-    })));
 }
 
 /* ---------- scenery ---------- */
@@ -562,12 +395,12 @@ function buildRoad(scene) {
 export function buildScenery(scene, worldW) {
     if (worldW) SKY_W = Math.max(400, Math.round(worldW / PX));
     canvasTex(scene, 'jc-px', 1, 1, (c) => R(c, '#ffffff', 0, 0, 1, 1));
-    buildCourier(scene);
+    buildCharacters(scene);
+    buildFlames(scene);
     buildEnemies(scene);
     buildPickups(scene);
     buildRides(scene);
     buildLasers(scene);
-    buildWalkers(scene);
     buildStars(scene);
     buildClouds(scene);
     STAGES.forEach((st, i) => buildSky(scene, st, i));

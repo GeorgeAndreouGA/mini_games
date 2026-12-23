@@ -57,6 +57,7 @@ body[data-hover="duel"]   { background-color: #e0d7ff; }
 body[data-hover="porch"]  { background-color: #ffd3bd; }
 body[data-hover="honey"]  { background-color: #ffe7a3; }
 body[data-hover="breach"] { background-color: #e9d6b0; }
+body[data-hover="frost"]  { background-color: #d3ecff; }
 
 /* ===== Container ===== */
 .container {
@@ -714,6 +715,29 @@ body[data-hover="breach"] { background-color: #e9d6b0; }
   0%, 100% { transform: translate(0, 0) scale(1); }
   14%      { transform: translate(3px, -9px) scale(1.18) rotate(7deg); }
   45%      { transform: translate(-1px, 2px) scale(0.97) rotate(-2deg); }
+}
+
+/* frost — Snowbell Cove: snowy blue card + a snowman wobbling */
+.game-card[data-color="frost"] {
+  background:
+    radial-gradient(circle, rgba(255,255,255,0.9) 26%, transparent 28%) 0 0 / 14px 14px,
+    #a8dcff;
+}
+.game-card[data-color="frost"]:is(:hover, .is-touch-active) {
+  box-shadow: 8px 10px 0 #1f5d99;
+}
+.game-card[data-color="frost"]:is(:hover, .is-touch-active) .card-btn {
+  background: #1f5d99;
+  border-color: #1f5d99;
+}
+.game-card[data-color="frost"]:is(:hover, .is-touch-active) .card-emoji {
+  animation: snowman-wobble 1.1s ease-in-out infinite;
+  transform-origin: 50% 100%;
+}
+@keyframes snowman-wobble {
+  0%, 100% { transform: rotate(0deg) translateY(0); }
+  30%      { transform: rotate(-11deg) translateY(-3px); }
+  65%      { transform: rotate(11deg) translateY(-6px); }
 }
 
 /* ===== Footer ===== */

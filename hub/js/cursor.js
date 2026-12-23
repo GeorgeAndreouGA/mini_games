@@ -275,6 +275,15 @@
         '</svg>'
     },
 
+    /* ---- Snowbell Cove: a red mitten ---- */
+    'frost': {
+      w: 36, h: 36, hx: 5, hy: 4,
+      svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" width="36" height="36">' +
+        '<path d="M4 9 C2 3 9 1 13 6 L22 15 C22 10 29 10 29 15 C29 19 27 21 27 23 L19 31 C11 29 6 22 4 9 Z" fill="#e0455a" stroke="#111" stroke-width="2.6" stroke-linejoin="round"/>' +
+        '<path d="M16.5 28.5 L27 18.5 L34 26 L24 35 Z" fill="#fff" stroke="#111" stroke-width="2.4" stroke-linejoin="round"/>' +
+        '</svg>'
+    },
+
     /* ---- Duel Party: boxing glove ---- */
     'duel': {
       w: 38, h: 38, hx: 6, hy: 6,
@@ -303,6 +312,7 @@
     'porch':   { chars: ['\u2665', '\u2022', '\u2736'],            color: '#c2410c'           },
     'honey':   { chars: ['\u2022', '\u2736', '\u25CB'],            color: '#b45309'           },
     'breach':  { chars: ['+', '\u2022', '\u00B7'],                 color: '#5a4526'           },
+    'frost':   { chars: ['\u2744', '\u2022', '*'],                 color: '#1f6fb2'           },
     'duel':    { chars: ['\u2605', '\u2022', '\u2736'],            color: '#c2410c'           }
   };
 

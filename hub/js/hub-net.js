@@ -124,6 +124,8 @@
       },
       input: function (data) { return joined && push({ t: 'input', d: data || {} }); },
       move: function (nextRoom) {
+        // The server ignores a move to the room you are in, so keep its player list.
+        if (String(nextRoom) === room) return;
         room = net.room = String(nextRoom);
         sentState = JSON.stringify(state);
         players.clear();

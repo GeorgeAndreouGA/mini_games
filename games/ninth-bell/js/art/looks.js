@@ -244,6 +244,7 @@ export const LOOKS = {
 
   oru: {
     name: 'ORU', title: 'The Bell Monk', element: 'Sound',
+    tip: (J, pose) => along(J.armN.hand, 180 - (pose.w || 0), 34),
     color: '#ffcf4a', glow: '#fff3b0',
     bio: 'Keeper of the nine bells for sixty winters. He has heard only eight since autumn.',
     prop: { chestR: 9.4, waistR: 7.4, hipR: 8.6, torso: 25, thigh: 23, shin: 22, headX: 7.6, headY: 8.6 },
@@ -323,6 +324,7 @@ export const LOOKS = {
 
   serrik: {
     name: 'SERRIK', title: 'The Iron Magistrate', element: 'Law',
+    tip: (J, pose) => along(J.armN.hand, pose.w === undefined ? 44 : pose.w, 40),
     color: '#ff4d5e', glow: '#ffd9de',
     bio: 'Captain of the Keep. He signed Kael’s exile with the same hand that sold the ninth bell.',
     prop: { chestR: 11.5, waistR: 8, hipR: 8.6, upperR: 5.6, elbowR: 4.6, wristR: 3.8, handR: 4.3, shoulderX: 6.5, shoulderZ: 11, thighR: 7.4, kneeR: 5.6, shinR: 5.4, bootR: 6, headX: 7.6, headY: 8.6 },

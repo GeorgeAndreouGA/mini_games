@@ -19,7 +19,9 @@ export function createVersus(app, { chars, names, stage, heading, ms = 2600, var
       app.audio.sfx('super');
       // Draw the common poses ahead of the bell so the first blow does not stutter.
       chars.forEach((char, i) => {
-        for (const st of ['idle', 'walkf']) for (let k = 0; k < 48; k += 8) spriteFor({ char, st, t: k, face: 1, stun: 0, jx: 0, vy: 0 }, variants[i]);
+        const at = { char, face: 1, stun: 0, jx: 0, vy: 0 };
+        for (let k = 0; k < 112; k += 4) spriteFor({ ...at, st: 'idle', t: k, x: 0 }, variants[i]);
+        for (const st of ['walkf', 'walkb']) for (let x = 0; x < 120; x += 6) spriteFor({ ...at, st, t: 0, x: x * 100 }, variants[i]);
       });
     },
     update() { t++; if (performance.now() > until) done(); },

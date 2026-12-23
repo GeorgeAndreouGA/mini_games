@@ -4,7 +4,8 @@
 // Pose angles are in degrees. Limbs: 0 points down, 90 forward, 180 up.
 //   l lean, h head tilt, a/b near/far arm [shoulder, elbow bend],
 //   c/d near/far leg [hip, knee bend], w weapon angle, rot whole-body turn,
-//   air + y: feet off the ground with the hips y above the floor line.
+//   air + y: feet off the ground with the hips y above the floor line,
+//   x/lift: nudge the whole figure forward or up.
 
 const RAD = Math.PI / 180;
 
@@ -84,6 +85,7 @@ export function solve(P, pose) {
     shift = P.footR - low;
   }
   const dx = pose.x || 0;
+  shift += pose.lift || 0;
   for (const p of points) { p[0] += dx; p[1] += shift; }
   return J;
 }

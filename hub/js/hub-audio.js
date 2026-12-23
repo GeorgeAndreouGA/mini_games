@@ -284,6 +284,14 @@
       noiseBand(5200, 3, 0.04, 0.2, 0.0);
     },
 
+    /* ── NINTH BELL — two hits and a deep bell ────────────────────────── */
+    crimson: function () {
+      beepAt(130, 0.09, 'square', 0.18);
+      beepAt(98, 0.11, 'square', 0.18, 0.1);
+      beepAt(392, 0.6, 'sine', 0.2, 0.22);
+      beepAt(587, 0.5, 'sine', 0.1, 0.22);
+    },
+
     /* ── DUEL PARTY — two quick bumps and a bell ──────────────────────── */
     duel: function () {
       beepAt(160, 0.08, 'sine', 0.26);

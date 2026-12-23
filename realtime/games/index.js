@@ -5,5 +5,6 @@
 module.exports = {
   'snowbell-cove': require('./snowbell-cove'),
   porchlight: require('./porchlight'),
-  'bazaar-breach': require('./bazaar-breach')
+  'bazaar-breach': require('./bazaar-breach'),
+  'ninth-bell': require('./ninth-bell')
 };

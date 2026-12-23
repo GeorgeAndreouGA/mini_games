@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="color-scheme" content="dark">
+    <meta name="theme-color" content="#0a0512">
+    <title>Ninth Bell</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231c0a18'/%3E%3Cpath d='M16 5 C10 5 10 13 9 18 L6 23 H26 L23 18 C22 13 22 5 16 5 Z' fill='%23ffcf4a' stroke='%23111' stroke-width='2' stroke-linejoin='round'/%3E%3Ccircle cx='16' cy='26' r='2.6' fill='%23ff5a2a'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="css/style.css?v=1">
+</head>
+<body>
+    <main id="stage">
+        <h1 class="sr-only">Ninth Bell, a pixel fighting game</h1>
+        <canvas id="view" role="application" aria-label="Ninth Bell. Use the arrow keys and Enter in menus. In a fight: WASD or arrows move, J and K punch and kick, U and I heavy attacks, L blocks, O special, Space super."></canvas>
+
+        <a href="../../" class="back-link" id="backHub">&larr; Hub</a>
+
+        <form id="nameForm" autocomplete="off" hidden>
+            <label class="sr-only" for="nameInput">Your name</label>
+            <input id="nameInput" name="fighter-name" maxlength="16" placeholder="Your name" spellcheck="false" autocapitalize="off" enterkeyhint="go">
+            <button type="submit">Enter</button>
+        </form>
+
+        <div id="pad" class="pad" hidden>
+            <div class="stick" aria-label="Move"><div class="nub"></div></div>
+            <div class="buttons">
+                <button type="button" data-btn="SU" class="b-su">SUPER</button>
+                <button type="button" data-btn="SP" class="b-sp">SP</button>
+                <button type="button" data-btn="BL" class="b-bl">BL</button>
+                <button type="button" data-btn="HP" class="b-hp">HP</button>
+                <button type="button" data-btn="HK" class="b-hk">HK</button>
+                <button type="button" data-btn="LP" class="b-lp">P</button>
+                <button type="button" data-btn="LK" class="b-lk">K</button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Phones are held sideways to play: shown (by CSS) only on an upright phone. -->
+    <div id="rotate-prompt" class="rotate-prompt" role="alertdialog" aria-modal="true" aria-hidden="true" aria-labelledby="rotate-title" aria-describedby="rotate-text">
+        <div class="rotate-card">
+            <div class="rotate-phone" aria-hidden="true"></div>
+            <p id="rotate-title" class="rotate-title">Turn your phone sideways</p>
+            <p id="rotate-text" class="rotate-text">Ninth Bell is played in landscape.</p>
+            <button id="rotate-btn" class="rotate-btn" type="button" hidden>Rotate for me</button>
+            <p class="rotate-tip">Not turning? Switch off your phone&rsquo;s rotation lock.</p>
+            <a href="../../">&larr; Back to Hub</a>
+        </div>
+    </div>
+
+    <script src="../../js/hub-scores.js?v=2"></script>
+    <script src="../../js/hub-net.js?v=1"></script>
+    <script src="js/landscape-guard.js?v=1"></script>
+    <script src="js/game.js?v=1"></script>
+</body>
+</html>

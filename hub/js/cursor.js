@@ -265,6 +265,16 @@
         '</svg>'
     },
 
+    /* ---- Bazaar Breach: a green crosshair ---- */
+    'breach': {
+      w: 38, h: 38, hx: 19, hy: 19,
+      svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 38 38" width="38" height="38">' +
+        '<path d="M19 3 V13 M19 25 V35 M3 19 H13 M25 19 H35" stroke="#111" stroke-width="6" stroke-linecap="round"/>' +
+        '<path d="M19 3 V13 M19 25 V35 M3 19 H13 M25 19 H35" stroke="#7dfa8b" stroke-width="2.6" stroke-linecap="round"/>' +
+        '<circle cx="19" cy="19" r="2.2" fill="#7dfa8b" stroke="#111" stroke-width="1.4"/>' +
+        '</svg>'
+    },
+
     /* ---- Duel Party: boxing glove ---- */
     'duel': {
       w: 38, h: 38, hx: 6, hy: 6,
@@ -292,6 +302,7 @@
     'clay':    { chars: ['*', '\u00B7', '\u2022', '+'],             color: '#7c4a1e'           },
     'porch':   { chars: ['\u2665', '\u2022', '\u2736'],            color: '#c2410c'           },
     'honey':   { chars: ['\u2022', '\u2736', '\u25CB'],            color: '#b45309'           },
+    'breach':  { chars: ['+', '\u2022', '\u00B7'],                 color: '#5a4526'           },
     'duel':    { chars: ['\u2605', '\u2022', '\u2736'],            color: '#c2410c'           }
   };
 

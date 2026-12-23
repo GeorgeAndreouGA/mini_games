@@ -1,0 +1,324 @@
+{
+  "characters": {
+    "sentinel": {
+      "uid": "9e82fabf26194896b5ad4a364d864eab",
+      "name": "S.W.A.T. Operator",
+      "author": "jeandiz",
+      "extra": "M4 carbine by bobeer; clothing and gear shared by ErhanMatur, Bzovius, SrGeneroso, shedmon, Albin and Mayess",
+      "gain": [
+        1.35,
+        1.45,
+        1.7
+      ]
+    },
+    "raider": {
+      "uid": "43a561e941704eefb1ab0614be4f0049",
+      "name": "FSB Operator",
+      "author": "jeandiz",
+      "extra": "AKS-74u by N-GONE; clothing and gear shared by ErhanMatur, Bzovius, SrGeneroso, shedmon, Albin and Mayess",
+      "gain": [1.25, 1.2, 1.08]
+    }
+  },
+  "animations": {
+    "soldier": {
+      "uid": "37566d930fa7404f87847b7fca8dca97",
+      "name": "Modern Army Soldier with +24 pro Animations",
+      "author": "m152027350"
+    }
+  },
+  "viewmodels": {
+    "ak": {
+      "uid": "94be8385c402474cacd39bc096c6ca14",
+      "name": "FPS AK-74m animations",
+      "author": "ccransh",
+      "extra": "AK-74m by creationwasteland; arms by DJMaesen",
+      "clips": {
+        "idle": "Rig|AK_Idle",
+        "draw": "Rig|AK_Draw",
+        "walk": "Rig|AK_Walk",
+        "run": "Rig|AK_Run",
+        "fire": "Rig|AK_Shot",
+        "reload": "Rig|AK_Reload",
+        "reloadEmpty": "Rig|AK_Reload_full"
+      }
+    },
+    "m4": {
+      "uid": "662fc74dda2646cfb48fc610705768ef",
+      "name": "M4 - FPS Weapon Animations Pack (v.1)",
+      "author": "barcodegames",
+      "clips": {
+        "draw": "Draw",
+        "reload": "Reload",
+        "fire": "Fire",
+        "reloadEmpty": "Reload_Empty",
+        "holster": "Holster"
+      }
+    },
+    "pistol": {
+      "uid": "93e5143258aa48b4a20c836177969f34",
+      "name": "Pistol Animations (BLENDER)",
+      "author": "martinezequielgorno",
+      "extra": "weapon mesh by TORI106",
+      "clips": {
+        "idle": "Idle",
+        "draw": "Draw",
+        "walk": "Walk",
+        "run": "Jog",
+        "fire": "Fire",
+        "reload": "Reload_Fast",
+        "reloadEmpty": "Reload_Complete"
+      }
+    },
+    "smg": {
+      "uid": "ca37ea9148dc4fcc9cc632175d311b23",
+      "name": "SMG FPS Animations",
+      "author": "ccransh",
+      "extra": "Masterpiece Arms 30 SST by eNse7en; arms by DJMaesen",
+      "clips": {
+        "idle": "Rig|KDW_DPose_Idle",
+        "draw": "Rig|KDW_Draw",
+        "walk": "Rig|KDW_Walk",
+        "run": "Rig|KDW_Run",
+        "fire": "Rig|KDW_Shot",
+        "reload": "Rig|KDW_Reload_fast",
+        "reloadEmpty": "Rig|KDW_Reload_full",
+        "inspect": "Rig|KDW_Ispect"
+      }
+    },
+    "sniper": {
+      "uid": "c15ae8393d824f5b929e3f69691cdd31",
+      "name": "FPS animations sniper rifle",
+      "author": "ccransh",
+      "extra": "rifle by Oleg Anufriev (Naches); arms by DJMaesen",
+      "clips": {
+        "idle": "Rig|SRifle_Idle",
+        "walk": "Rig|SRifle_Walk",
+        "fire": "Rig|SRifle_Shot_nosight",
+        "reload": "Rig|SRifle_Reload",
+        "reloadEmpty": "Rig|SRifle_Reload_Full"
+      }
+    },
+    "knife": {
+      "uid": "f3140db917cc43389c14b5b2536c1dc8",
+      "name": "knife Animated",
+      "author": "bumstrum (DJMaesen)",
+      "clips": {
+        "all": "anims"
+      }
+    }
+  },
+  "props": {
+    "crates": {
+      "uid": "5ae3c72285474862a89d69c2f2ad2246",
+      "name": "Crates And Barrels",
+      "author": "jeandiz",
+      "tex": 1024,
+      "ratio": 0.5,
+      "parts": {
+        "crate": [
+          "^Crate_Crate"
+        ],
+        "crateTarp": [
+          "^Cloth_Cloth"
+        ],
+        "drum": [
+          "^Barrel_Barrel"
+        ]
+      },
+      "size": {
+        "crate": [
+          1,
+          "y"
+        ],
+        "crateTarp": [
+          1.1,
+          "y"
+        ],
+        "drum": [
+          1.05,
+          "y"
+        ]
+      }
+    },
+    "barrels": {
+      "uid": "dd939d6e5f5d478ead53622ddaa120c7",
+      "name": "Barrels",
+      "author": "katykate",
+      "tex": 512,
+      "parts": {
+        "barrelBlue": [
+          "^Object_2$"
+        ],
+        "barrelRed": [
+          "^Object_4$"
+        ],
+        "barrelYellow": [
+          "^Object_3$"
+        ]
+      },
+      "size": {
+        "barrelBlue": [
+          1.05,
+          "y"
+        ],
+        "barrelRed": [
+          1.05,
+          "y"
+        ],
+        "barrelYellow": [
+          0.7,
+          "y"
+        ]
+      }
+    },
+    "boxes": {
+      "uid": "ddecbe4586594bddb4822a90c0cba222",
+      "name": "Wooden Boxes",
+      "author": "MaX3Dd",
+      "tex": 1024,
+      "parts": {
+        "boxTall": [
+          "^box_box"
+        ],
+        "boxFlat": [
+          "^box2_box"
+        ]
+      },
+      "size": {
+        "boxTall": [
+          1.7,
+          "y"
+        ],
+        "boxFlat": [
+          0.8,
+          "y"
+        ]
+      }
+    },
+    "jersey": {
+      "uid": "85c3967de8c24357acc4371339e73c2e",
+      "name": "Concrete Jersey Barrier with Fence",
+      "author": "jeffkolada",
+      "tex": 512,
+      "parts": {
+        "jersey": [
+          "^Object_6$"
+        ]
+      },
+      "size": {
+        "jersey": [
+          1.0,
+          "y"
+        ]
+      }
+    },
+    "container": {
+      "uid": "772f4be391a245f699c54e6cf157c58d",
+      "name": "Classic Shipping Container (Free/Gameready)",
+      "author": "Sebastian.Hamish.Webster",
+      "tex": 1024,
+      "ratio": 0.4,
+      "parts": {
+        "container": [
+          ".*"
+        ]
+      },
+      "size": {
+        "container": [
+          2.6,
+          "y"
+        ]
+      }
+    },
+    "sandbags": {
+      "uid": "593800671c8e45eca93b8b7c765c0f77",
+      "name": "Sandbag Barrier (Ready for Unreal Engine)",
+      "author": "G4AGamingLabs",
+      "tex": 512,
+      "ratio": 0.25,
+      "parts": {
+        "sandbags": [
+          ".*"
+        ]
+      },
+      "size": {
+        "sandbags": [
+          1.05,
+          "y"
+        ]
+      }
+    },
+    "truck": {
+      "uid": "a8236365c20f4574bcba177343ccadc8",
+      "name": "Vintage Pickup Truck",
+      "author": "CharlesNG",
+      "tex": 512,
+      "ratio": 0.055,
+      "atlas": 2048,
+      "parts": {
+        "truck": [
+          ".*"
+        ]
+      },
+      "size": {
+        "truck": [
+          2.1,
+          "y"
+        ]
+      }
+    },
+    "palm": {
+      "uid": "622ffb9dc2904166a1b6f58de6cee854",
+      "name": "Realistic HD Canary Island date palm (31/40)",
+      "author": "PlantCatalog",
+      "tex": 256,
+      "ratio": 0.35,
+      "atlas": 1024,
+      "parts": {
+        "palm": [
+          ".*"
+        ]
+      },
+      "size": {
+        "palm": [
+          3.0,
+          "y"
+        ]
+      }
+    },
+    "grenade": {
+      "uid": "05e2a29118c3408eaa574bcec6997aba",
+      "name": "M67 Fragmentation Grenade",
+      "author": "vextin",
+      "tex": 256,
+      "parts": {
+        "grenade": [
+          ".*"
+        ]
+      },
+      "size": {
+        "grenade": [
+          0.11,
+          "y"
+        ]
+      }
+    },
+    "bomb": {
+      "uid": "1136e57481274df78877d323cf7e730a",
+      "name": "C4, Explosive, Device",
+      "author": "Tnkii",
+      "tex": 512,
+      "parts": {
+        "bomb": [
+          ".*"
+        ]
+      },
+      "size": {
+        "bomb": [
+          0.42,
+          "z"
+        ]
+      }
+    }
+  }
+}

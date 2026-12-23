@@ -56,6 +56,7 @@ body[data-hover="clay"]   { background-color: #ecc9a3; }
 body[data-hover="duel"]   { background-color: #e0d7ff; }
 body[data-hover="porch"]  { background-color: #ffd3bd; }
 body[data-hover="honey"]  { background-color: #ffe7a3; }
+body[data-hover="breach"] { background-color: #e9d6b0; }
 
 /* ===== Container ===== */
 .container {
@@ -691,6 +692,28 @@ body[data-hover="honey"]  { background-color: #ffe7a3; }
   25%      { transform: translate(8px, -9px) rotate(-14deg); }
   50%      { transform: translate(0, -2px) rotate(6deg) scale(1.1); }
   75%      { transform: translate(-8px, -9px) rotate(12deg); }
+}
+
+/* breach — Bazaar Breach: desert card with a hazard stripe + a kick of recoil */
+.game-card[data-color="breach"] {
+  background:
+    repeating-linear-gradient(135deg, #2b2620 0 9px, #f2b84b 9px 18px) bottom / 100% 9px no-repeat,
+    #d9b775;
+}
+.game-card[data-color="breach"]:is(:hover, .is-touch-active) {
+  box-shadow: 8px 10px 0 #5a4526;
+}
+.game-card[data-color="breach"]:is(:hover, .is-touch-active) .card-btn {
+  background: #5a4526;
+  border-color: #5a4526;
+}
+.game-card[data-color="breach"]:is(:hover, .is-touch-active) .card-emoji {
+  animation: breach-recoil 0.6s ease-out infinite;
+}
+@keyframes breach-recoil {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  14%      { transform: translate(3px, -9px) scale(1.18) rotate(7deg); }
+  45%      { transform: translate(-1px, 2px) scale(0.97) rotate(-2deg); }
 }
 
 /* ===== Footer ===== */

@@ -1,11 +1,12 @@
 // Screens, camera, rendering loop, input and the HUD.
-import { ACTIONS, ITEMS, MAPS, MAP_BY_ID, NEEDS, NEED_INFO, SKILLS, SOCIAL, TRAITS, TYPES } from './porch-data.js';
-import { Sim, newState, clock12, levelOf } from './porch-sim.js';
+import { ACTIONS, FURNITURE, ITEMS, JOBS, NEEDS, NEED_INFO, PERKS, SKILLS, SOCIAL, TRAITS, TYPES, UPGRADES } from './porch-data.js';
+import { MAPS, MAP_BY_ID } from './porch-maps.js';
+import { Sim, newState, clock12, levelOf, SAVE_VERSION } from './porch-sim.js';
 import * as Art from './porch-art.js';
 
 const $ = id => document.getElementById(id);
 const SLUG = 'porchlight';
-const KEY = { save: 'porch:save', stars: 'porch:stars', hero: 'porch:hero' };
+const KEY = { save: 'porch:save', stars: 'porch:stars', hero: 'porch:hero', zoom: 'porch:zoom', minimap: 'porch:minimap' };
 
 const read = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (_) { return d; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
@@ -23,8 +24,14 @@ let resumeSpeed = 1;
 let anim = 0;            // animation clock in seconds (stops while paused)
 let screen = 'title';
 const view = { w: 0, h: 0, dpr: 1, zoom: 1, x: 0, y: 0, pan: null, panUntil: 0, snap: true };
+let userZoom = Math.max(0.45, Math.min(1.8, +read(KEY.zoom, 1) || 1));
+let showMinimap = read(KEY.minimap, true) !== false;
+let bubbles = [];        // what neighbours are saying
+let panel = null;        // 'shop' | 'errands' | 'home'
+let placing = null;      // { type, x, y }
+let mini = null;         // cached minimap ground
 let floorCache = null;
-let scenery = null;      // sorted static drawables
+let scenery = null;      // static drawables
 let dialog = [];
 let afterDialog = null;
 let menu = null;         // { target }
@@ -59,10 +66,14 @@ function bounds() {
 
 function updateCamera(dt) {
   const b = bounds();
-  const fit = Math.min(view.w / b.w, view.h / b.h);
-  // Never shrink below a size where people and furniture stay tappable.
-  const min = view.w < 640 ? 0.82 : 0.95;
-  view.zoom = Math.min(1.9, Math.max(fit, min));
+  const base = view.w < 640 || view.h < 320 ? 0.8 : 1.05;
+  view.zoom = base * userZoom;
+  if (placing) {
+    // Step back far enough to see the whole house while furnishing it.
+    const r = sim.map.house;
+    view.zoom = Math.min(view.zoom, (view.w - 60) / ((r.w + r.h) * Art.TW), (view.h - 150) / ((r.w + r.h) * Art.TH + 40));
+    view.zoom = Math.max(0.4, view.zoom);
+  }
   const vw = view.w / view.zoom, vh = view.h / view.zoom;
   const h = sim.s.hero;
   let [tx, ty] = Art.iso(h.x + 0.5, h.y + 0.5, 20);
@@ -73,9 +84,10 @@ function updateCamera(dt) {
   tx = vw >= b.w ? (b.x0 + b.x1) / 2 : Math.max(b.x0 + vw / 2, Math.min(b.x1 - vw / 2, tx));
   ty = vh >= b.h ? (b.y0 + b.y1) / 2 : Math.max(b.y0 + vh / 2, Math.min(b.y1 - vh / 2, ty));
   if (view.pan) {
-    if (!view.pan.active && anim > view.panUntil) view.pan = null;
+    if (!view.pan.active && anim > view.panUntil && !placing) view.pan = null;
     else { tx = view.pan.x; ty = view.pan.y; }
   }
+  if (placing) { tx = view.x; ty = view.y; if (view.pan) { tx = view.pan.x; ty = view.pan.y; } }
   const k = view.snap || view.pan || reducedMotion() ? 1 : Math.min(1, dt * 4);
   view.x += (tx - view.x) * k;
   view.y += (ty - view.y) * k;
@@ -117,10 +129,19 @@ function buildScenery() {
     else items.push(sortItem(o));
   }
   items.forEach(screenBox);
-  scenery = { flats, items, sig: scenerySig() };
+  scenery = { flats, items, sig: sim.layoutVersion };
 }
 
-const scenerySig = () => Object.keys(sim.s.removed).length + ':' + (sim.s.flags.record ? 1 : 0) + (sim.s.flags.shack ? 1 : 0);
+/* The part of the world the camera can see, with a little slack. */
+function viewRect(pad = 0) {
+  const w = view.w / view.zoom / 2 + pad, h = view.h / view.zoom / 2 + pad;
+  return { x0: view.x - w, x1: view.x + w, y0: view.y - h, y1: view.y + h };
+}
+const onScreen = (it, r) => it.sx1 >= r.x0 && it.sx0 <= r.x1 && it.sy1 >= r.y0 && it.sy0 <= r.y1;
+const tileIn = r => (x, y) => {
+  const sx = (x - y) * Art.TW, sy = (x + y) * Art.TH;
+  return sx + Art.TW >= r.x0 && sx - Art.TW <= r.x1 && sy + 2 * Art.TH + 24 >= r.y0 && sy <= r.y1;
+};
 
 function screenBox(it) {
   it.sx0 = (it.x0 - it.y1) * Art.TW - 14;
@@ -171,17 +192,23 @@ function paintOrder(items) {
   return out;
 }
 
+/* Only the ground around the camera is kept, so big towns stay sharp and light. */
 function renderFloor() {
-  const b = bounds();
+  const b = viewRect(180);
   const scale = view.zoom * view.dpr;
-  const c = document.createElement('canvas');
-  c.width = Math.ceil(b.w * scale);
-  c.height = Math.ceil(b.h * scale);
+  const c = floorCache ? floorCache.canvas : document.createElement('canvas');
+  c.width = Math.ceil((b.x1 - b.x0) * scale);
+  c.height = Math.ceil((b.y1 - b.y0) * scale);
   const g = c.getContext('2d');
   g.setTransform(scale, 0, 0, scale, -b.x0 * scale, -b.y0 * scale);
-  Art.drawFloor(g, sim.map, sim.floor);
+  Art.drawFloor(g, sim.map, sim.floor, tileIn(b));
   floorCache = { canvas: c, b, scale };
 }
+const floorStale = () => {
+  if (!floorCache || Math.abs(floorCache.scale - view.zoom * view.dpr) > 0.001) return true;
+  const v = viewRect(), b = floorCache.b;
+  return v.x0 < b.x0 || v.x1 > b.x1 || v.y0 < b.y0 || v.y1 > b.y1;
+};
 
 /* ── drawing ───────────────────────────────────────────────────────── */
 const darkness = () => {
@@ -202,6 +229,8 @@ function objectView(o, night) {
     v.grown = s.plots[o.id] ? 1 - Math.min(1, sim.growLeft(o.id) / (16 * 60)) : 0;
   }
   if (o.type === 'post') v.lit = !!s.flags['lit:' + o.id];
+  const gather = { bush: 'pickberry', wildflower: 'pickflower', shroom: 'pickshroom' }[o.type];
+  if (gather) v.picked = s.daily[gather + ':' + o.id] === sim.day;
   if (o.type === 'fireplace') v.lit = !!s.stats.warm || inUse;
   if (o.type === 'mailbox') v.used = s.daily['mail:' + o.id] === sim.day;
   return v;
@@ -256,9 +285,10 @@ function drawSeatedIn(o, v, pose) {
 
 function draw(dt) {
   const s = sim.s;
-  if (!scenery || scenery.sig !== scenerySig()) buildScenery();
-  if (!floorCache || Math.abs(floorCache.scale - view.zoom * view.dpr) > 0.001) renderFloor();
+  if (!scenery || scenery.sig !== sim.layoutVersion) buildScenery();
+  if (floorStale()) renderFloor();
   const night = darkness();
+  const rect = viewRect(40), seen = tileIn(rect);
 
   ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
   ctx.fillStyle = sim.map.palette.sky;
@@ -268,11 +298,12 @@ function draw(dt) {
   ctx.setTransform(k, 0, 0, k, canvas.width / 2 - view.x * k, canvas.height / 2 - view.y * k);
   const fb = floorCache.b;
   ctx.drawImage(floorCache.canvas, fb.x0, fb.y0, floorCache.canvas.width / floorCache.scale, floorCache.canvas.height / floorCache.scale);
-  Art.drawWater(ctx, sim.map, sim.floor, anim);
-  for (const o of scenery.flats) Art.drawObject(ctx, o, objectView(o, night));
+  Art.drawWater(ctx, sim.map, sim.floor, anim, seen);
+  for (const o of scenery.flats) if (seen(o.x, o.y) || seen(o.x + o.w, o.y + o.d)) Art.drawObject(ctx, o, objectView(o, night));
+  if (placing) drawFootprint();
 
   const seat = seated();
-  const items = scenery.items.slice();
+  const items = scenery.items.filter(it => onScreen(it, rect));
   const actor = (x, y, paint) => {
     const it = { x0: x + 0.28, x1: x + 0.72, y0: y + 0.28, y1: y + 0.72, h: 52, paint };
     screenBox(it);
@@ -294,6 +325,16 @@ function draw(dt) {
     }
   }
 
+  if (placing && placing.x !== null) {
+    const t = TYPES[placing.type];
+    if (!t.flat) {
+      const it = sortItem({ x: placing.x, y: placing.y, w: t.w, d: t.d, def: t });
+      it.paint = () => drawGhost(night);
+      screenBox(it);
+      items.push(it);
+    }
+  }
+
   for (const it of paintOrder(items)) {
     if (it.paint) { it.paint(); continue; }
     const o = it.ref;
@@ -304,6 +345,60 @@ function draw(dt) {
 
   if (night > 0) drawNight(night, k);
   drawMarkers(dt, npcsOut);
+  if (sim.weather() === 'rain') drawRain();
+}
+
+function ghostObject() {
+  const t = TYPES[placing.type];
+  return { type: placing.type, x: placing.x, y: placing.y, w: t.w, d: t.d, def: t, id: '__ghost' };
+}
+
+function drawGhost(night) {
+  const o = ghostObject();
+  ctx.globalAlpha = 0.65;
+  Art.drawObject(ctx, o, objectView(o, night));
+  ctx.globalAlpha = 1;
+}
+
+function drawFootprint() {
+  const r = sim.map.house;
+  const outline = (x, y, w, d, fill, stroke) => {
+    ctx.beginPath();
+    const pts = [Art.iso(x, y), Art.iso(x + w, y), Art.iso(x + w, y + d), Art.iso(x, y + d)];
+    ctx.moveTo(...pts[0]);
+    for (const p of pts.slice(1)) ctx.lineTo(...p);
+    ctx.closePath();
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+  };
+  outline(r.x, r.y, r.w, r.h, null, '#ffe14d');
+  if (placing.x === null) return;
+  const t = TYPES[placing.type];
+  outline(placing.x, placing.y, t.w, t.d, placing.ok ? 'rgba(60,200,90,0.45)' : 'rgba(230,60,50,0.45)', placing.ok ? '#1f7a3a' : '#a3281a');
+  if (t.flat) drawGhost(0);
+}
+
+function drawRain() {
+  ctx.save();
+  ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+  ctx.fillStyle = 'rgba(60,90,140,0.14)';
+  ctx.fillRect(0, 0, view.w, view.h);
+  if (!reducedMotion()) {
+    ctx.strokeStyle = 'rgba(215,235,255,0.55)';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    const n = Math.round(view.w * view.h / 5200);
+    for (let i = 0; i < n; i++) {
+      const x = (i * 97.3 + anim * 90) % (view.w + 40) - 20;
+      const y = (i * 53.9 + anim * (420 + (i % 5) * 40)) % (view.h + 30) - 20;
+      ctx.moveTo(x, y);
+      ctx.lineTo(x - 3, y + 12);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
 function drawNight(night, k) {
@@ -316,18 +411,17 @@ function drawNight(night, k) {
   ctx.restore();
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
+  const rect = viewRect(120);
   for (const o of sim.objects) {
     if (!sim.visible(o)) continue;
+    const [px, py] = Art.iso(o.x, o.y);
+    if (px < rect.x0 || px > rect.x1 || py < rect.y0 || py > rect.y1) continue;
     const lit = o.type === 'post' && sim.s.flags['lit:' + o.id];
     if (!o.def.light && !lit) continue;
     if (o.type === 'fireplace' && !sim.s.stats.warm) continue;
     const [sx, sy] = Art.iso(o.x + o.w / 2 + (lit ? 0.3 : 0), o.y + o.d / 2 + (o.type === 'fireplace' ? 0.4 : 0), o.type === 'campfire' ? 10 : o.type === 'fireplace' ? 14 : lit ? 30 : o.def.h - 14);
     const big = o.type === 'campfire' && sim.s.party ? 2 : 1;
     Art.glow(ctx, sx, sy, 92 * big, '255,170,70', 0.42 * m);
-  }
-  if (sim.map.id === 'maple') {
-    const [sx, sy] = Art.iso(14.5, 1.9, 22);
-    Art.glow(ctx, sx, sy, 70, '255,200,100', 0.3 * m);
   }
   // A soft porch light follows the hero so night play stays readable.
   const [hx, hy] = Art.iso(sim.s.hero.x + 0.5, sim.s.hero.y + 0.5, 24);
@@ -382,6 +476,12 @@ function drawMarkers(dt, npcsOut) {
     if (p) nameTag(p[0], p[1] - 6, targetName(pick));
   }
 
+  bubbles = bubbles.filter(b => b.until > anim);
+  for (const b of bubbles) {
+    const n = sim.npc(b.npc);
+    if (n && npcsOut) { const [sx, sy] = Art.iso(n.x + 0.5, n.y + 0.5, 74); speech(sx, sy, b.text); }
+  }
+
   // floating rewards
   floats = floats.filter(f => (f.age += dt) < 1.6);
   ctx.font = '700 17px Bangers, Inter, sans-serif';
@@ -411,6 +511,24 @@ function drawMarkers(dt, npcsOut) {
     ctx.fillRect(-3.5, -2, 7, 4);
     ctx.restore();
   }
+}
+
+function speech(x, y, text) {
+  ctx.font = '700 12px Inter, sans-serif';
+  const lines = [''];
+  for (const word of text.split(' ')) {
+    const next = (lines[lines.length - 1] + ' ' + word).trim();
+    if (ctx.measureText(next).width > 170) lines.push(word);
+    else lines[lines.length - 1] = next;
+  }
+  const w = Math.max(...lines.map(l => ctx.measureText(l).width)) + 16, h = lines.length * 15 + 9;
+  ctx.fillStyle = '#fff';
+  ctx.strokeStyle = '#2b1c18';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.roundRect(x - w / 2, y - h, w, h, 9); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#2b1c18';
+  ctx.textAlign = 'center';
+  lines.forEach((l, i) => ctx.fillText(l, x, y - h + 16 + i * 15));
 }
 
 function zzz(x, y) {
@@ -487,7 +605,8 @@ function pickAt(px, py) {
       .sort((a, b) => (b.x + b.y) - (a.x + a.y))[0];
     if (hit) return { target: hit.id };
   }
-  const list = paintOrder(scenery.items.filter(i => !i.ref.wall)).map(i => i.ref);
+  const rect = viewRect(40);
+  const list = paintOrder(scenery.items.filter(i => !i.ref.wall && onScreen(i, rect))).map(i => i.ref);
   for (let i = list.length - 1; i >= 0; i--) {
     const o = list[i];
     const h = Math.max(10, o.def.h);
@@ -503,11 +622,13 @@ function pickAt(px, py) {
   return null;
 }
 
+/* Keyboard stepping goes nearest first. */
 function interactables() {
+  const h = sim.s.hero;
   const out = [];
-  if (sim.npcHere()) for (const n of sim.s.npcs) out.push(n.id);
-  for (const o of sim.objects) if (sim.visible(o) && usable(o.id)) out.push(o.id);
-  return out;
+  if (sim.npcHere()) for (const n of sim.s.npcs) out.push([n.id, Math.abs(n.x - h.x) + Math.abs(n.y - h.y)]);
+  for (const o of sim.objects) if (sim.visible(o) && usable(o.id)) out.push([o.id, Math.abs(o.x - h.x) + Math.abs(o.y - h.y)]);
+  return out.sort((a, b) => a[1] - b[1]).map(a => a[0]);
 }
 
 /* ── action menu ───────────────────────────────────────────────────── */
@@ -519,9 +640,10 @@ function metaFor(opt, npc) {
   if (gains.length) bits.push(gains.join(''));
   if (a.cost) bits.push('−$' + a.cost);
   if (opt.id === 'gift') bits.push('−$12');
-  if (a.pay) bits.push('+$' + a.pay);
+  if (opt.pay || a.pay) bits.push('+$' + (opt.pay || a.pay));
   if (a.give) bits.push('+' + Object.keys(a.give).map(i => ITEMS[i].icon).join(''));
   if (a.take) bits.push('uses ' + Object.entries(a.take).map(([i, n]) => n + ITEMS[i].icon).join(' '));
+  if (a.item && sim.s.friends[npc.id] >= 20 && sim.npcInfo(npc.id).likes.includes(a.item)) bits.push('a favourite');
   if (npc) bits.push('♥ ' + Math.floor(sim.s.friends[npc.id]));
   return bits.join('  ');
 }
@@ -538,8 +660,10 @@ function openMenu(target, at) {
   title.className = 'menu-title';
   title.textContent = targetName(target);
   if (npc) {
+    const info = sim.npcInfo(target);
     const sub = document.createElement('small');
-    sub.textContent = sim.npcInfo(target).role;
+    const likes = sim.s.friends[target] >= 20 ? ' · likes ' + info.likes.map(i => ITEMS[i].icon).join(' ') : '';
+    sub.textContent = info.role + likes;
     title.appendChild(sub);
   }
   el.appendChild(title);
@@ -553,7 +677,7 @@ function openMenu(target, at) {
     const label = (i + 1) + '';
     b.innerHTML = '<span class="mi-icon" aria-hidden="true"></span><span class="mi-text"><span class="mi-label"></span><span class="mi-meta"></span></span><kbd aria-hidden="true"></kbd>';
     b.querySelector('.mi-icon').textContent = opt.def.icon;
-    b.querySelector('.mi-label').textContent = opt.id === 'talk' ? 'Talk (quest)' : opt.def.label;
+    b.querySelector('.mi-label').textContent = opt.label || (opt.id === 'talk' ? 'Talk (quest)' : opt.def.label);
     b.querySelector('.mi-meta').textContent = opt.ok ? metaFor(opt, npc) : opt.why;
     b.querySelector('kbd').textContent = label;
     b.addEventListener('click', () => choose(target, opt));
@@ -585,13 +709,56 @@ function closeMenu() {
 
 /* ── input ─────────────────────────────────────────────────────────── */
 let drag = null;
+const fingers = new Map();
+let pinch = null;
+
+function setZoom(z) {
+  userZoom = Math.max(0.45, Math.min(1.8, z));
+  write(KEY.zoom, userZoom);
+}
+canvas.addEventListener('wheel', e => {
+  if (screen !== 'play') return;
+  e.preventDefault();
+  closeMenu();
+  setZoom(userZoom * Math.exp(-e.deltaY * 0.0012));
+}, { passive: false });
+
+function aimGhost(px, py) {
+  const [wx, wy] = toWorld(px, py);
+  const g = Art.unIso(wx, wy);
+  const t = TYPES[placing.type];
+  const x = Math.round(g.x - t.w / 2), y = Math.round(g.y - t.d / 2);
+  if (x === placing.x && y === placing.y) return false;
+  Object.assign(placing, { x, y, ok: sim.canPlace(placing.type, x, y) });
+  return true;
+}
+
 canvas.addEventListener('pointerdown', e => {
   if (screen !== 'play') return;
+  fingers.set(e.pointerId, [e.clientX, e.clientY]);
+  if (fingers.size === 2) {
+    const [a, b] = [...fingers.values()];
+    pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), z: userZoom };
+    drag = null;
+    closeMenu();
+    return;
+  }
   drag = { x: e.clientX, y: e.clientY, cx: view.x, cy: view.y, moved: false, id: e.pointerId };
   try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
 });
 canvas.addEventListener('pointermove', e => {
   if (screen !== 'play') return;
+  if (fingers.has(e.pointerId)) fingers.set(e.pointerId, [e.clientX, e.clientY]);
+  if (pinch && fingers.size === 2) {
+    const [a, b] = [...fingers.values()];
+    setZoom(pinch.z * Math.hypot(a[0] - b[0], a[1] - b[1]) / (pinch.d || 1));
+    return;
+  }
+  if (placing && !drag && e.pointerType === 'mouse') {
+    const r = canvas.getBoundingClientRect();
+    aimGhost(e.clientX - r.left, e.clientY - r.top);
+    return;
+  }
   if (drag && drag.id === e.pointerId) {
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
     if (drag.moved || Math.hypot(dx, dy) > 10) {
@@ -611,6 +778,8 @@ canvas.addEventListener('pointermove', e => {
 });
 canvas.addEventListener('pointerleave', () => { hover = null; });
 function endDrag(e, tap) {
+  fingers.delete(e.pointerId);
+  if (pinch) { if (!fingers.size) pinch = null; return; }
   if (!drag || drag.id !== e.pointerId) return;
   const moved = drag.moved;
   drag = null;
@@ -621,6 +790,12 @@ function endDrag(e, tap) {
   if (!tap || screen !== 'play' || dialog.length || !scenery) return;
   const r = canvas.getBoundingClientRect();
   const px = e.clientX - r.left, py = e.clientY - r.top;
+  if (placing) {
+    // A mouse sets down where it clicks; a finger taps to aim, then taps again.
+    const moved = aimGhost(px, py);
+    if (!moved || e.pointerType === 'mouse') setDown();
+    return;
+  }
   const hit = pickAt(px, py);
   highlight = null;
   keyPick = null;
@@ -645,6 +820,26 @@ document.addEventListener('keydown', e => {
     if ((k === 'enter' || k === ' ') && !onButton) { e.preventDefault(); nextLine(); }
     return;
   }
+  if (panel) {
+    if (k === 'escape') closePanel();
+    return;
+  }
+  if (placing) {
+    const step = { arrowup: [0, -1], arrowdown: [0, 1], arrowleft: [-1, 0], arrowright: [1, 0] }[k];
+    if (step) {
+      e.preventDefault();
+      const r = sim.map.house;
+      const x = placing.x === null ? r.x + r.w - 2 : placing.x + step[0], y = placing.y === null ? r.y + 1 : placing.y + step[1];
+      Object.assign(placing, { x, y, ok: sim.canPlace(placing.type, x, y) });
+      announce(placing.ok ? 'Free spot' : 'Blocked');
+    } else if (k === 'enter' && !onButton) setDown();
+    else if (k === 'escape') stopPlacing();
+    return;
+  }
+  if (k === 'm') { toggleMinimap(); return; }
+  if (k === '+' || k === '=') { setZoom(userZoom * 1.2); return; }
+  if (k === '-') { setZoom(userZoom / 1.2); return; }
+  if (k === 'h') { openHome(); return; }
   if (k === 'escape') {
     if (menu) { closeMenu(); canvas.focus({ preventScroll: true }); }
     else sim.clearQueue();
@@ -712,15 +907,24 @@ function showMe() {
     const ob = sim.step.objectives[i];
     if (sim.objectiveDone(ob, i)) continue;
     const plan = sim.suggestObjective(i);
+    if (plan && plan.place) {
+      toast('Set it down at home: press the sofa button');
+      openHome();
+      return;
+    }
     if (plan) {
       highlight = { target: plan.target, until: anim + 4 };
       view.pan = null;
       const opt = sim.actionsFor(plan.target).find(a => a.id === plan.action);
-      toast(targetName(plan.target) + ' → ' + (opt ? opt.def.label : ''));
+      if (plan.want) toast('Buy the ' + wareName(plan.want).toLowerCase() + ' at the shop');
+      else if (plan.takeErrand) toast('Pick an errand from the board');
+      else toast(targetName(plan.target) + ' → ' + (opt ? opt.label || opt.def.label : ''));
       return;
     }
   }
-  toast(sim.npcHere() ? 'Wait a little, or sleep on it' : 'The neighbours are asleep. Get some rest!');
+  const rank = sim.step.objectives.find((ob, i) => ob.type === 'rank' && !sim.objectiveDone(ob, i));
+  if (rank && sim.s.job) toast(sim.promotionNeeds());
+  else toast(sim.npcHere() ? 'Wait a little, or sleep on it' : 'The neighbours are asleep. Get some rest!');
 }
 $('showMe').addEventListener('click', showMe);
 $('questToggle').addEventListener('click', () => {
@@ -736,6 +940,10 @@ function updateHud() {
   const mm = Math.floor((s.t % 60) / 10) * 10;
   $('clock').textContent = 'Day ' + sim.day + ' · ' + ((Math.floor(h) + 11) % 12 + 1) + ':' + String(mm).padStart(2, '0') + (h < 12 ? 'am' : 'pm');
   $('money').textContent = '$' + s.money;
+  const wet = sim.weather() === 'rain';
+  $('weather').textContent = wet ? '🌧️' : h >= 6 && h < 19 ? '☀️' : '🌙';
+  $('weather').setAttribute('aria-label', wet ? 'Raining' : 'Clear');
+  $('homeBtn').classList.toggle('has-new', Object.keys(s.storage).length > 0);
   const m = sim.mood();
   $('mood').textContent = m >= 70 ? '😄' : m >= 45 ? '🙂' : m >= 28 ? '😕' : '😫';
   $('mood').title = 'Mood: ' + (m >= 70 ? 'great' : m >= 45 ? 'fine' : m >= 28 ? 'grumpy' : 'awful');
@@ -749,10 +957,11 @@ function updateHud() {
   }
 
   const st = sim.step;
-  const sig = s.step + '|' + (st ? st.objectives.map((ob, i) => sim.objectiveProgress(ob, i)[0]).join(',') : '');
+  const e = s.errand;
+  const sig = s.step + '|' + (st ? st.objectives.map((ob, i) => sim.objectiveProgress(ob, i)[0]).join(',') : '') + '|' + (e ? e.text + e.have : '');
   if (sig !== lastQuestSig && st) {
     lastQuestSig = sig;
-    $('questStep').textContent = sim.map.chapter + ' · ' + (s.step + 1) + '/' + sim.map.steps.length;
+    $('questStep').textContent = sim.map.acts[st.act] + ' · ' + (s.step + 1) + '/' + sim.map.steps.length;
     $('questTitle').textContent = st.title;
     const ul = $('questList');
     ul.textContent = '';
@@ -763,15 +972,25 @@ function updateHud() {
       li.textContent = ob.label + (want > 1 && have < want ? ' (' + Math.min(have, want) + '/' + want + ')' : '');
       ul.appendChild(li);
     });
+    if (e) {
+      const li = document.createElement('li');
+      li.className = 'errand';
+      li.textContent = e.text + (e.count > 1 ? ' (' + e.have + '/' + e.count + ')' : '') + ' · $' + e.money;
+      ul.appendChild(li);
+    }
   }
 
   const bag = [];
+  if (s.job) bag.push('💼 ' + JOBS[s.job].titles[sim.rank()] + ' $' + JOBS[s.job].pay[sim.rank()]);
+  for (const [id, p] of Object.entries(PERKS)) if (sim.perk(id)) bag.push(p.icon + ' ' + p.label);
+  if (sim.comfort()) bag.push('🏠 Comfort ' + sim.comfort());
   for (const [id, n] of Object.entries(s.inv)) if (n > 0) bag.push(ITEMS[id].icon + ' ' + n + ' ' + ITEMS[id].label);
   for (const id of Object.keys(SKILLS)) {
     const l = levelOf(s.xp[id]);
     if (l > 0) bag.push(SKILLS[id].icon + ' ' + SKILLS[id].label + ' ' + l);
   }
   for (const n of sim.map.npcs) if (s.friends[n.id] >= 1) bag.push('♥ ' + n.name + ' ' + Math.floor(s.friends[n.id]));
+  if (s.job) bag.push('📈 ' + sim.promotionNeeds());
   const bagText = bag.join('|');
   const bagEl = $('bag');
   if (bagEl.dataset.sig !== bagText) {
@@ -784,6 +1003,248 @@ function updateHud() {
     }
   }
   updateQueue();
+  drawMinimap();
+}
+
+/* ── little map ────────────────────────────────────────────────────── */
+const GROUND = { water: '#4aa6da', road: '#6d6f7a', pave: '#d9d6cf', path: '#e7d3ac', dirt: '#c29a6b', soil: '#8a6240', wood: '#c98f5a', plank: '#d9a673', tile: '#cfe9ee', check: '#efc0ae', dock: '#a9764a', grass: '#93cf6a', lawn: '#a3db73' };
+const miniScale = () => {
+  const m = sim.map, c = $('minimap');
+  const k = Math.min(c.width / ((m.w + m.h) * 2), c.height / ((m.w + m.h)));
+  return { k, ox: c.width / 2 - (m.w - m.h) * k, oy: (c.height - (m.w + m.h) * k) / 2 };
+};
+const miniAt = (x, y) => { const { k, ox, oy } = miniScale(); return [ox + (x - y) * 2 * k, oy + (x + y) * k]; };
+
+function miniGround() {
+  const c = document.createElement('canvas');
+  c.width = $('minimap').width; c.height = $('minimap').height;
+  const g = c.getContext('2d');
+  const quad = (x, y, w, d, fill) => {
+    g.beginPath();
+    g.moveTo(...miniAt(x, y));
+    g.lineTo(...miniAt(x + w, y));
+    g.lineTo(...miniAt(x + w, y + d));
+    g.lineTo(...miniAt(x, y + d));
+    g.closePath();
+    g.fillStyle = fill; g.fill();
+  };
+  for (let y = 0; y < sim.map.h; y++) for (let x = 0; x < sim.map.w; x++) quad(x, y, 1.04, 1.04, GROUND[sim.floor[y][x]] || sim.map.palette.ground);
+  const colours = { tree: '#3f7d3a', pine: '#2f6236', palm: '#3f8f4a', rock: '#8b8f9a', bush: '#5b4bd1', shack: '#f4645f', lighthouse: '#e2493f', fountain: '#2f7fb2', campfire: '#ff8a3c', stall: '#f4645f', sawmill: '#8a5a3b', shed: '#b5563f', hotspring: '#7fd4d0' };
+  for (const o of sim.objects) if (colours[o.type]) quad(o.x, o.y, o.w, o.d, colours[o.type]);
+  g.strokeStyle = '#5a3b30';
+  g.lineWidth = 1.4;
+  for (const [dir, x, y, len] of sim.map.walls) {
+    g.beginPath();
+    g.moveTo(...miniAt(x, y));
+    g.lineTo(...miniAt(dir === 'h' ? x + len : x, dir === 'h' ? y : y + len));
+    g.stroke();
+  }
+  mini = { canvas: c, map: sim.map.id };
+}
+
+function drawMinimap() {
+  const c = $('minimap');
+  c.hidden = !showMinimap || !!placing;
+  if (c.hidden) return;
+  if (!mini || mini.map !== sim.map.id) miniGround();
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, c.width, c.height);
+  g.drawImage(mini.canvas, 0, 0);
+  const dot = (x, y, r, fill) => {
+    const [px, py] = miniAt(x + 0.5, y + 0.5);
+    g.beginPath(); g.arc(px, py, r, 0, Math.PI * 2);
+    g.fillStyle = fill; g.fill();
+    g.lineWidth = 1.5; g.strokeStyle = '#2b1c18'; g.stroke();
+  };
+  if (sim.npcHere()) for (const n of sim.s.npcs) dot(n.x, n.y, 3.6, sim.talkObjective(n.id) ? '#ffe14d' : '#fff');
+  if (highlight && highlight.until > anim) {
+    const t = sim.npc(highlight.target) || sim.byId.get(highlight.target);
+    if (t && Math.sin(anim * 8) > -0.4) dot(t.x, t.y, 7, '#ffe14d');
+  }
+  dot(sim.s.hero.x, sim.s.hero.y, 5, '#e2413c');
+}
+
+function toggleMinimap() {
+  showMinimap = !showMinimap;
+  write(KEY.minimap, showMinimap);
+  $('mapBtn').setAttribute('aria-pressed', String(showMinimap));
+  drawMinimap();
+}
+
+$('minimap').addEventListener('pointerdown', e => {
+  if (screen !== 'play') return;
+  const c = $('minimap'), r = c.getBoundingClientRect();
+  const { k, ox, oy } = miniScale();
+  const u = ((e.clientX - r.left) * c.width / r.width - ox) / (2 * k), v = ((e.clientY - r.top) * c.height / r.height - oy) / k;
+  const [x, y] = Art.iso((u + v) / 2, (v - u) / 2);
+  closeMenu();
+  view.pan = { x, y, active: false };
+  view.panUntil = anim + 6;
+});
+$('mapBtn').addEventListener('click', toggleMinimap);
+$('mapBtn').setAttribute('aria-pressed', String(showMinimap));
+$('zoomIn').addEventListener('click', () => { closeMenu(); setZoom(userZoom * 1.25); });
+$('zoomOut').addEventListener('click', () => { closeMenu(); setZoom(userZoom / 1.25); });
+$('recenter').addEventListener('click', () => { view.pan = null; highlight = null; });
+
+/* ── panels: shop, errand board, home ──────────────────────────────── */
+const wareName = id => UPGRADES[id] ? UPGRADES[id].label : TYPES[id].name;
+const wareIcon = id => UPGRADES[id] ? UPGRADES[id].icon : ({ fern: '🪴', floorlamp: '💡', softrug: '🟪', coffee: '☕', easel: '🎨', guitar: '🎸', aquarium: '🐠', record: '📀', arcade: '🕹️' })[id];
+const wareBlurb = id => {
+  if (UPGRADES[id]) return UPGRADES[id].blurb + (UPGRADES[id].comfort ? ' Comfort +' + UPGRADES[id].comfort + '.' : '');
+  const does = TYPES[id].actions.map(a => ACTIONS[a].label.toLowerCase()).join(', ');
+  return (does ? 'Lets you ' + does + '. ' : '') + 'Comfort +' + FURNITURE[id].comfort + '.';
+};
+
+function row(icon, title, text, buttons) {
+  const r = document.createElement('div');
+  r.className = 'row';
+  const i = document.createElement('span');
+  i.className = 'row-icon';
+  i.setAttribute('aria-hidden', 'true');
+  i.textContent = icon;
+  const mid = document.createElement('span');
+  mid.className = 'row-text';
+  const h = document.createElement('strong');
+  h.textContent = title;
+  const p = document.createElement('span');
+  p.textContent = text;
+  mid.append(h, p);
+  const acts = document.createElement('span');
+  acts.className = 'row-actions';
+  for (const [label, fn, disabled] of buttons) {
+    const b = button(label, 'pill', fn);
+    b.disabled = !!disabled;
+    b.setAttribute('aria-label', label + ': ' + title);
+    acts.appendChild(b);
+  }
+  r.append(i, mid, acts);
+  return r;
+}
+
+function openPanel(name, title) {
+  panel = name;
+  closeMenu();
+  stopPlacing();
+  $('panelTitle').textContent = title;
+  $('panelBody').textContent = '';
+  $('panel').hidden = false;
+  // A fresh panel takes the focus, and so does a redrawn one whose button just went away.
+  if (!$('panel').contains(document.activeElement)) $('panelClose').focus({ preventScroll: true });
+  return $('panelBody');
+}
+
+function closePanel() {
+  panel = null;
+  $('panel').hidden = true;
+  canvas.focus({ preventScroll: true });
+}
+$('panelClose').addEventListener('click', closePanel);
+
+function openShop() {
+  const top = $('panelBody').scrollTop;
+  const body = openPanel('shop', 'Shop · $' + sim.s.money);
+  for (const id of sim.wares()) {
+    const owned = !!(UPGRADES[id] && sim.s.owned[id]);
+    body.appendChild(row(wareIcon(id), wareName(id) + (FURNITURE[id] && sim.has(id) ? ' (yours)' : ''), wareBlurb(id), [[owned ? 'Owned' : '$' + sim.priceOf(id), () => {
+      if (!sim.buy(id)) { sound('no'); return; }
+      sound('cash');
+      handle(sim.drain());
+      updateHud();
+      if (screen !== 'play') return;
+      if (FURNITURE[id]) { closePanel(); startPlacing(id); }
+      else openShop();
+    }, owned || sim.s.money < sim.priceOf(id)]]));
+  }
+  body.scrollTop = top;
+}
+
+function openErrands() {
+  const body = openPanel('errands', 'Errand board');
+  const e = sim.s.errand;
+  if (e) {
+    body.appendChild(row('📌', 'On your plate', e.text + ' · $' + e.money, [['Drop it', () => { sim.dropErrand(); lastQuestSig = ''; openErrands(); }]]));
+  }
+  for (const x of sim.errandList()) {
+    const taken = !!sim.s.errandsTaken[x.index];
+    body.appendChild(row(x.type === 'deliver' ? ITEMS[x.item].icon : x.type === 'chat' ? '💬' : '🏃', x.text, 'Pays $' + x.money + ' and a little friendship', [[taken ? 'Taken' : 'Take', () => {
+      if (sim.takeErrand(x.index)) { sound('pick'); handle(sim.drain()); closePanel(); }
+      else { sound('no'); handle(sim.drain()); }
+    }, taken || !!e]]));
+  }
+  const note = document.createElement('p');
+  note.className = 'panel-note';
+  note.textContent = 'New errands go up every morning.';
+  body.appendChild(note);
+}
+
+function openHome() {
+  if (screen !== 'play' || dialog.length || sim.s.party) return;
+  const body = openPanel('home', 'Your home · comfort ' + sim.comfort());
+  const stored = Object.entries(sim.s.storage);
+  const note = document.createElement('p');
+  note.className = 'panel-note';
+  note.textContent = stored.length || sim.s.home.length ? 'Set things down anywhere inside your house. Comfort lifts your mood.' : 'Nothing here yet. Buy furniture at the town shop, then set it down at home.';
+  body.appendChild(note);
+  for (const [type, n] of stored) {
+    body.appendChild(row(wareIcon(type), TYPES[type].name + (n > 1 ? ' ×' + n : ''), 'In storage', [
+      ['Set down', () => { closePanel(); startPlacing(type); }],
+      ['Sell $' + Math.round(FURNITURE[type].price * 0.6), () => { sim.sellStored(type); sound('cash'); handle(sim.drain()); openHome(); }]
+    ]));
+  }
+  for (const f of sim.s.home) {
+    body.appendChild(row(wareIcon(f.type), TYPES[f.type].name, 'In your house', [['Move', () => { sim.pickUp(f.id); closePanel(); startPlacing(f.type); }]]));
+  }
+  for (const id of Object.keys(sim.s.owned)) body.appendChild(row(wareIcon(id), wareName(id), UPGRADES[id].blurb, []));
+}
+$('homeBtn').addEventListener('click', openHome);
+
+function startPlacing(type) {
+  placing = { type, x: null, y: null, ok: false };
+  closeMenu();
+  const r = sim.map.house;
+  const [x, y] = Art.iso(r.x + r.w / 2, r.y + r.h / 2);
+  view.pan = { x, y, active: false };
+  view.panUntil = anim + 1;
+  $('placing').hidden = false;
+  $('placingText').textContent = 'Tap a spot in your house for the ' + TYPES[type].name.toLowerCase();
+  $('minimap').hidden = true;
+  canvas.focus({ preventScroll: true });
+}
+
+function stopPlacing() {
+  placing = null;
+  $('placing').hidden = true;
+}
+
+function setDown() {
+  if (!placing) return;
+  if (placing.x === null) { toast('Choose a spot first'); return; }
+  if (!sim.place(placing.type, placing.x, placing.y)) { toast('It won’t fit there'); sound('no'); return; }
+  sound('done');
+  stopPlacing();
+  view.pan = null;
+  handle(sim.drain());
+  save();
+}
+$('placeHere').addEventListener('click', setDown);
+$('placeAuto').addEventListener('click', () => {
+  if (!placing) return;
+  if (!sim.autoPlace(placing.type)) { toast('No room. Move something first'); sound('no'); return; }
+  sound('done');
+  stopPlacing();
+  view.pan = null;
+  handle(sim.drain());
+  save();
+});
+$('placeCancel').addEventListener('click', () => { stopPlacing(); toast('Kept in storage'); });
+
+function actCard(n) {
+  const c = $('actCard');
+  c.textContent = 'Part ' + (n + 1) + ': ' + sim.map.acts[n];
+  c.classList.remove('show');
+  void c.offsetWidth;
+  c.classList.add('show');
 }
 
 function queueLabel(item) {
@@ -881,7 +1342,13 @@ function handle(events) {
     else if (e.type === 'level') { toast(SKILLS[e.skill].icon + ' ' + SKILLS[e.skill].label + ' level ' + e.level + '!'); sound('level'); }
     else if (e.type === 'chatted') { if (e.gain) floatText((e.gain > 0 ? '♥ +' : '♥ ') + e.gain, e.gain > 0 ? '#ff9fb8' : '#cbd5e1'); }
     else if (e.type === 'step') { toast('Quest complete: ' + e.title + (e.reward ? '  +$' + e.reward : '')); sound('quest'); lastQuestSig = ''; save(); }
-    else if (e.type === 'party') { sound('party'); closeMenu(); }
+    else if (e.type === 'party') { sound('party'); closeMenu(); closePanel(); stopPlacing(); view.pan = null; }
+    else if (e.type === 'shop') openShop();
+    else if (e.type === 'errands') openErrands();
+    else if (e.type === 'say') bubbles = bubbles.filter(b => b.npc !== e.npc).concat({ npc: e.npc, text: e.text, until: anim + 4 });
+    else if (e.type === 'errand') { toast('Errand done! +$' + e.money); sound('quest'); lastQuestSig = ''; }
+    else if (e.type === 'promoted') { toast('Promoted to ' + e.title + '! Now $' + e.pay + ' a shift'); sound('level'); }
+    else if (e.type === 'act') actCard(e.act);
     else if (e.type === 'chapter') finishChapter(e);
   }
 }
@@ -923,6 +1390,8 @@ function openOverlay(name) {
   dialog = [];
   afterDialog = null;
   $('dialog').hidden = true;
+  closePanel();
+  stopPlacing();
   $('hud').hidden = true;
   $('overlay').hidden = false;
   document.body.classList.remove('playing');
@@ -969,10 +1438,10 @@ function showTitle() {
   sim = null;
   window.porchSound && window.porchSound.setTheme(0);
   card.appendChild(el('h2', 'logo', 'Porchlight Stories'));
-  card.appendChild(el('p', 'lede', 'Move in, look after yourself, make friends and finish a short story. Pick where your new life starts.'));
+  card.appendChild(el('p', 'lede', 'Move in, look after yourself, make friends and finish a story in three acts. Pick where your new life starts.'));
 
   const saved = read(KEY.save, null);
-  if (saved && saved.v === 1 && MAP_BY_ID[saved.map] && saved.hero && !saved.done) {
+  if (saved && saved.v === SAVE_VERSION && MAP_BY_ID[saved.map] && saved.hero && !saved.done) {
     const map = MAP_BY_ID[saved.map];
     card.appendChild(button('▶ Continue: ' + saved.hero.name + ' in ' + map.name + ', day ' + (Math.floor(saved.t / 1440) + 1), 'primary continue', () => begin(saved, false)));
   }
@@ -1099,6 +1568,10 @@ function begin(state, fresh) {
   hover = null;
   view.pan = null;
   view.snap = true;
+  bubbles = [];
+  mini = null;
+  closePanel();
+  stopPlacing();
   lastQueueSig = '-';
   lastQuestSig = '';
   $('quest').classList.toggle('closed', window.matchMedia('(max-width: 640px), (max-height: 520px)').matches);
@@ -1143,7 +1616,7 @@ function frame(now) {
   const dt = Math.min(0.1, (now - (last || now)) / 1000);
   last = now;
   if (screen !== 'play' || !sim) return;
-  const running = speed > 0 && !dialog.length && !document.hidden;
+  const running = speed > 0 && !dialog.length && !panel && !placing && !document.hidden;
   if (running) {
     anim += dt;
     handle(sim.update(dt, speed));
@@ -1170,4 +1643,4 @@ showTitle();
 requestAnimationFrame(frame);
 
 // Handle for browser tests.
-window.__porch = { get sim() { return sim; }, showTitle, showCreate: id => showCreate(MAP_BY_ID[id]), setSpeed, toScreen: id => toScreen(...targetPoint(id)), types: TYPES, clock12 };
+window.__porch = { get sim() { return sim; }, showTitle, showCreate: id => showCreate(MAP_BY_ID[id]), setSpeed, setZoom, openShop, openHome, openErrands, startPlacing, toScreen: id => toScreen(...targetPoint(id)), types: TYPES, clock12 };

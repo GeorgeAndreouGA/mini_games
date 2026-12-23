@@ -1,40 +1,83 @@
-// Build-time check: every map is walkable and every chapter can be finished.
+// Build-time check: every town is walkable and every chapter can be finished.
 // A simple bot plays each story through the same rules the browser uses.
-import { MAPS, NEEDS, TRAITS } from '../js/porch-data.js';
+import { NEEDS, TRAITS } from '../js/porch-data.js';
+import { MAPS } from '../js/porch-maps.js';
 import { Sim, newState, MIN_PER_SEC } from '../js/porch-sim.js';
 
 const verbose = process.argv.includes('--verbose');
+const only = process.argv.find(a => MAPS.some(m => m.id === a));
 let failed = false;
 const fail = msg => { failed = true; console.error('  FAIL ' + msg); };
 
 function checkMap(map) {
   const state = newState(map.id, { name: 'Bot', look: {}, trait: 'early' });
-  // Turn on everything that appears later so it gets checked too.
-  state.flags = { record: true, shack: true };
+  state.flags = { shack: true };
   const sim = new Sim(state);
   for (const o of sim.objects) {
-    if (!o.def.actions.length) continue;
+    if (!o.def.actions.length && !o.job) continue;
     const tiles = sim.useTiles(o);
-    if (!tiles.length || !sim.path(state.hero, tiles)) fail(map.id + ': cannot reach ' + o.id);
+    if (!tiles.length || !sim.path(state.hero, tiles)) fail(map.id + ': cannot reach ' + o.id + ' at ' + o.x + ',' + o.y);
   }
   for (const npc of map.npcs) {
-    const [x, y, w, h] = npc.area;
-    let open = 0;
-    for (let j = y; j < y + h; j++) {
-      for (let i = x; i < x + w; i++) if (sim.walkable(i, j) && sim.path(state.hero, [{ x: i, y: j }])) open++;
+    for (const [hour, [x, y, w, h]] of npc.plan) {
+      let open = 0;
+      for (let j = y; j < y + h; j++) {
+        for (let i = x; i < x + w; i++) if (sim.walkable(i, j) && sim.path(state.hero, [{ x: i, y: j }])) open++;
+      }
+      if (open < 2) fail(map.id + ': ' + npc.id + ' has nowhere to stand at ' + hour + 'h');
     }
-    if (open < 2) fail(map.id + ': ' + npc.id + ' has nowhere to stand');
-    const start = state.npcs.find(n => n.id === npc.id);
-    if (!sim.walkable(start.x, start.y)) fail(map.id + ': ' + npc.id + ' starts inside something at ' + start.x + ',' + start.y);
   }
   if (!sim.walkable(map.home.x, map.home.y)) fail(map.id + ': home tile is blocked');
+  // Two objects must never share a tile.
+  const used = new Map();
+  for (const o of sim.objects) {
+    if (o.def.flat) continue;
+    for (let j = o.y; j < o.y + o.d; j++) {
+      for (let i = o.x; i < o.x + o.w; i++) {
+        const k = i + ',' + j;
+        if (used.has(k)) fail(map.id + ': ' + o.id + ' overlaps ' + used.get(k) + ' at ' + k);
+        used.set(k, o.id);
+        if (i >= map.w || j >= map.h || sim.floor[j][i] === 'water' && !['boat', 'rock'].includes(o.type)) fail(map.id + ': ' + o.id + ' is off the ground at ' + k);
+      }
+    }
+  }
+  // The spare room must have space for every piece of furniture at once.
+  state.money = 100000;
+  const want = sim.wares().filter(id => !['cloudbed', 'rainshower', 'chefstove', 'bike', 'rod', 'can', 'basket'].includes(id));
+  for (const id of want) {
+    sim.buy(id);
+    if (!sim.autoPlace(id)) fail(map.id + ': no room at home for ' + id);
+  }
+  if (!sim.houseReachable()) fail(map.id + ': furniture walls something off');
+  for (const id of state.home.map(f => f.id)) sim.pickUp(id);
+  if (state.home.length) fail(map.id + ': furniture would not pick up');
 }
 
-function play(map, trait) {
-  const state = newState(map.id, { name: 'Bot', look: {}, trait }, 7);
+/* Stopping a job before it finishes must not lose what was paid for it. */
+function checkCancel() {
+  const state = newState('harbor', { name: 'Bot', look: {}, trait: 'cook' }, 3);
   const sim = new Sim(state);
-  let real = 0, faints = 0, lastStep = 0;
-  const limit = 25 * 1440;
+  state.money = 200;
+  const shack = sim.objects.find(o => o.type === 'shack');
+  sim.enqueue({ target: shack.id, action: 'repair' });
+  for (let i = 0; i < 900 && !(state.cur && state.cur.phase === 'act'); i++) sim.tick(1);
+  if (state.money !== 50) fail('cancel: repair did not start, $' + state.money);
+  sim.cancel(0);
+  if (state.money !== 200 || state.flags.shack) fail('cancel: repair money was not returned, $' + state.money);
+  state.inv.fish = 1;
+  const grill = sim.objects.find(o => o.type === 'grill');
+  sim.enqueue({ target: grill.id, action: 'grill' });
+  for (let i = 0; i < 900 && !(state.cur && state.cur.phase === 'act'); i++) sim.tick(1);
+  if (state.inv.fish !== 0) fail('cancel: grilling did not start');
+  sim.clearQueue();
+  if (state.inv.fish !== 1) fail('cancel: the fish was not returned');
+}
+
+function play(map, trait, seed) {
+  const state = newState(map.id, { name: 'Bot', look: {}, trait }, seed);
+  const sim = new Sim(state);
+  let real = 0, faints = 0, want = null, take = false;
+  const limit = 40 * 1440;
   while (!state.done && state.t < limit) {
     if (!state.cur && !state.queue.length) {
       const n = state.needs;
@@ -46,54 +89,51 @@ function play(map, trait) {
       if (!plan && sim.step) {
         for (let i = 0; i < sim.step.objectives.length && !plan; i++) plan = sim.suggestObjective(i);
       }
+      // Nothing to do for the story: go to work, then look after yourself.
+      if (!plan && state.job && state.daily.shift !== sim.day) plan = sim.planAction(['workshift'], 9);
       if (!plan && n[low] < 75) plan = sim.suggestNeed(low);
       if (!plan) plan = sim.suggestNeed('fun');
-      if (plan) sim.enqueue(plan);
+      if (plan && plan.place) {
+        if (!sim.autoPlace(plan.place)) { fail(map.id + ': could not place ' + plan.place); break; }
+      } else if (plan) {
+        want = plan.want || null;
+        take = !!plan.takeErrand;
+        sim.enqueue({ target: plan.target, action: plan.action });
+      }
     }
     real += 1 / (MIN_PER_SEC * sim.clockBoost());
     sim.tick(1);
     for (const e of sim.drain()) {
       if (e.type === 'toast' && /dozed|brought/.test(e.text)) faints++;
+      if (e.type === 'shop' && want) { if (sim.buy(want)) want = null; }
+      if (e.type === 'errands' && take) {
+        const list = sim.errandList();
+        // Deliveries that are already in the bag first, then whatever is quickest.
+        const pick = list.find(x => x.type === 'deliver' && state.inv[x.item] >= x.n && !state.errandsTaken[x.index]) ||
+          [list[2], list[1], list[0]].find(x => !state.errandsTaken[x.index]);
+        if (pick) sim.takeErrand(pick.index);
+        take = false;
+      }
       if (e.type === 'step' && verbose) console.log('    day ' + sim.day + ' ' + (sim.hour | 0) + 'h  done: ' + e.title + '  $' + state.money);
     }
-    lastStep = state.step;
   }
   if (!state.done) {
-    fail(map.id + ' (' + trait + '): stuck at step ' + (lastStep + 1) + ' "' + sim.step.title + '" money=$' + state.money +
-      ' needs=' + NEEDS.map(k => k + ':' + Math.round(state.needs[k])).join(' ') + ' inv=' + JSON.stringify(state.inv));
+    fail(map.id + ' (' + trait + '): stuck at step ' + (state.step + 1) + ' "' + sim.step.title + '" day ' + sim.day + ' money=$' + state.money + ' job=' + state.job +
+      ' needs=' + NEEDS.map(k => k + ':' + Math.round(state.needs[k])).join(' ') + ' inv=' + JSON.stringify(state.inv) + ' prog=' + JSON.stringify(sim.step.objectives.map((o, i) => sim.objectiveProgress(o, i))) + ' errand=' + JSON.stringify(state.errand));
     return null;
   }
   return { days: state.done.days, stars: state.done.stars, secs: Math.round(real), faints };
 }
 
-/* Stopping a job before it finishes must not lose what was paid for it. */
-function checkCancel() {
-  const state = newState('harbor', { name: 'Bot', look: {}, trait: 'cook' }, 3);
-  const sim = new Sim(state);
-  state.money = 200;
-  const shack = sim.objects.find(o => o.type === 'shack');
-  sim.enqueue({ target: shack.id, action: 'repair' });
-  for (let i = 0; i < 600 && !(state.cur && state.cur.phase === 'act'); i++) sim.tick(1);
-  if (state.money !== 90) fail('cancel: repair did not start');
-  sim.cancel(0);
-  if (state.money !== 200 || state.flags.shack) fail('cancel: repair money was not returned, $' + state.money);
-  state.inv.fish = 1;
-  const grill = sim.objects.find(o => o.type === 'grill');
-  sim.enqueue({ target: grill.id, action: 'grill' });
-  for (let i = 0; i < 600 && !(state.cur && state.cur.phase === 'act'); i++) sim.tick(1);
-  if (state.inv.fish !== 0) fail('cancel: grilling did not start');
-  sim.clearQueue();
-  if (state.inv.fish !== 1) fail('cancel: the fish was not returned');
-}
-
 checkCancel();
 for (const map of MAPS) {
+  if (only && map.id !== only) continue;
   checkMap(map);
   const rows = [];
-  for (const trait of Object.keys(TRAITS)) {
-    const r = play(map, trait);
+  Object.keys(TRAITS).forEach((trait, i) => {
+    const r = play(map, trait, 7 + i * 1013);
     if (r) rows.push(trait + ' day ' + r.days + ' (' + r.stars + '★, ' + Math.floor(r.secs / 60) + ':' + String(r.secs % 60).padStart(2, '0') + ' at 1x' + (r.faints ? ', ' + r.faints + ' faints' : '') + ')');
-  }
+  });
   console.log(map.name + ' (par ' + map.par + '): ' + rows.join(' | '));
 }
 

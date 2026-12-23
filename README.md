@@ -229,7 +229,7 @@ Online games share one small server, [`realtime/`](realtime/). There are no acco
 
 ## Phones, Tablets and Accessibility
 
-- **Phone landscape layouts.** Every game has a layout for a phone held sideways, with a settings gear (a settings menu in Bazaar Breach) and on-screen controls that fit the screen, as well as layouts for portrait phones, tablets and desktop.
+- **Phone landscape layouts.** Every game has a layout for a phone held sideways, with a settings gear (a settings menu in Bazaar Breach and Ninth Bell) and on-screen controls that fit the screen, as well as layouts for portrait phones, tablets and desktop.
 - **Landscape-only games.** Shamble Town, Jet Courier, Duel Party, Bazaar Breach and Ninth Bell are made for a phone held sideways. In portrait a full-screen "turn your phone" card is shown (pure CSS, so it works before any script runs) and the game pauses. On Chrome for Android the first tap also goes fullscreen and locks the orientation to landscape; iOS cannot lock the screen, so there the card waits for the player to rotate. The logic lives in `js/landscape-guard.js` in each of those games.
 - **Big boards on a PC.** In a desktop browser window (at least 1000×560, wider than 5:4, mouse input) the board fills the height of the window, and the title, scores and buttons sit in a column beside it. Phones, tablets and narrow windows keep the stacked layouts. The shared rules are in `hub/css/desktop-fit.css`; games with a fixed pixel size also render at a higher resolution there (`js/crisp.js`). Snake keeps its own header, and Bazaar Breach and Ninth Bell are already full screen.
 - **Reduced motion.** The hub and the games follow the OS "reduce motion" setting by default, and every settings panel has a Motion toggle.

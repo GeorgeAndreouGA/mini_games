@@ -5,7 +5,7 @@ import sharp from 'sharp';
 import { resolve } from 'node:path';
 import { Document } from '@gltf-transform/core';
 import { quantize } from '@gltf-transform/functions';
-import { Matrix4, Quaternion, Vector3 } from 'three';
+import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
 import { io, localMatrix, mat4Of, parentNode, skinPrimitive, worldMatrix , writeGltf } from './lib.mjs';
 import { atlas, collect, createMaterial, createPrimitive, merge, simplify } from './meshes.mjs';
 
@@ -21,6 +21,62 @@ const CLIPS = {
   reload: { from: 'reload idle' },
   death: { from: 'simple death', hold: true },
   crouchDeath: { from: 'crouch death', hold: true }
+};
+// Moves from Kay Lousberg's CC0 KayKit set (the `kit` source), fitted over the
+// soldier's own poses. `legs` covers the hips and legs, `top` everything from the
+// waist up; `timing` says which of the two sets the clip's length. The set's
+// figures are short and round, so their leg swings are toned down (`swing`) and
+// `ground` keeps the grown man's feet (or back) on the floor.
+const AIM = ['soldier', 'simple shoot'];
+const STAND = ['soldier', 'idle simple'];
+const kit = (name) => ['kit', name];
+const MIXED = {
+  strafeLeft: { legs: kit('Running_Strafe_Left'), top: AIM, loco: true, bob: 0.3, swing: 0.6, ground: 'cycle' },
+  strafeRight: { legs: kit('Running_Strafe_Right'), top: AIM, loco: true, bob: 0.3, swing: 0.6, ground: 'cycle' },
+  jump: { legs: kit('Jump_Idle'), top: AIM, loco: true, bob: 0 },
+  land: { legs: kit('Jump_Land'), top: AIM, loco: true, swing: 0.75, ground: 'frame', hold: true },
+  flinchHead: { legs: STAND, top: kit('Hit_A'), timing: 'top', hold: true },
+  flinchBody: { legs: STAND, top: kit('Hit_B'), timing: 'top', hold: true },
+  cheer: { legs: STAND, top: kit('Cheer'), timing: 'top' },
+  // Its last pose leans on a big round head: lay it the rest of the way down.
+  deathBack: { legs: kit('Death_A'), top: kit('Death_A'), ground: 'frame', flat: true, hold: true },
+  deathTwist: { legs: kit('Death_B'), top: kit('Death_B'), ground: 'frame', hold: true }
+};
+// A throw and a knife slash, posed by hand: where each upper arm and forearm
+// points (x = the soldier's left, y up, z ahead) and how the chest turns and
+// leans, in degrees. Keys are [time 0..1, pose].
+const GUARD = { LeftArm: [0.35, -0.75, 0.45], LeftForeArm: [-0.45, 0.15, 0.88] };
+const READY = { ...GUARD, RightArm: [-0.45, -0.8, 0.35], RightForeArm: [0.1, -0.05, 1], turn: 0, lean: 4 };
+const KEYED = {
+  throw: {
+    seconds: 1.2,
+    keys: [
+      [0, READY],
+      [0.34, { LeftArm: [0.3, -0.1, 0.95], LeftForeArm: [-0.15, 0.15, 0.98], RightArm: [-0.75, 0.3, -0.6], RightForeArm: [-0.15, 0.95, -0.25], turn: -32, lean: -6 }],
+      [0.52, { ...GUARD, RightArm: [-0.4, 0.55, 0.72], RightForeArm: [-0.1, 0.45, 0.9], turn: 14, lean: 12 }],
+      [0.72, { ...GUARD, RightArm: [0.05, -0.45, 0.9], RightForeArm: [0.55, -0.65, 0.5], turn: 24, lean: 18 }],
+      [1, READY]
+    ]
+  },
+  knife: {
+    seconds: 1,
+    keys: [
+      [0, READY],
+      [0.26, { ...GUARD, RightArm: [-0.8, 0.15, 0.1], RightForeArm: [-0.15, 0.85, 0.5], turn: -28, lean: 2 }],
+      [0.48, { ...GUARD, RightArm: [-0.15, -0.2, 0.97], RightForeArm: [0.45, -0.25, 0.86], turn: 16, lean: 12 }],
+      [0.66, { ...GUARD, RightArm: [0.2, -0.6, 0.78], RightForeArm: [0.75, -0.5, 0.42], turn: 30, lean: 14 }],
+      [1, READY]
+    ]
+  }
+};
+const LEGS = /^(Hips|(Left|Right)(UpLeg|Leg|Foot|ToeBase))$/;
+// KayKit bone names -> the Mixamo names the soldiers use.
+const KIT_BONES = {
+  hips: 'Hips', spine: 'Spine', chest: 'Spine1', head: 'Head',
+  'upperarm.l': 'LeftArm', 'lowerarm.l': 'LeftForeArm', 'hand.l': 'LeftHand',
+  'upperarm.r': 'RightArm', 'lowerarm.r': 'RightForeArm', 'hand.r': 'RightHand',
+  'upperleg.l': 'LeftUpLeg', 'lowerleg.l': 'LeftLeg', 'foot.l': 'LeftFoot', 'toes.l': 'LeftToeBase',
+  'upperleg.r': 'RightUpLeg', 'lowerleg.r': 'RightLeg', 'foot.r': 'RightFoot', 'toes.r': 'RightToeBase'
 };
 const BODY_SLOTS = { uniform: 1024, helmet: 512, boots: 512, pouch: 512, 'pouch.002': 512, 'lambert1.003': 512, face: 256, mask: 256, night_vis_goggles: 256, gloves: 256, eyes: 128 };
 
@@ -149,43 +205,138 @@ function matchedRest(source, target) {
   return rest;
 }
 
-function retarget(source, target, animations) {
-  const matched = matchedRest(source, target);
-  const sHips = source.byName.get('Hips');
+/** A source skeleton with its clips, ready to drive `target`. */
+function driver(rig, animations, target) {
+  return { rig, animations, matched: matchedRest(rig, target), hips: rig.byName.get('Hips') };
+}
+
+function track(from, name, max) {
+  const anim = from.animations.find((a) => a.getName() === name);
+  if (!anim) throw new Error('missing clip ' + name);
+  const start = startTime(anim);
+  return { from, anim, start, length: Math.min(duration(anim) - start, max || Infinity) };
+}
+
+/** World rotation of every source bone, and where the hips are, `at` seconds in. */
+function sample(t, at) {
+  const locals = sampleAnimation(t.anim, t.start + (t.length ? at % (t.length + 1e-6) : 0));
+  const rotation = new Map();
+  let hips = null;
+  for (const b of t.from.rig.bones) {
+    const m = worldMatrix(b.node, locals);
+    const p = new Vector3();
+    const q = new Quaternion();
+    m.decompose(p, q, new Vector3());
+    rotation.set(b.name, q);
+    if (b.name === 'Hips') hips = p;
+  }
+  return { rotation, hips };
+}
+
+/** The hand-posed upper body at `k` (0..1) as world rotations per bone. */
+function keyed(target, spec, k) {
+  const { keys } = spec;
+  let i = 0;
+  while (i < keys.length - 2 && keys[i + 1][0] <= k) i++;
+  const [t0, a] = keys[i];
+  const [t1, b] = keys[i + 1];
+  let u = Math.min(1, Math.max(0, (k - t0) / (t1 - t0)));
+  u = u * u * (3 - 2 * u);
+  const mix = (name) => new Vector3().fromArray(a[name]).normalize().lerp(new Vector3().fromArray(b[name]).normalize(), u).normalize();
+  const rad = (name) => ((a[name] + (b[name] - a[name]) * u) * Math.PI) / 180;
+  const out = new Map();
+  for (const name of ['LeftArm', 'LeftForeArm', 'RightArm', 'RightForeArm']) {
+    const bone = target.byName.get(name);
+    const bind = target.byName.get(aimChild(name)).position.clone().sub(bone.position).normalize();
+    out.set(name, new Quaternion().setFromUnitVectors(bind, mix(name)).multiply(bone.rotation));
+  }
+  // The turn is split between the two lower spine joints.
+  const half = new Quaternion().setFromEuler(new Euler(rad('lean') / 2, rad('turn') / 2, 0, 'YXZ'));
+  out.set('Spine', half.clone().multiply(target.byName.get('Spine').rotation));
+  out.set('Spine1', half.clone().multiply(half).multiply(target.byName.get('Spine1').rotation));
+  return out;
+}
+
+/** Where every bone ends up, given the hips' place and each bone's turn. */
+function jointPlaces(target, desired, hips) {
+  const at = new Map();
+  for (const b of target.bones) {
+    if (b.name === 'Hips') at.set(b.name, hips.clone());
+    else if (b.parent && at.has(b.parent.name)) {
+      const offset = b.position.clone().sub(b.parent.position).applyQuaternion(b.parent.rotation.clone().invert());
+      at.set(b.name, offset.applyQuaternion(desired.get(b.parent.name)).add(at.get(b.parent.name)));
+    }
+  }
+  return at;
+}
+
+// How far each of these bones sits from the floor when the body rests on it.
+const REST_ON = { Hips: 0.14, Spine1: 0.15, Head: 0.14, LeftHand: 0.04, RightHand: 0.04, LeftLeg: 0.07, RightLeg: 0.07 };
+
+/** How far the pose's lowest part is above (+) or below (-) the floor. */
+function clearance(target, at) {
+  let low = Infinity;
+  for (const name of ['LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase']) {
+    if (at.has(name)) low = Math.min(low, at.get(name).y - target.byName.get(name).position.y);
+  }
+  for (const [name, gap] of Object.entries(REST_ON)) {
+    if (name !== 'Hips' && at.has(name)) low = Math.min(low, at.get(name).y - gap);
+  }
+  return Math.min(low, at.get('Hips').y - REST_ON.Hips);
+}
+
+function retarget(source, target, animations, kitRig, kitAnimations) {
+  const sources = {
+    soldier: driver(source, animations, target),
+    kit: driver(kitRig, kitAnimations, target)
+  };
   const tHips = target.byName.get('Hips');
-  const ratio = tHips.position.y / sHips.position.y;
   const bones = target.bones.filter((b) => b.parent);
+  const specs = [
+    ...Object.entries(CLIPS).map(([name, c]) => [name, { legs: ['soldier', c.from], top: ['soldier', c.from], max: c.max, loco: c.loco, hold: c.hold }]),
+    ...Object.entries(MIXED)
+  ];
+  for (const [name, move] of Object.entries(KEYED)) specs.push([name, { legs: STAND, top: STAND, keyed: move, timing: 'keyed', hold: true }]);
+  const stand = track(sources.soldier, STAND[1]);
+  const standing = sample(stand, 0);
   const clips = [];
-  for (const [name, spec] of Object.entries(CLIPS)) {
-    const anim = animations.find((a) => a.getName() === spec.from);
-    if (!anim) throw new Error('missing clip ' + spec.from);
-    const start = startTime(anim);
-    const length = Math.min(duration(anim) - start, spec.max || Infinity);
+  for (const [name, spec] of specs) {
+    const legs = track(sources[spec.legs[0]], spec.legs[1], spec.max);
+    const top = track(sources[spec.top[0]], spec.top[1], spec.max);
+    const length = spec.keyed ? spec.keyed.seconds : (spec.timing === 'top' ? top : legs).length;
+    const lows = [];
     const frames = Math.max(2, Math.round(length * FPS) + 1);
     const rotations = new Int16Array(frames * bones.length * 4);
     const hips = [];
-    for (let f = 0; f < frames; f++) {
-      const locals = sampleAnimation(anim, start + (length * f) / (frames - 1));
-      const world = new Map();
-      const srcRotation = new Map();
-      for (const b of source.bones) {
-        const m = worldMatrix(b.node, locals);
-        const p = new Vector3();
-        const q = new Quaternion();
-        m.decompose(p, q, new Vector3());
-        srcRotation.set(b.name, q);
-        if (b.name === 'Hips') world.set('HipsPosition', p);
-      }
+    /** The pose of frame `f`, the whole body tipped by `tip`. */
+    const solve = (f, tip) => {
+      const at = (length * f) / (frames - 1);
+      // The last frame of the leading track must not wrap back to the first.
+      const low = sample(legs, spec.timing === 'top' ? at : Math.min(at, legs.length));
+      const high = sample(top, spec.timing === 'top' ? Math.min(at, top.length) : at);
+      const posed = spec.keyed ? keyed(target, spec.keyed, f / (frames - 1)) : null;
       const desired = new Map();
       const local = new Map();
       // Joints are listed parents first.
       for (const b of target.bones) {
-        const s = source.byName.get(b.name);
+        const under = LEGS.test(b.name);
+        const from = (under ? legs : top).from;
+        const s = from.rig.byName.get(b.name);
         const parentRotation = b.parent ? desired.get(b.parent.name) : new Quaternion();
         let q;
         const finger = /^(Left|Right)Hand(Ring|Pinky)(\d)$/.exec(b.name);
-        if (s && b.parent) {
-          q = srcRotation.get(b.name).clone().multiply(s.rotation.clone().invert()).multiply(matched.get(b.name));
+        if (posed?.has(b.name)) {
+          q = posed.get(b.name).premultiply(tip);
+        } else if (s && b.parent && !(posed && !under && /Shoulder|Hand/.test(b.name))) {
+          q = (under ? low : high).rotation.get(b.name).clone().multiply(s.rotation.clone().invert()).multiply(from.matched.get(b.name));
+          if (under && spec.swing !== undefined) {
+            // Part of the way from standing to the kit's pose.
+            const still = standing.rotation.has(b.name)
+              ? standing.rotation.get(b.name).clone().multiply(source.byName.get(b.name).rotation.clone().invert()).multiply(sources.soldier.matched.get(b.name))
+              : q;
+            q = still.slerp(q, spec.swing);
+          }
+          q.premultiply(tip);
         } else if (finger && local.has(`${finger[1]}HandMiddle${finger[3]}`)) {
           // The source rig has no ring or little finger: curl them like the middle one.
           const middle = target.byName.get(`${finger[1]}HandMiddle${finger[3]}`);
@@ -199,11 +350,42 @@ function retarget(source, target, animations) {
         desired.set(b.name, q);
         local.set(b.name, parentRotation.clone().invert().multiply(q).normalize());
       }
+      const ratio = tHips.position.y / legs.from.hips.position.y;
+      const p = low.hips.clone().sub(legs.from.hips.position).multiplyScalar(ratio).add(tHips.position);
+      // The kit's short legs bounce more than a grown man's should.
+      if (spec.bob !== undefined) p.y = tHips.position.y + (p.y - tHips.position.y) * spec.bob;
+      return { desired, local, p };
+    };
+
+    // For a fall that ends propped up: the turn that lays it flat, and where the feet are.
+    let flatten = new Quaternion();
+    const pivot = new Vector3();
+    if (spec.flat) {
+      const end = solve(frames - 1, new Quaternion());
+      const at = jointPlaces(target, end.desired, end.p);
+      pivot.addVectors(at.get('LeftFoot'), at.get('RightFoot')).multiplyScalar(0.5);
+      const up = at.get('Head').clone().sub(pivot).normalize();
+      const rise = 0.05;
+      const along = new Vector3(up.x, 0, up.z).normalize().multiplyScalar(Math.sqrt(1 - rise * rise)).setY(rise);
+      flatten = new Quaternion().setFromUnitVectors(up, along);
+    }
+    for (let f = 0; f < frames; f++) {
+      let u = Math.min(1, Math.max(0, (f / (frames - 1) - 0.3) / 0.6));
+      u = u * u * (3 - 2 * u);
+      const tip = new Quaternion().slerp(flatten, u);
+      const { desired, local, p } = solve(f, tip);
+      if (spec.flat) p.sub(pivot).applyQuaternion(tip).add(pivot);
       bones.forEach((b, i) => {
         const q = local.get(b.name).toArray();
         for (let k = 0; k < 4; k++) rotations[(f * bones.length + i) * 4 + k] = Math.round(q[k] * 32767);
       });
-      hips.push(world.get('HipsPosition').clone().sub(sHips.position).multiplyScalar(ratio).add(tHips.position));
+      if (spec.ground) lows.push(clearance(target, jointPlaces(target, desired, p)));
+      hips.push(p);
+    }
+    if (spec.ground === 'frame') hips.forEach((p, f) => { p.y -= lows[f]; });
+    else if (spec.ground === 'cycle') {
+      const lowest = Math.min(...lows);
+      hips.forEach((p) => { p.y -= lowest; });
     }
     if (spec.loco) {
       // Remove forward travel; the game moves the soldier itself.
@@ -311,11 +493,15 @@ function shapeFrame(positions, axis) {
 
 /* ---------------- character ---------------- */
 
-export async function buildCharacter(id, file, soldierDoc, dir, gain) {
+export async function buildCharacter(id, file, soldierDoc, kitDoc, dir, gain) {
   mkdirSync(dir, { recursive: true });
   const src = await io.read(file);
   const target = rig(src);
   const source = rig(soldierDoc);
+  for (const node of kitDoc.getRoot().listSkins()[0].listJoints()) {
+    if (KIT_BONES[node.getName()]) node.setName(KIT_BONES[node.getName()]);
+  }
+  const kitRig = rig(kitDoc);
 
   const bodyItems = [];
   const rifleItems = [];
@@ -438,7 +624,7 @@ export async function buildCharacter(id, file, soldierDoc, dir, gain) {
   await doc.transform(quantize({ pattern: /^(NORMAL|TEXCOORD|WEIGHTS|JOINTS)/ }));
   await writeGltf(doc, dir, id);
 
-  const clips = retarget(source, target, soldierDoc.getRoot().listAnimations());
+  const clips = retarget(source, target, soldierDoc.getRoot().listAnimations(), kitRig, kitDoc.getRoot().listAnimations());
   writeClips(resolve(dir, id + '.anim'), clips);
   console.log('character', id, 'tris', before, '->', body.indices.length / 3, 'rifle', rifle.indices.length / 3,
     'height', (target.byName.get('HeadTop_End') || target.byName.get('Head')).position.y.toFixed(2));

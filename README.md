@@ -606,6 +606,8 @@ Only the survivor, shambler, hazmat and brute models ship with ready-made walk a
 
   Its surfaces and skies are from [Poly Haven](https://polyhaven.com/) (CC0).
 
+- **Extra character moves** come from [Kay Lousberg's KayKit](https://github.com/KayKit-Game-Assets) character packs (CC0): in Bazaar Breach they are refitted onto the soldiers (strafing, jumping, getting hit, falling, cheering).
+
 - **Jet Courier** uses the [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P) font, served from `games/jet-courier/assets/fonts/` under the SIL Open Font License (`OFL.txt` is next to it).
 - **Bangers** and **Inter** are loaded from Google Fonts on the hub and most games.
 - Built with [Phaser](https://phaser.io/), [esbuild](https://esbuild.github.io/) and [Nginx](https://nginx.org/); Bazaar Breach and the model-baking tool use [three.js](https://threejs.org/).

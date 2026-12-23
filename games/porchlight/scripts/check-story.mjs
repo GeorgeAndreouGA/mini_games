@@ -3,6 +3,7 @@
 import { NEEDS, TRAITS } from '../js/porch-data.js';
 import { MAPS } from '../js/porch-maps.js';
 import { Sim, newState, MIN_PER_SEC } from '../js/porch-sim.js';
+import { PARTY, START_MONEY, offer, progress, wanted } from '../js/porch-together.js';
 
 const verbose = process.argv.includes('--verbose');
 const only = process.argv.find(a => MAPS.some(m => m.id === a));
@@ -125,6 +126,34 @@ function play(map, trait, seed) {
   return { days: state.done.days, stars: state.done.stars, secs: Math.round(real), faints };
 }
 
+/* A shared town: one player alone must be able to fill every party round. */
+function party(map) {
+  const state = newState(map.id, { name: 'Bot', look: {}, trait: 'chatty' }, 11);
+  state.together = true;
+  state.money = START_MONEY;
+  const sim = new Sim(state);
+  const shared = {};
+  const times = [];
+  let real = 0, since = 0;
+  while (times.length < PARTY[map.id].length && real < 45 * 60) {
+    const prog = progress(map.id, shared);
+    if (prog.round > times.length) { times.push(Math.round(real - since)); since = real; continue; }
+    for (const o of offer(state.inv, prog)) { state.inv[o.item] -= o.n; shared[o.key] = (shared[o.key] || 0) + o.n; }
+    if (!state.cur && !state.queue.length) {
+      const low = NEEDS.slice().sort((a, b) => state.needs[a] - state.needs[b])[0];
+      let plan = state.needs[low] < 25 ? sim.suggestNeed(low) : null;
+      for (const item of wanted(state.inv, progress(map.id, shared))) if (!plan) plan = sim.planItem(item, 0);
+      if (!plan) plan = sim.suggestNeed(low);
+      if (plan && plan.target) sim.enqueue({ target: plan.target, action: plan.action });
+    }
+    real += 1 / MIN_PER_SEC;
+    sim.tick(1);
+    sim.drain();
+  }
+  if (times.length < PARTY[map.id].length) fail(map.id + ': party round ' + (times.length + 1) + ' cannot be filled: ' + JSON.stringify(progress(map.id, shared).goals) + ' inv=' + JSON.stringify(state.inv) + ' money=$' + state.money);
+  else console.log(map.name + ' together, one player: rounds take ' + times.map(t => Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0')).join(', '));
+}
+
 checkCancel();
 for (const map of MAPS) {
   if (only && map.id !== only) continue;
@@ -135,6 +164,7 @@ for (const map of MAPS) {
     if (r) rows.push(trait + ' day ' + r.days + ' (' + r.stars + '★, ' + Math.floor(r.secs / 60) + ':' + String(r.secs % 60).padStart(2, '0') + ' at 1x' + (r.faints ? ', ' + r.faints + ' faints' : '') + ')');
   });
   console.log(map.name + ' (par ' + map.par + '): ' + rows.join(' | '));
+  party(map);
 }
 
 if (failed) process.exit(1);

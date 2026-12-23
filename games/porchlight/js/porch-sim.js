@@ -238,7 +238,7 @@ export class Sim {
   /* ── clock, weather, perks ─────────────────────────────────────────── */
   get day() { return Math.floor(this.s.t / 1440) + 1; }
   get hour() { return (this.s.t % 1440) / 60; }
-  get step() { return this.map.steps[this.s.step] || null; }
+  get step() { return this.s.together ? null : this.map.steps[this.s.step] || null; }
 
   weather(day = this.day) {
     return day > 1 && noise(this.s.world, day) < 0.24 ? 'rain' : 'sun';
@@ -548,10 +548,14 @@ export class Sim {
   }
 
   /* ── time ──────────────────────────────────────────────────────────── */
-  clockBoost() {
+  restful() {
     const c = this.s.cur;
-    return c && c.phase === 'act' && c.action && ((ACTIONS[c.action] && ACTIONS[c.action].fast) || c.action === 'faint') ? SLEEP_BOOST : 1;
+    return !!(c && c.phase === 'act' && c.action && ((ACTIONS[c.action] && ACTIONS[c.action].fast) || c.action === 'faint'));
   }
+
+  /* Alone, sleep and shifts speed the whole clock up. A shared town keeps one
+     clock for everyone, so there only your own job goes faster. */
+  clockBoost() { return !this.s.together && this.restful() ? SLEEP_BOOST : 1; }
 
   update(dtSec, speed) {
     let left = dtSec * MIN_PER_SEC * speed * this.clockBoost();
@@ -607,8 +611,40 @@ export class Sim {
     }
   }
 
+  /* In a shared town the neighbours go where the clock says, so that every
+     player finds them in the same place. */
+  sharedSpot(i, slot) {
+    const info = this.map.npcs[i];
+    if (!this.npcHere()) { const [x, y] = planFor(info, 8); return { x, y }; }
+    const [ax, ay, aw, ah] = planFor(info, this.hour);
+    for (let k = 0; k < 16; k++) {
+      const x = ax + Math.floor(noise(this.s.world, slot * 7 + i, k) * aw), y = ay + Math.floor(noise(this.s.world, k + 31, slot * 7 + i) * ah);
+      if (this.walkable(x, y)) return { x, y };
+    }
+    return { x: ax, y: ay };
+  }
+
+  followClock(dt, snap) {
+    const slot = Math.floor(this.s.t / 180);
+    this.s.npcs.forEach((n, i) => {
+      if (snap) { Object.assign(n, this.sharedSpot(i, slot), { path: [], slot }); return; }
+      if ((this.s.cur && this.s.cur.target === n.id) || this.s.queue.some(q => q.target === n.id)) {
+        n.path = []; n.x = Math.round(n.x); n.y = Math.round(n.y); n.slot = -1;
+        return;
+      }
+      if (n.slot !== slot) {
+        n.slot = slot;
+        const to = this.sharedSpot(i, slot);
+        if (!this.npcHere()) { Object.assign(n, to, { path: [] }); return; }
+        n.path = this.path(n, [to]) || [];
+      }
+      this.moveToward(n, n.path, NPC_COMMUTE * dt);
+    });
+  }
+
   moveNpcs(dt) {
     const s = this.s;
+    if (s.together) { this.followClock(dt); return; }
     if (s.party) return;
     const here = this.npcHere();
     for (const n of s.npcs) {
@@ -662,7 +698,7 @@ export class Sim {
     // acting
     const isSocial = !!this.npc(c.target);
     const def = c.action === 'faint' ? { need: { energy: 34 } } : isSocial ? SOCIAL[c.action] : ACTIONS[c.action];
-    const step = Math.min(dt, c.dur - c.t);
+    const step = Math.min(dt * (s.together && this.restful() ? SLEEP_BOOST : 1), c.dur - c.t);
     c.t += step;
     let full = false;
     for (const [k, total] of Object.entries(def.need || {})) {
@@ -916,6 +952,10 @@ export class Sim {
     });
   }
 
+  company(dt, near) {
+    if (near > 0) this.s.needs.social = clamp(this.s.needs.social + Math.min(3, near) * 0.25 * dt, 0, 100);
+  }
+
   checkTrouble(dt) {
     const s = this.s;
     if (s.party) return;
@@ -1004,7 +1044,7 @@ export class Sim {
   wares() {
     const gearFor = { rod: ['harbor', 'pine'], can: ['maple', 'pine'] };
     const upgrades = Object.keys(UPGRADES).filter(id => !gearFor[id] || gearFor[id].includes(this.s.map));
-    return Object.keys(FURNITURE).concat(upgrades);
+    return (this.s.together ? [] : Object.keys(FURNITURE)).concat(upgrades);
   }
 
   buy(id) {

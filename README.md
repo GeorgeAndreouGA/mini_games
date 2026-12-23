@@ -133,7 +133,7 @@ All games work with mouse or keyboard and on touch screens, and all of them have
 
 | Game | What you do |
 |---|---|
-| **Porchlight Stories** | A life sim with a story mode. Create a character and pick one of three towns (a suburb, a harbor beach or a mountain village), each a large map you can pan and zoom, with a mini map. Look after food, energy, hygiene, fun and social needs, take a job and get promoted, run errands, buy furniture and arrange your house, befriend six neighbours who keep daily routines, and finish a three-act, 15-quest story that ends in a party. Saves on your device, so you can stop and continue |
+| **Porchlight Stories** | A life sim with a story mode. Create a character and pick one of three towns (a suburb, a harbor beach or a mountain village), each a large map you can pan and zoom, with a mini map. Look after food, energy, hygiene, fun and social needs, take a job and get promoted, run errands, buy furniture and arrange your house, befriend six neighbours who keep daily routines, and finish a three-act, 15-quest story that ends in a party. Saves on your device, so you can stop and continue. **Play together** ([online](#online-play)): pick a name, join a shared town with up to 12 players, chat or gesture, swap presents and fill the list for a town party |
 
 <table>
   <tr>
@@ -345,7 +345,7 @@ Most games also have a `<game>-sound.js` (Web Audio sound effects). Where a game
 | Duel Party | `js/scene.js`, `js/stage.js`, `js/common.js`, one file per duel in `js/minis/`, `js/landscape-guard.js` |
 | Bramble Bee | `js/bee-sim.js` (flight rules), `js/bee-art.js` (drawing); `scripts/check-flight.mjs` flies 60 courses at build |
 | Bazaar Breach | `js/sim/` (match rules, bots, navigation; no rendering), `js/map/` (the town), `js/engine/` (three.js rendering and sound), `js/landscape-guard.js`, `assets/`; `npm test` plays whole bot matches |
-| Porchlight Stories | `js/porch-maps.js` (towns, neighbours, stories), `js/porch-data.js` (actions, items, jobs, furniture), `js/porch-sim.js` (rules), `js/porch-art.js` (isometric drawing); `scripts/check-story.mjs` plays every story at build |
+| Porchlight Stories | `js/porch-maps.js` (towns, neighbours, stories), `js/porch-data.js` (actions, items, jobs, furniture), `js/porch-sim.js` (rules), `js/porch-art.js` (isometric drawing), `js/porch-online.js` and `js/porch-together.js` (shared towns and party rounds); `scripts/check-story.mjs` plays every story and party round at build |
 
 ---
 
@@ -485,7 +485,7 @@ The build script (`scripts/build.mjs`) uses esbuild to:
 - Bundle `js/game.js` (and Phaser) into a single IIFE, minified, targeting ES2019
 - Copy static assets (`index.html`, `css/`, non-bundled JS) into `dist/`
 
-Five games also check their content before bundling, so a rules bug fails the image build instead of shipping: Daily Weave and Pixel Logic (`npm run check` verifies every puzzle has exactly one answer reachable by logic), Tidepool Tumble (`npm run check` runs the match-3 rules checks), Porchlight Stories (a bot finishes all three stories) and Bramble Bee (a bot flies every course to 200 flowers). Balance helpers that are not part of the build: `node scripts/simulate.mjs` in Pest Patrol (plays whole games with bots), `node scripts/bot.mjs` in Tidepool Tumble (plays Voyage levels) and `npm test` in Bazaar Breach (bot matches and rules).
+Five games also check their content before bundling, so a rules bug fails the image build instead of shipping: Daily Weave and Pixel Logic (`npm run check` verifies every puzzle has exactly one answer reachable by logic), Tidepool Tumble (`npm run check` runs the match-3 rules checks), Porchlight Stories (a bot finishes all three stories and fills every party round) and Bramble Bee (a bot flies every course to 200 flowers). Balance helpers that are not part of the build: `node scripts/simulate.mjs` in Pest Patrol (plays whole games with bots), `node scripts/bot.mjs` in Tidepool Tumble (plays Voyage levels) and `npm test` in Bazaar Breach (bot matches and rules).
 
 The same build also runs for a game on its own, but the hub and the games are meant to be served from one origin. To try a game as it runs in production, build it, copy `dist/` to `<site>/games/<slug>/`, copy `hub/js/hub-scores.js` to `<site>/js/` and `hub/css/desktop-fit.css` to `<site>/css/`, and serve `<site>` with any static file server. For games without a build step (Tic-Tac-Toe, hub), serve the directory directly:
 

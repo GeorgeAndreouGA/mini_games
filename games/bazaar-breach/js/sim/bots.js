@@ -1,5 +1,5 @@
 // Bot players. Each one produces the same command object a person does.
-import { POINTS, SPAWNS, wx, wz } from '../map/layout.js';
+import { wx, wz } from '../map/layout.js';
 import { eyeOf, forwardOf, inSite, siteCentre } from './match.js';
 import { WEAPONS } from './weapons.js';
 
@@ -9,13 +9,14 @@ export const SKILL = {
   hard: { reaction: 0.24, error: 0.024, turn: 11, head: 0.34, recoil: 0.8, hearing: 1.2 }
 };
 
-const ROUTES = { A: ['long', 'short'], B: ['tunnel', 'midToB'] };
 const point = ([col, row]) => ({ x: wx(col), z: wz(row) });
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const yawTo = (from, to) => Math.atan2(-(to.x - from.x), -(to.z - from.z));
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 export function createBrain(match, me) {
+  const { def } = match.map;
+  const { points: POINTS, routes: ROUTES, spawns: SPAWNS } = def;
   const rng = () => match.rng();
   const pick = (list) => list[Math.floor(rng() * list.length)];
   const skill = () => SKILL[match.difficulty] || SKILL.normal;
@@ -62,7 +63,7 @@ export function createBrain(match, me) {
     const index = mates.indexOf(me);
     if (me.team === 'raider') {
       const site = match.strategy.site;
-      const route = rng() < 0.15 ? 'short' : pick(ROUTES[site]);
+      const route = rng() < 0.15 ? def.lurk : pick(ROUTES[site]);
       const holds = POINTS[site === 'A' ? 'holdA' : 'holdB'];
       plan = {
         site,
@@ -115,6 +116,7 @@ export function createBrain(match, me) {
       const dz = a.pos.z - me.pos.z;
       const dist = Math.hypot(dx, dz);
       const facing = (dx * forward.x + dz * forward.z) / (dist || 1);
+      if (dist > match.sight) continue;
       // A 115 degree view, a little more for someone close by.
       if (dist > 4 && facing < (a === target ? 0.1 : 0.54)) continue;
       const head = eyeOf(a);
@@ -251,8 +253,8 @@ export function createBrain(match, me) {
         }
       }
       if (me.hasBomb && bomb.state === 'carried') {
-        const centre = siteCentre(plan.site);
-        const here = inSite(me.pos);
+        const centre = siteCentre(def, plan.site);
+        const here = inSite(def, me.pos);
         if (here && (flat(me.pos, centre) < 3.5 || me.action === 'plant' || match.time < 25)) {
           cmd.use = true;
           cmd.pitch = -0.5;
@@ -276,7 +278,7 @@ export function createBrain(match, me) {
       // Rotate when team mates report attackers piling up somewhere else.
       const fresh = match.strategy.spotted.filter((s) => s.team === me.team && match.clock - s.time < 5);
       for (const name of ['A', 'B']) {
-        const c = siteCentre(name);
+        const c = siteCentre(def, name);
         const many = new Set(fresh.filter((s) => flat(s.pos, c) < 14).map((s) => s.id)).size;
         const leaving = many >= 3 ? me.id % 5 !== 0 : many >= 1 && me.id % 2 === 0;
         if (leaving && plan.site !== name) {

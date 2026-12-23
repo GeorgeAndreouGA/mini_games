@@ -19,7 +19,9 @@ export function createNav(grid, half) {
       grid.query(x, z, x, z, (b) => {
         if (b.walk && b.min[0] <= x && b.max[0] >= x && b.min[2] <= z && b.max[2] >= z && b.max[1] > floor) floor = b.max[1];
       });
-      if (blocking(grid, x, floor + STEP * 0.5, z, STAND - STEP * 0.5, BODY) === null) height[j * n + i] = floor;
+      // Anything a step up cannot clear is in the way. (Half a step here would
+      // cut every staircase where the next tread is within a body's width.)
+      if (blocking(grid, x, floor + STEP, z, STAND - STEP, BODY) === null) height[j * n + i] = floor;
     }
   }
   // Prefer the middle of streets over scraping along walls.

@@ -84,9 +84,16 @@ async function buildTextures() {
     await sharp(normal).resize(512, 512).webp({ quality: 86 }).toFile(resolve(dir, name + '_n.webp'));
     console.log('texture', name, asset);
   }
-  const sky = fetchJson('https://api.polyhaven.com/files/' + surfaces.sky);
-  const file = download(sky.tonemapped.url.replace(/ /g, '%20'), resolve(CACHE, 'tex', surfaces.sky + '.jpg'));
-  await sharp(file).resize(2048, 1024).webp({ quality: 88 }).toFile(resolve(dir, 'sky.webp'));
+  const suns = {};
+  for (const [name, asset] of Object.entries(surfaces.skies)) suns[name] = await buildSky(name, asset, dir);
+  writeFileSync(resolve(dir, 'skies.json'), JSON.stringify(suns) + '\n');
+}
+
+/** One sky picture, and the direction of its sun (or moon). */
+async function buildSky(name, asset, dir) {
+  const sky = fetchJson('https://api.polyhaven.com/files/' + asset);
+  const file = download(sky.tonemapped.url.replace(/ /g, '%20'), resolve(CACHE, 'tex', asset + '.jpg'));
+  await sharp(file).resize(2048, 1024).webp({ quality: 86 }).toFile(resolve(dir, `sky-${name}.webp`));
 
   // The sun is the brightest spot of the sky; the lightmap and shaders use it.
   const W = 1024;
@@ -109,8 +116,8 @@ async function buildTextures() {
   const lat = (0.5 - (py + 0.5) / H) * Math.PI;
   const lon = ((px + 0.5) / W - 0.5) * 2 * Math.PI;
   const sun = [Math.cos(lat) * Math.cos(lon), Math.sin(lat), Math.cos(lat) * Math.sin(lon)];
-  writeFileSync(resolve(dir, 'sky.json'), JSON.stringify({ sun: sun.map((v) => +v.toFixed(4)) }) + '\n');
-  console.log('sky', surfaces.sky, 'sun', sun.map((v) => v.toFixed(2)).join(','));
+  console.log('sky', asset, 'sun', sun.map((v) => v.toFixed(2)).join(','));
+  return sun.map((v) => +v.toFixed(4));
 }
 
 /* ---------------- main ---------------- */

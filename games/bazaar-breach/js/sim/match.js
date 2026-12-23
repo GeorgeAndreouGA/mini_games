@@ -1,6 +1,6 @@
 // The rules of a match, with no rendering: actors, shooting, grenades, the
 // bomb, rounds and money. The game draws whatever `drain()` reports.
-import { HALF, SITES, SPAWNS, SPAWN_YAW, wx, wz } from '../map/layout.js';
+import { HALF, wx, wz } from '../map/layout.js';
 import { createRayGrid } from './rays.js';
 import { createNav } from './nav.js';
 import { CROUCH, JUMP_SPEED, STAND, blocking, move, separate } from './physics.js';
@@ -20,15 +20,16 @@ export const other = (team) => (team === 'raider' ? 'sentinel' : 'raider');
 export const eyeOf = (a) => ({ x: a.pos.x, y: a.pos.y + (a.crouching ? EYE_CROUCH : EYE), z: a.pos.z });
 export const forwardOf = (yaw, pitch = 0) => ({ x: -Math.sin(yaw) * Math.cos(pitch), y: Math.sin(pitch), z: -Math.cos(yaw) * Math.cos(pitch) });
 
-export function inSite(pos) {
-  for (const [name, s] of Object.entries(SITES)) {
+/** Which of a map's bomb sites a position is in, or null. */
+export function inSite(def, pos) {
+  for (const [name, s] of Object.entries(def.sites)) {
     if (pos.x >= wx(s.c0) && pos.x <= wx(s.c1) && pos.z >= wz(s.r0) && pos.z <= wz(s.r1)) return name;
   }
   return null;
 }
 
-export const siteCentre = (name) => {
-  const s = SITES[name];
+export const siteCentre = (def, name) => {
+  const s = def.sites[name];
   return { x: wx((s.c0 + s.c1) / 2), z: wz((s.r0 + s.r1) / 2) };
 };
 
@@ -75,8 +76,9 @@ export function rayActor(o, d, a, max) {
 }
 
 export class Match {
-  constructor({ map, perTeam = 5, difficulty = 'normal', playerTeam = 'sentinel', spectate = false, rng = Math.random }) {
+  constructor({ map, perTeam = 5, difficulty = 'normal', playerTeam = 'sentinel', spectate = false, rng = Math.random, sight = Infinity }) {
     this.map = map;
+    this.sight = sight; // how far the weather lets anyone make somebody out
     this.rng = rng;
     this.difficulty = difficulty;
     this.grid = createRayGrid(map.boxes.filter((b) => !b.ground), HALF);
@@ -151,7 +153,7 @@ export class Match {
     for (const a of this.actors) {
       a.team = this.sides[a.squad];
       if (!a.alive && this.round > 1) this.resetInventory(a);
-      const spots = SPAWNS[a.team];
+      const spots = this.map.def.spawns[a.team];
       const [col, row] = spots[slots[a.team]++ % spots.length];
       Object.assign(a, {
         alive: true, hp: 100, hasBomb: false, crouching: false, onGround: true, active: a.inventory.primary ? 'primary' : 'secondary',
@@ -163,7 +165,7 @@ export class Match {
       a.pos.y = 0;
       a.pos.z = wz(row);
       a.vel.x = a.vel.y = a.vel.z = 0;
-      a.yaw = SPAWN_YAW[a.team];
+      a.yaw = this.map.def.spawnYaw[a.team];
       a.pitch = 0;
       for (const w of [a.inventory.primary, a.inventory.secondary]) {
         if (!w) continue;
@@ -219,7 +221,7 @@ export class Match {
 
   canBuy(a) {
     if (!a.alive || (this.phase !== 'freeze' && !(this.phase === 'live' && this.liveFor < RULES.buyWindow))) return false;
-    const [col, row] = SPAWNS[a.team][0];
+    const [col, row] = this.map.def.spawns[a.team][0];
     return Math.hypot(a.pos.x - wx(col), a.pos.z - wz(row)) < 16;
   }
 
@@ -668,7 +670,7 @@ export class Match {
     let action = null;
     const steady = a.onGround && this.phase !== 'freeze';
     const wants = cmd.use || (a.active === 'bomb' && cmd.fire);
-    if (steady && wants && a.hasBomb && this.phase === 'live' && inSite(a.pos)) action = 'plant';
+    if (steady && wants && a.hasBomb && this.phase === 'live' && inSite(this.map.def, a.pos)) action = 'plant';
     else if (steady && cmd.use && a.team === 'sentinel' && this.phase === 'planted') {
       const p = this.bomb.pos;
       const near = Math.hypot(a.pos.x - p.x, a.pos.z - p.z) < 1.6 && Math.abs(a.pos.y - p.y) < 1.3;
@@ -693,7 +695,7 @@ export class Match {
     if (action === 'plant' && a.progress >= RULES.plant) {
       a.action = null;
       a.hasBomb = false;
-      this.bomb = { state: 'planted', carrier: null, pos: { x: a.pos.x, y: a.pos.y, z: a.pos.z }, timer: RULES.bomb, site: inSite(a.pos), defuser: null };
+      this.bomb = { state: 'planted', carrier: null, pos: { x: a.pos.x, y: a.pos.y, z: a.pos.z }, timer: RULES.bomb, site: inSite(this.map.def, a.pos), defuser: null };
       this.phase = 'planted';
       this.time = RULES.bomb;
       a.money = Math.min(RULES.maxMoney, a.money + 300);

@@ -14,6 +14,46 @@ export function createSound() {
   let noise = null;
   let volume = 0.7;
   const ear = { x: 0, z: 0, yaw: 0 };
+  let weather = null;
+  let bed = []; // the running ambience
+
+  /** Looping rain or wind, chosen by the weather. */
+  function ambience(kind) {
+    weather = kind;
+    for (const node of bed) node.stop();
+    bed = [];
+    const spec = {
+      rain: { type: 'bandpass', freq: 2600, q: 0.4, gain: 0.16 },
+      sandstorm: { type: 'bandpass', freq: 520, q: 0.9, gain: 0.34, sway: 280 },
+      snow: { type: 'lowpass', freq: 360, q: 0.8, gain: 0.13, sway: 130 },
+      fog: { type: 'lowpass', freq: 240, q: 0.5, gain: 0.08, sway: 60 }
+    }[kind];
+    if (!context || !spec) return;
+    const source = context.createBufferSource();
+    source.buffer = noise;
+    source.loop = true;
+    const filter = context.createBiquadFilter();
+    filter.type = spec.type;
+    filter.frequency.value = spec.freq;
+    filter.Q.value = spec.q;
+    const level = context.createGain();
+    level.gain.value = spec.gain;
+    source.connect(filter);
+    filter.connect(level);
+    level.connect(master);
+    source.start();
+    bed.push(source);
+    if (!spec.sway) return;
+    // Gusts: the filter wanders up and down.
+    const gust = context.createOscillator();
+    gust.frequency.value = 0.13;
+    const depth = context.createGain();
+    depth.gain.value = spec.sway;
+    gust.connect(depth);
+    depth.connect(filter.frequency);
+    gust.start();
+    bed.push(gust);
+  }
 
   function start() {
     if (context) {
@@ -33,6 +73,7 @@ export function createSound() {
     noise = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
     const data = noise.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    ambience(weather);
   }
 
   /** Where a sound at `pos` lands: { out, level, far }, or null when out of earshot. */
@@ -104,6 +145,7 @@ export function createSound() {
 
   return {
     start,
+    ambience,
 
     setVolume(value) {
       volume = value;

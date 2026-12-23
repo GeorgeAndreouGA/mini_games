@@ -2,16 +2,19 @@
 import * as THREE from 'three';
 import { buildMap } from './map/build.js';
 import { wx, wz } from './map/layout.js';
+import { MAP_IDS } from './map/maps/index.js';
 import { onProgress } from './engine/assets.js';
 import { createEffects } from './engine/effects.js';
-import { addLights } from './engine/lighting.js';
+import { LIGHT, addLights } from './engine/lighting.js';
 import { createSoldiers, loadSoldierKit } from './engine/soldiers.js';
 import { createSound } from './engine/sound.js';
 import { createViewmodel } from './engine/viewmodel.js';
+import { createWeather } from './engine/weather.js';
 import { createWorld } from './engine/world.js';
 import { createInput } from './input/input.js';
 import { Match, eyeOf, forwardOf, inSite, rayActor } from './sim/match.js';
 import { WEAPONS } from './sim/weapons.js';
+import { WEATHER, WEATHER_IDS } from './sim/weather.js';
 import { createHud } from './ui/hud.js';
 import { createMenu, loadSettings } from './ui/menu.js';
 
@@ -29,7 +32,9 @@ const canvas = $('view');
 
 let state = 'loading'; // loading, menu, playing, paused, ended
 let renderer;
-let world;
+let world = null; // the map on screen
+let weather;
+let weatherId = 'clear';
 let soldiers;
 let effects;
 let viewmodel;
@@ -52,12 +57,12 @@ const look = {
 
 const menu = createMenu(settings, {
   onVolume: (v) => sound.setVolume(v),
-  onPlay: () => startMatch()
+  onPlay: () => startMatch(),
+  onStage: () => stage()
 });
 sound.setVolume(settings.volume);
 
-const map = buildMap();
-hud = createHud(map, {
+hud = createHud({
   onBuy: (id) => tryBuy(id),
   onBuyClose: () => closeBuy()
 });
@@ -111,6 +116,65 @@ function resize() {
   viewmodel?.resize(width / height);
 }
 
+/* ---------------- maps and weather ---------------- */
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(LIGHT.fog, LIGHT.density.value);
+const lights = addLights(scene, new THREE.Vector3(0, 1, 0));
+const worlds = new Map();
+let worldOptions = {};
+const probes = (x, z, into) => world.probes(x, z, into);
+
+function loadWorld(id) {
+  if (!worlds.has(id)) worlds.set(id, createWorld(buildMap(id), worldOptions));
+  return worlds.get(id);
+}
+
+// "Random" never repeats what the last match had.
+const roll = (ids, choice, last) => {
+  if (choice !== 'random') return choice;
+  const others = ids.filter((id) => id !== last);
+  return others[Math.floor(Math.random() * others.length)];
+};
+
+let staging = Promise.resolve();
+let lighting = null; // what the view model was last dressed in
+let stageNumber = 0;
+let lastRoll = {};
+
+/** Put the chosen (or a random) map and weather on screen, ready to play. */
+function stage() {
+  const turn = ++stageNumber;
+  const mapId = roll(MAP_IDS, settings.map, lastRoll.map);
+  const sky = roll(WEATHER_IDS, settings.weather, lastRoll.weather);
+  lastRoll = { map: mapId, weather: sky };
+  menu.ready(false);
+  staging = (async () => {
+    const next = await loadWorld(mapId);
+    if (turn !== stageNumber) return;
+    const look = await weather.apply(sky, next);
+    if (!look || turn !== stageNumber) return;
+    if (world !== next) {
+      if (world) scene.remove(world.group);
+      scene.add(next.group);
+      world = next;
+      tourTime = 0;
+    }
+    weatherId = sky;
+    hud.setMap(world.map, WEATHER[sky].name);
+    lighting = { ...look, sun: world.sun };
+    viewmodel?.setSky(lighting);
+  })();
+  staging.then(() => {
+    if (turn === stageNumber && soldiers && viewmodel) menu.ready(true);
+  }, (error) => {
+    console.error(error);
+    worlds.delete(mapId);
+    if (turn === stageNumber) menu.fail('Loading failed. Reload to try again.');
+  });
+  return staging;
+}
+
 /* ---------------- screens ---------------- */
 
 function setPlaying(on) {
@@ -119,13 +183,24 @@ function setPlaying(on) {
   $('touch').hidden = !(on && touch);
 }
 
-function startMatch() {
+let starting = false;
+
+async function startMatch() {
+  if (starting) return;
+  starting = true;
   sound.start();
+  try {
+    await staging;
+  } finally {
+    starting = false;
+  }
+  sound.ambience(weatherId);
   match = new Match({
-    map,
+    map: world.map,
     perTeam: Number(settings.size),
     difficulty: settings.difficulty,
-    playerTeam: settings.team
+    playerTeam: settings.team,
+    sight: WEATHER[weatherId].sight
   });
   player = match.player;
   previous = match.actors.map((a) => ({ ...a.pos }));
@@ -159,6 +234,7 @@ function pause() {
   if (state !== 'playing') return;
   closeBuy(false);
   state = 'paused';
+  sound.ambience(null);
   input.setActive(false);
   $('touch').hidden = true;
   $('board').hidden = true;
@@ -174,12 +250,16 @@ function resume() {
   setPlaying(true);
   last = performance.now();
   sound.start();
+  sound.ambience(weatherId);
   document.activeElement?.blur();
   if (!touch) input.lock();
 }
 
 function toMenu() {
   state = 'menu';
+  sound.ambience(null);
+  // A fresh pick behind the menu for whoever left it to chance.
+  if (settings.map === 'random' || settings.weather === 'random') stage();
   match = player = null;
   setPlaying(false);
   soldiers.reset();
@@ -191,8 +271,15 @@ function toMenu() {
   menu.show();
 }
 
+function playAgain() {
+  if (starting) return;
+  if (settings.map === 'random' || settings.weather === 'random') stage();
+  startMatch();
+}
+
 function endMatch(winner) {
   state = 'ended';
+  sound.ambience(null);
   const won = winner === player.squad;
   setPlaying(false);
   closeBuy(false);
@@ -483,20 +570,17 @@ function playCamera(dt) {
   if (!touch) input.setFeel(fov / FOV[0], 1);
 }
 
-// Slow looks around the town behind the menu: [from cell, to cell, height, look at cell, look height].
-const TOUR = [
-  [[14, 25.6], [13.4, 22.4], 2.4, [13.8, 8], 1.6],
-  [[19.6, 8.8], [21.5, 9.2], 3.4, [24, 3], 1.2],
-  [[23.6, 22], [23.4, 18.4], 2.1, [23.6, 9], 2],
-  [[8.4, 9.4], [7.4, 8.4], 3.2, [2.5, 2.5], 0.8]
-];
+// Slow looks around the map behind the menu. Each map lists its shots as
+// [from cell, to cell, height, look at cell, look height].
 const tourFrom = new THREE.Vector3();
 let tourTime = 0;
 
 function menuCamera(dt) {
+  if (!world) return;
   if (!calm) tourTime += dt;
   const length = 11;
-  const shot = TOUR[Math.floor(tourTime / length) % TOUR.length];
+  const { tour } = world.map.def;
+  const shot = tour[Math.floor(tourTime / length) % tour.length];
   const t = (tourTime % length) / length;
   const [from, to, height, target, targetHeight] = shot;
   tourFrom.set(wx(from[0]), height, wz(from[1]));
@@ -513,7 +597,7 @@ function menuCamera(dt) {
 function hintFor() {
   if (!player.alive || match.phase === 'over') return '';
   const key = touch ? 'Use' : 'E';
-  if (player.hasBomb && match.phase === 'live' && inSite(player.pos) && !player.action) return `Hold ${key} to plant the bomb`;
+  if (player.hasBomb && match.phase === 'live' && inSite(world.map.def, player.pos) && !player.action) return `Hold ${key} to plant the bomb`;
   if (player.team === 'sentinel' && match.phase === 'planted' && !player.action &&
     Math.hypot(player.pos.x - match.bomb.pos.x, player.pos.z - match.bomb.pos.z) < 1.6) return `Hold ${key} to defuse`;
   return '';
@@ -532,7 +616,7 @@ function updateInterface(dt) {
   hud.update(match, player, dt, { spread, spectating: !player.alive, touch, hint: hintFor() });
 
   if (touch) {
-    const canPlant = player.alive && player.hasBomb && match.phase === 'live' && !!inSite(player.pos);
+    const canPlant = player.alive && player.hasBomb && match.phase === 'live' && !!inSite(world.map.def, player.pos);
     const canDefuse = player.alive && player.team === 'sentinel' && match.phase === 'planted' &&
       Math.hypot(player.pos.x - match.bomb.pos.x, player.pos.z - match.bomb.pos.z) < 1.6;
     $('tb-use').hidden = !(canPlant || canDefuse);
@@ -562,8 +646,9 @@ function updateInterface(dt) {
 }
 
 function render() {
+  if (!world) return;
   renderer.clear();
-  renderer.render(world.scene, camera);
+  renderer.render(scene, camera);
   if (viewmodel && player?.alive && state !== 'menu') {
     renderer.clearDepth();
     renderer.render(viewmodel.scene, viewmodel.camera);
@@ -571,6 +656,7 @@ function render() {
 }
 
 function tick(dt) {
+  weather.update(dt);
   if (state === 'menu' || state === 'loading') {
     menuCamera(dt);
   } else if (match) {
@@ -636,16 +722,19 @@ async function boot() {
   onProgress((done, total) => menu.progress(done, total));
   try {
     const anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), settings.quality === 'low' ? 2 : 8);
-    world = await createWorld(map, { anisotropy, normalMaps: settings.quality !== 'low' });
-    addLights(world.scene, world.sun);
+    worldOptions = { anisotropy, normalMaps: settings.quality !== 'low' };
+    weather = createWeather(scene, lights, renderer);
+    await stage();
     resize();
     state = 'menu';
     requestAnimationFrame(frame);
     const kit = await loadSoldierKit();
-    soldiers = createSoldiers(world.scene, kit, world.probes);
-    effects = await createEffects(world.scene);
-    viewmodel = await createViewmodel(world.probes, world.sun, world.sky, world.skyTurn, renderer);
+    soldiers = createSoldiers(scene, kit, probes);
+    effects = await createEffects(scene);
+    viewmodel = await createViewmodel(probes, renderer);
+    viewmodel.setSky(lighting);
     resize();
+    await staging;
     menu.ready();
   } catch (error) {
     console.error(error);
@@ -656,7 +745,7 @@ async function boot() {
 $('resume').addEventListener('click', resume);
 $('quit').addEventListener('click', toMenu);
 $('pause-settings').addEventListener('click', () => menu.settingsFromPause());
-$('again').addEventListener('click', startMatch);
+$('again').addEventListener('click', playAgain);
 $('end-quit').addEventListener('click', toMenu);
 window.addEventListener('resize', () => {
   if (!renderer) return;
@@ -677,6 +766,12 @@ window.addEventListener('landscape-guard', (event) => {
 // For automated checks: stop the frame loop and step the game by hand.
 window.__bazaar = {
   get state() { return state; },
+  get map() { return world?.map.id; },
+  get weather() { return weatherId; },
+  stage(map, sky) {
+    Object.assign(settings, { map, weather: sky });
+    return stage();
+  },
   get match() { return match; },
   input,
   camera,

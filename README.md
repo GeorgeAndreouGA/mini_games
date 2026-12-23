@@ -121,7 +121,7 @@ All games work with mouse or keyboard and on touch screens, and all of them have
 
 | Game | What you do |
 |---|---|
-| **Bazaar Breach** | Tactical first-person shooter against bots in a sun-baked market town. Attackers plant the bomb, defenders stop them: rounds, an economy and a buy menu, five guns, a knife and three grenades, two bomb sites, first to seven with a side swap. Three bot levels, 3v3 to 5v5, keyboard and mouse or touch |
+| **Bazaar Breach** | Tactical first-person shooter against bots on three maps (a sun-baked market town, a rusty container port and an old stone citadel) in seven weathers: clear, sunset, night, rain, fog, sandstorm and snow. Attackers plant the bomb, defenders stop them: rounds, an economy and a buy menu, five guns, a knife and three grenades, two bomb sites, first to seven with a side swap. Three bot levels, 3v3 to 5v5, keyboard and mouse or touch |
 
 <table>
   <tr>
@@ -222,7 +222,7 @@ Online games share one small server, [`realtime/`](realtime/). There are no acco
 | Orchestration | Docker Compose |
 | Web server | Nginx Alpine (one per container, plus the reverse proxy) |
 | Fonts | [Google Fonts](https://fonts.google.com/) (Bangers, Inter) on the hub and on every game except Jet Courier, which serves Press Start 2P itself. Bazaar Breach uses system fonts. Fonts are the only external request at runtime and the pages fall back to system fonts without them |
-| Sound and art | Generated in code (Web Audio and canvas). The only image files are the Shamble Town sprite atlases and Bazaar Breach's models, textures, sky and lightmap |
+| Sound and art | Generated in code (Web Audio and canvas). The only image files are the Shamble Town sprite atlases and Bazaar Breach's models, textures, skies and lightmaps |
 
 20 of the 24 games use Phaser, and 23 of them go through a Node 20 build stage: `npm ci` → `esbuild` bundle → static `dist/` artefact copied into a clean Nginx image. Porchlight Stories and Bramble Bee draw with plain Canvas 2D and Bazaar Breach with three.js instead of Phaser. Tic-Tac-Toe ships as plain static files with no build step, and so does the hub.
 
@@ -307,7 +307,7 @@ mini_games/
 ├── games/
 │   └── <slug>/                 # One folder per game, see below
 └── tools/
-    ├── breach-assets/          # Offline tool that builds Bazaar Breach's models, textures and lightmap
+    ├── breach-assets/          # Offline tool that builds Bazaar Breach's models, textures and lightmaps
     └── model-bake/             # Offline tool that renders Sketchfab 3D models into sprite atlases
 ```
 
@@ -344,7 +344,7 @@ Most games also have a `<game>-sound.js` (Web Audio sound effects). Where a game
 | Pest Patrol | `js/pest-logic.js` (waves, towers, bugs), `js/pest-art.js`; `scripts/simulate.mjs` is a balance bot |
 | Duel Party | `js/scene.js`, `js/stage.js`, `js/common.js`, one file per duel in `js/minis/`, `js/landscape-guard.js` |
 | Bramble Bee | `js/bee-sim.js` (flight rules), `js/bee-art.js` (drawing); `scripts/check-flight.mjs` flies 60 courses at build |
-| Bazaar Breach | `js/sim/` (match rules, bots, navigation; no rendering), `js/map/` (the town), `js/engine/` (three.js rendering and sound), `js/landscape-guard.js`, `assets/`; `npm test` plays whole bot matches |
+| Bazaar Breach | `js/sim/` (match rules, bots, navigation; no rendering), `js/map/` (one file per map in `maps/`), `js/engine/` (three.js rendering, weather and sound), `js/landscape-guard.js`, `assets/`; `npm test` plays whole bot matches |
 | Porchlight Stories | `js/porch-maps.js` (towns, neighbours, stories), `js/porch-data.js` (actions, items, jobs, furniture), `js/porch-sim.js` (rules), `js/porch-art.js` (isometric drawing), `js/porch-online.js` and `js/porch-together.js` (shared towns and party rounds); `scripts/check-story.mjs` plays every story and party round at build |
 
 ---
@@ -510,13 +510,13 @@ Two things to remember when you test a new game:
 
 ### 3D assets (Bazaar Breach)
 
-The soldiers, first-person weapons and props in **Bazaar Breach** are [Sketchfab](https://sketchfab.com) models, the surfaces and sky are from [Poly Haven](https://polyhaven.com/), and the town itself is built from a grid in `games/bazaar-breach/js/map/layout.js` with its sunlight and shadows baked into a lightmap. The converted files in `games/bazaar-breach/assets/` are committed (about 20 MB, about 13 MB over the wire). To rebuild them:
+The soldiers, first-person weapons and props in **Bazaar Breach** are [Sketchfab](https://sketchfab.com) models, the surfaces and skies are from [Poly Haven](https://polyhaven.com/), and each map is built from a grid in `games/bazaar-breach/js/map/maps/` with its sunlight and shadows baked into a lightmap. Weather is applied while the game runs: it changes the light, sky, fog and surfaces, adds rain, snow or dust, and in thick weather shortens how far bots can see. The converted files in `games/bazaar-breach/assets/` are committed (about 22 MB; a match downloads only the map and sky it needs). To rebuild them:
 
 ```bash
 cd tools/breach-assets
 npm ci
 SKETCHFAB_TOKEN=... node build.mjs   # or: node build.mjs characters | viewmodels | props | textures
-node bake.mjs                        # lightmap and light probes, after the map changes
+node bake.mjs                        # lightmaps and light probes, after a map changes (or: node bake.mjs docks)
 ```
 
 The game loads its files through a small queue that stays under the reverse proxy's asset rate limit.
@@ -576,7 +576,7 @@ Only the survivor, shambler, hazmat and brute models ship with ready-made walk a
   | Grenades | [M67 Fragmentation Grenade](https://sketchfab.com/3d-models/05e2a29118c3408eaa574bcec6997aba) | vextin | CC BY 4.0 |
   | Bomb | [C4, Explosive, Device](https://sketchfab.com/3d-models/1136e57481274df78877d323cf7e730a) | Tnkii | CC BY 4.0 |
 
-  Its surfaces and sky are from [Poly Haven](https://polyhaven.com/) (CC0).
+  Its surfaces and skies are from [Poly Haven](https://polyhaven.com/) (CC0).
 
 - **Jet Courier** uses the [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P) font, served from `games/jet-courier/assets/fonts/` under the SIL Open Font License (`OFL.txt` is next to it).
 - **Bangers** and **Inter** are loaded from Google Fonts on the hub and most games.
@@ -587,4 +587,4 @@ Only the survivor, shambler, hazmat and brute models ship with ready-made walk a
 
 ## License
 
-The code in this repository is released under the [MIT License](LICENSE). The third-party assets listed under [Credits](#credits) (the Sketchfab models, the Poly Haven surfaces and sky, the Press Start 2P font) keep their own licences.
+The code in this repository is released under the [MIT License](LICENSE). The third-party assets listed under [Credits](#credits) (the Sketchfab models, the Poly Haven surfaces and skies, the Press Start 2P font) keep their own licences.

@@ -11,7 +11,13 @@
     "wood": "wood_planks",
     "planks": "brown_planks_03",
     "iron": "rusty_corrugated_iron",
-    "tiles": "rectangular_paving"
+    "tiles": "rectangular_paving",
+    "brick": "red_brick_03"
   },
-  "sky": "qwantani_afternoon_puresky"
+  "skies": {
+    "clear": "qwantani_afternoon_puresky",
+    "sunset": "qwantani_sunset_puresky",
+    "night": "qwantani_moonrise_puresky",
+    "overcast": "kloofendal_overcast_puresky"
+  }
 }

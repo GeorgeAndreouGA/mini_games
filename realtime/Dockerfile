@@ -13,6 +13,7 @@ WORKDIR /app
 COPY --from=deps /build/node_modules ./node_modules
 COPY package.json server.js ./
 COPY lib ./lib
+COPY games ./games
 
 # Code is owned by root and read-only to the user that runs it.
 RUN chown -R root:root /app && \

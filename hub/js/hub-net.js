@@ -7,18 +7,24 @@
 
        var net = HubNet.connect({ game: 'porchlight', room: 'maple', name: 'Ada', profile: {} });
 
+   Options: rate (state updates a second, default 8, the game's server file must
+   allow more). A game whose server rules run the match (realtime/games/) gets
+   'game' events {kind, data} from the server and sends controls with input().
+
    net.on(event, fn):
      'welcome' {id, name, room, players, shared, age}  after joining and after every move()
      'refused' {code: 'name_taken' | 'name_bad', message}  then call net.join(otherName)
      'join' / 'leave' / 'state' / 'profile'  (player)   player = {id, name, profile, state}
      'msg'     {from, name, kind, data, direct, self}
+     'game'    {kind, data}                             from this game's server rules
      'shared'  {key, value, by}
      'status'  'connecting' | 'online' | 'offline'      reconnects by itself
      'closed'  {code, message}                          the server ended the session
 
-   net.setState(obj)        where you are and what you are doing (at most 8 a second)
+   net.setState(obj)        where you are and what you are doing (sent at `rate`)
    net.setProfile(obj)      how you look
    net.send(kind, data, to) say or do something in the room, or to one player
+   net.input(data)          controls for server rules, sent at once, never relayed
    net.move(room)           change room, keeping your name
    net.add(key, n)          add to a counter the whole room shares
    net.who(fn)              fn([{id, name, room}]) for everyone online in this game
@@ -34,7 +40,7 @@
   'use strict';
   if (root.HubNet) return;
 
-  var SEND_EVERY = 125;
+  var SEND_EVERY = 125;       // default; a fast game passes rate: 20 to connect()
   var LOCAL = { localhost: 1, '127.0.0.1': 1, '[::1]': 1 };
 
   function serverUrl() {
@@ -66,6 +72,7 @@
     var room = String(options.room);
     var name = String(options.name);
     var profile = options.profile || {};
+    var sendEvery = options.rate ? Math.max(33, Math.round(1000 / options.rate)) : SEND_EVERY;
     var state = options.state || {};
     var sentState = '';
     var token = tokenFor(game);
@@ -115,6 +122,7 @@
         if (to !== undefined && to !== null) m.to = to;
         return push(m);
       },
+      input: function (data) { return joined && push({ t: 'input', d: data || {} }); },
       move: function (nextRoom) {
         room = net.room = String(nextRoom);
         sentState = JSON.stringify(state);
@@ -204,6 +212,7 @@
             var q = players.get(entry[0]);
             if (!q) return;
             q.state = entry[1];
+            q.at = m.at;
             emit('state', q);
           });
           break;
@@ -213,6 +222,9 @@
           break;
         case 'msg':
           emit('msg', { from: m.from, name: m.name, kind: m.k, data: m.d, direct: !!m.direct, self: !!m.self });
+          break;
+        case 'game':
+          emit('game', { kind: m.k, data: m.d });
           break;
         case 'shared':
           net.shared[m.key] = m.value;
@@ -246,7 +258,7 @@
         if (socket !== ws) return;
         hello();
         stopTimers();
-        pumpTimer = setInterval(pump, SEND_EVERY);
+        pumpTimer = setInterval(pump, sendEvery);
         pingTimer = setInterval(function () { push({ t: 'ping', c: Date.now() }); }, 20000);
       };
       ws.onmessage = function (event) {

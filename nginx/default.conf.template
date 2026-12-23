@@ -20,6 +20,7 @@ gzip_types
 # ── Rate limiting zones ──
 limit_req_zone $binary_remote_addr zone=general:10m rate=10r/s;
 limit_req_zone $binary_remote_addr zone=assets:10m rate=30r/s;
+limit_conn_zone $binary_remote_addr zone=live:1m;
 
 # ── Docker DNS resolver + dynamic upstreams ──
 resolver 127.0.0.11 valid=10s ipv6=off;
@@ -147,6 +148,11 @@ upstream bramble_bee_upstream {
 upstream bazaar_breach_upstream {
     zone bazaar_breach_upstream 64k;
     server bazaar-breach:8080 resolve;
+}
+
+upstream realtime_upstream {
+    zone realtime_upstream 64k;
+    server realtime:8080 resolve;
 }
 
 server {
@@ -413,6 +419,22 @@ server {
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # ── Multiplayer: one long-lived WebSocket per player ──
+    location = ${BASE_PATH}/rt {
+        limit_conn live 120;
+        limit_req zone=general burst=30 nodelay;
+        proxy_pass http://realtime_upstream/ws;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 60s;
+        proxy_send_timeout 60s;
     }
 
     # ── Block common attack paths ──

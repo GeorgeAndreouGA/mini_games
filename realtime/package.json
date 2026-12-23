@@ -1,0 +1,17 @@
+{
+  "name": "hub-realtime",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Shared multiplayer server for the mini games hub: live rooms and on-the-fly usernames, nothing stored.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "ws": "8.23.4"
+  }
+}

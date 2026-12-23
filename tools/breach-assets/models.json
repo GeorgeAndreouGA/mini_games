@@ -20,6 +20,12 @@
     }
   },
   "animations": {
+    "kit": {
+      "name": "KayKit Adventurers character pack (moves taken from the Knight)",
+      "author": "Kay Lousberg",
+      "license": "CC0",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0/672074b73ba276876a19e8816ecdc5241817ab47/addons/kaykit_character_pack_adventures/Characters/gltf/Knight.glb"
+    },
     "soldier": {
       "uid": "37566d930fa7404f87847b7fca8dca97",
       "name": "Modern Army Soldier with +24 pro Animations",

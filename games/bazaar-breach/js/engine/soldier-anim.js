@@ -25,6 +25,18 @@ export function parseClips(buffer) {
   return clips;
 }
 
+const LEGS = /^(Hips|(Left|Right)(UpLeg|Leg|Foot|ToeBase))\./;
+
+/** Split a clip at the waist, so the legs and the upper body can act apart. */
+export function splitClip(clip) {
+  const part = (suffix, keep) => {
+    const out = new THREE.AnimationClip(clip.name + suffix, clip.duration, clip.tracks.filter(keep).map((t) => t.clone()));
+    out.userData = { ...clip.userData };
+    return out;
+  };
+  return { legs: part('.legs', (t) => LEGS.test(t.name)), top: part('.top', (t) => !LEGS.test(t.name)) };
+}
+
 const UP = new THREE.Vector3(0, 1, 0);
 const right = new THREE.Vector3();
 const left = new THREE.Vector3();
@@ -66,4 +78,15 @@ export function holdWeapon(root, weapon, rightHand, leftHand, support, aimFallba
   }
   weapon.quaternion.setFromRotationMatrix(target);
   weapon.position.copy(right);
+}
+
+/** Put a blade (grip at the origin, +Z along it) in `hand`, pointing on from `elbow`. */
+export function holdBlade(root, blade, elbow, hand) {
+  hand.getWorldPosition(right);
+  elbow.getWorldPosition(left);
+  root.worldToLocal(right);
+  root.worldToLocal(left);
+  forward.subVectors(right, left).normalize();
+  blade.quaternion.setFromRotationMatrix(basis(target, forward));
+  blade.position.copy(right).addScaledVector(forward, 0.06);
 }

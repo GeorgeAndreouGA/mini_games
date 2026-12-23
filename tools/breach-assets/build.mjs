@@ -2,8 +2,9 @@
 //
 //   npm ci && node build.mjs [characters|viewmodels|props|textures ...]
 //
-// Models come from Sketchfab (CC Attribution only, see models.json), surfaces
-// and the sky from Poly Haven (CC0, see textures.json). Downloads are cached in
+// Models come from Sketchfab (CC Attribution only, see models.json), extra
+// character moves from Kay Lousberg's KayKit set (CC0), surfaces and the sky
+// from Poly Haven (CC0, see textures.json). Downloads are cached in
 // .cache/. The Sketchfab token is read from SKETCHFAB_TOKEN; in the project's
 // cloud environment the egress proxy injects it, so nothing is needed there.
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -135,7 +136,10 @@ if (want('characters')) {
   clean(resolve(OUT, 'chars'));
   const soldier = await io.read(sketchfab('soldier', manifest.animations.soldier));
   for (const [id, model] of Object.entries(manifest.characters)) {
-    await buildCharacter(id, sketchfab(id, model), soldier, resolve(OUT, 'chars'), model.gain);
+    // The kit is read fresh for each body because its bones get renamed.
+    const { kit } = manifest.animations;
+    const moves = await io.read(download(kit.url, resolve(CACHE, 'kaykit.glb')));
+    await buildCharacter(id, sketchfab(id, model), soldier, moves, resolve(OUT, 'chars'), model.gain);
   }
   await buildPistol(sketchfab('pistol', manifest.viewmodels.pistol), resolve(OUT, 'chars'));
 }

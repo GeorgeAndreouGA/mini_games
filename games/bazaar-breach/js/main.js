@@ -429,6 +429,7 @@ function handle(events) {
   for (const e of events) {
     hud.event(e, match, player);
     viewmodel.onEvent(e, player, match);
+    soldiers.react(e);
     const mine = e.actor === player;
     const at = mine ? null : e.actor?.pos;
     switch (e.type) {

@@ -187,11 +187,11 @@ const PETALS = [
     { main: '#fff4df', light: '#ffffff', heart: '#ffbe0b' }
 ];
 
-function leaf(ctx, x, y, dir, env) {
+function leaf(ctx, x, y, dir, env, sway) {
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(dir, 1);
-    ctx.rotate(-0.35);
+    ctx.rotate(-0.35 + (sway || 0));
     ctx.fillStyle = env.stem;
     ctx.strokeStyle = INK;
     ctx.lineWidth = 2.5;
@@ -210,13 +210,13 @@ function leaf(ctx, x, y, dir, env) {
 }
 
 /* A thorny stem from y0 to y1 (y0 < y1). */
-function stem(ctx, x, y0, y1, seed, env) {
+function stem(ctx, x, y0, y1, seed, env, breeze) {
     const h = y1 - y0;
     if (h <= 0) return;
     const half = STEM_W / 2 - 4;
     for (let y = y0 + 22 + (seed % 17), i = 0; y < y1 - 12; y += 46, i++) {
         const dir = (i + seed) % 2 ? 1 : -1;
-        leaf(ctx, x + dir * half, y, dir, env);
+        leaf(ctx, x + dir * half, y, dir, env, Math.sin(breeze * 2.3 + seed + i * 1.7) * 0.13);
         ctx.fillStyle = env.stemDark;
         ctx.strokeStyle = INK;
         ctx.lineWidth = 2;
@@ -254,7 +254,7 @@ function stem(ctx, x, y0, y1, seed, env) {
 }
 
 /* A flower head whose lip is at y = 0 and which grows towards +y. */
-function bloom(ctx, pal, env) {
+function bloom(ctx, pal, env, sway) {
     const w = BLOOM_W / 2, h = BLOOM_H;
     ctx.strokeStyle = INK;
     ctx.lineWidth = 3;
@@ -276,13 +276,13 @@ function bloom(ctx, pal, env) {
     ctx.fillStyle = pal.light;
     for (let i = 0; i < 4; i++) {
         const x = -w + 16 + i * 16;
-        ellipse(ctx, x, 13, 5.5, 10, (i - 1.5) * 0.16);
+        ellipse(ctx, x, 13, 5.5, 10, (i - 1.5) * (0.16 + sway * 0.5));
         ctx.fill();
     }
     ctx.fillStyle = pal.heart;
     ctx.lineWidth = 2;
     for (let i = 0; i < 3; i++) {
-        ellipse(ctx, (i - 1) * 11, 6, 4.2, 4.2);
+        ellipse(ctx, (i - 1) * 11 + sway * 9, 6, 4.2, 4.2);
         ctx.fill();
         ctx.stroke();
     }
@@ -301,21 +301,25 @@ function bloom(ctx, pal, env) {
     ctx.stroke();
 }
 
-export function drawGate(ctx, x, centre, gap, gate, env) {
+/* breeze: seconds for the swaying leaves; nod: seconds since the bee cleared this gate. */
+export function drawGate(ctx, x, centre, gap, gate, env, breeze, nod) {
     const top = centre - gap / 2;
     const bottom = centre + gap / 2;
-    stem(ctx, x, -6, top - BLOOM_H + 4, gate.seed, env);
-    stem(ctx, x, bottom + BLOOM_H - 4, GROUND + 6, gate.seed + 7, env);
+    stem(ctx, x, -6, top - BLOOM_H + 4, gate.seed, env, breeze || 0);
+    stem(ctx, x, bottom + BLOOM_H - 4, GROUND + 6, gate.seed + 7, env, breeze || 0);
     const pal = PETALS[gate.petals];
-    ctx.save();
-    ctx.translate(x, bottom);
-    bloom(ctx, pal, env);
-    ctx.restore();
-    ctx.save();
-    ctx.translate(x, top);
-    ctx.scale(1, -1);
-    bloom(ctx, pal, env);
-    ctx.restore();
+    // A happy little bounce. The flower only ever shrinks away from the gap, so what
+    // the bee can bump into stays exactly where it looks.
+    const bounce = nod !== undefined && nod < 0.9 ? Math.abs(Math.sin(nod * 14)) * (1 - nod / 0.9) : 0;
+    const sway = (breeze ? Math.sin(breeze * 1.6 + gate.seed) * 0.12 : 0) + bounce * 0.3;
+    for (const [edge, flip] of [[bottom, 1], [top, -1]]) {
+        ctx.save();
+        ctx.translate(x, edge + flip * BLOOM_H);
+        ctx.scale(1 + bounce * 0.14, flip * (1 - bounce * 0.16));
+        ctx.translate(0, -BLOOM_H);
+        bloom(ctx, pal, env, sway);
+        ctx.restore();
+    }
 }
 
 /* ── Pollen ──────────────────────────────────────────────────────────── */
@@ -343,10 +347,21 @@ export function drawPollen(ctx, x, y, time, still) {
 }
 
 /* ── The bee ─────────────────────────────────────────────────────────── */
+/*
+ * o: tilt, wing (beat angle), dazed, squash (+ tall, - flat), drag (-1..1: the way the
+ *    feelers and legs trail), kick (0..1: legs scrabbling), look {x, y} (-1..1),
+ *    mood ('happy' | 'worried' | ''), blink, time, still
+ */
 export function drawBee(ctx, x, y, o) {
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(o.tilt);
+    const squash = o.squash || 0;
+    const drag = o.drag || 0;
+    const time = o.time || 0;
+    const look = o.look || { x: 0, y: 0 };
+    ctx.scale(1 - squash * 0.75, 1 + squash);
+    ctx.lineCap = 'round';
 
     const beat = Math.sin(o.wing);
     ctx.strokeStyle = INK;
@@ -354,20 +369,53 @@ export function drawBee(ctx, x, y, o) {
     const wing = (dx, rx, ry, rot, alpha) => {
         ctx.save();
         ctx.translate(dx, -10);
-        ctx.rotate(rot + beat * 0.55);
+        // two faint copies where the wing has just been read as a fast buzz
+        if (!o.still) {
+            for (let i = 2; i >= 1; i--) {
+                ctx.save();
+                ctx.rotate(rot + Math.sin(o.wing - i * 1.1) * 0.95);
+                ctx.fillStyle = 'rgba(232,247,255,' + alpha * (0.34 - i * 0.09) + ')';
+                ellipse(ctx, 0, -ry + 2, rx, ry);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+        ctx.rotate(rot + beat * 0.7);
         ctx.fillStyle = 'rgba(232,247,255,' + alpha + ')';
-        ellipse(ctx, 0, -ry + 2, rx, ry);
+        ellipse(ctx, 0, -ry + 2, rx, ry * (0.86 + 0.14 * Math.abs(Math.cos(o.wing))));
         ctx.fill();
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(29,26,47,0.3)';
+        ctx.beginPath();
+        ctx.moveTo(0, -3);
+        ctx.quadraticCurveTo(2, -ry, 0, -ry * 1.6);
         ctx.stroke();
         ctx.restore();
     };
     wing(3, 7, 13, 0.25, 0.7);
 
+    // Three little legs that dangle and swing behind the movement.
+    ctx.lineWidth = 2.6;
+    for (let i = 0; i < 3; i++) {
+        const lx = -9 + i * 8.5;
+        const scrabble = o.kick ? Math.sin(time * 34 + i * 2.1) * 5 * o.kick : 0;
+        const swing = (o.still ? 0 : Math.sin(time * 6 + i * 1.3) * 1.2) - drag * 3 + scrabble;
+        ctx.beginPath();
+        ctx.moveTo(lx, 12);
+        ctx.quadraticCurveTo(lx + swing * 0.3 - 1.5, 19, lx + swing, 21.5 - Math.abs(drag) * 2);
+        ctx.stroke();
+        ctx.fillStyle = INK;
+        ellipse(ctx, lx + swing + 1, 21.5 - Math.abs(drag) * 2, 2, 1.6);
+        ctx.fill();
+    }
+
     // Stinger.
+    const flick = o.still ? 0 : Math.sin(time * 9) * 1.2;
+    ctx.lineWidth = 2;
     ctx.fillStyle = INK;
     ctx.beginPath();
     ctx.moveTo(-17, -3);
-    ctx.lineTo(-27, 2);
+    ctx.lineTo(-27, 2 + flick);
     ctx.lineTo(-17, 6);
     ctx.closePath();
     ctx.fill();
@@ -394,44 +442,94 @@ export function drawBee(ctx, x, y, o) {
 
     // Face.
     ctx.lineWidth = 2;
-    ctx.fillStyle = '#ffffff';
-    ellipse(ctx, 11, -4, 6.5, 7);
-    ctx.fill();
-    ctx.stroke();
-    if (o.dazed) {
+    const worried = o.mood === 'worried';
+    if (o.mood === 'happy' && !o.dazed) {
         ctx.beginPath();
-        ctx.moveTo(8, -7); ctx.lineTo(14, -1);
-        ctx.moveTo(14, -7); ctx.lineTo(8, -1);
+        ctx.moveTo(6, -2.5);
+        ctx.quadraticCurveTo(11.5, -10, 17, -2.5);
+        ctx.stroke();
+    } else if (o.blink && !o.dazed) {
+        ctx.beginPath();
+        ctx.moveTo(6, -4);
+        ctx.quadraticCurveTo(11.5, -1.5, 17, -4);
         ctx.stroke();
     } else {
-        ctx.fillStyle = INK;
-        ellipse(ctx, 13, -3.5, 3, 3.6);
-        ctx.fill();
         ctx.fillStyle = '#ffffff';
-        ellipse(ctx, 14, -5, 1.2, 1.2);
+        ellipse(ctx, 11, -4, worried ? 7.2 : 6.5, worried ? 8.2 : 7);
         ctx.fill();
+        ctx.stroke();
+        if (o.dazed) {
+            ctx.beginPath();
+            ctx.moveTo(8, -7); ctx.lineTo(14, -1);
+            ctx.moveTo(14, -7); ctx.lineTo(8, -1);
+            ctx.stroke();
+        } else {
+            const px = 12.5 + look.x * 2.2, py = -3.5 + look.y * 2.6;
+            const pr = worried ? 2 : 3;
+            ctx.fillStyle = INK;
+            ellipse(ctx, px, py, pr, pr * 1.2);
+            ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ellipse(ctx, px + 1, py - 1.5, pr * 0.4, pr * 0.4);
+            ctx.fill();
+        }
     }
     ctx.fillStyle = 'rgba(255,100,110,0.55)';
     ellipse(ctx, 13, 6, 3.5, 2.4);
     ctx.fill();
-    ctx.beginPath();
-    if (o.dazed) ctx.arc(17, 10, 2.5, Math.PI, 0);
-    else ctx.arc(16, 4, 3.5, 0.15 * Math.PI, 0.75 * Math.PI);
-    ctx.stroke();
+    if (o.mood === 'happy' && !o.dazed) {
+        ctx.fillStyle = '#8c2f39';
+        ctx.beginPath();
+        ctx.arc(16, 4, 4, 0, Math.PI);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+    } else if (worried && !o.dazed) {
+        ctx.fillStyle = '#8c2f39';
+        ellipse(ctx, 16.5, 6.5, 2.4, 3);
+        ctx.fill();
+        ctx.stroke();
+    } else {
+        ctx.beginPath();
+        if (o.dazed) ctx.arc(17, 10, 2.5, Math.PI, 0);
+        else ctx.arc(16, 4, 3.5, 0.15 * Math.PI, 0.75 * Math.PI);
+        ctx.stroke();
+    }
 
-    // Antennae.
+    // Antennae: springy, so they lag behind every climb and dive.
+    const bend = drag * 7 + (o.still ? 0 : Math.sin(time * 5) * 1.2);
     ctx.beginPath();
     ctx.moveTo(8, -15);
-    ctx.quadraticCurveTo(10, -25, 18, -25);
+    ctx.quadraticCurveTo(10, -25, 18 - Math.abs(drag) * 3, -25 + bend);
     ctx.moveTo(14, -12);
-    ctx.quadraticCurveTo(21, -18, 26, -16);
+    ctx.quadraticCurveTo(21, -18, 26 - Math.abs(drag) * 3, -16 + bend);
     ctx.stroke();
     ctx.fillStyle = INK;
-    ellipse(ctx, 18, -25, 2.6, 2.6); ctx.fill();
-    ellipse(ctx, 26, -16, 2.6, 2.6); ctx.fill();
+    ellipse(ctx, 18 - Math.abs(drag) * 3, -25 + bend, 2.6, 2.6); ctx.fill();
+    ellipse(ctx, 26 - Math.abs(drag) * 3, -16 + bend, 2.6, 2.6); ctx.fill();
 
     wing(-5, 8, 15, -0.2, 0.9);
     ctx.restore();
+}
+
+/* Stars that circle the head of a bee that has hit the ground. */
+export function drawDizzy(ctx, x, y, time) {
+    ctx.fillStyle = '#ffe14d';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.8;
+    for (let i = 0; i < 3; i++) {
+        const a = time * 4 + i * TAU / 3;
+        const sx = x + Math.cos(a) * 20, sy = y + Math.sin(a) * 6;
+        ctx.beginPath();
+        for (let k = 0; k < 10; k++) {
+            const r = k % 2 ? 2.4 : 5.4;
+            const t = k * Math.PI / 5 - Math.PI / 2;
+            ctx[k ? 'lineTo' : 'moveTo'](sx + Math.cos(t) * r, sy + Math.sin(t) * r);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+    }
 }
 
 /* The honey bubble around a shielded bee. */

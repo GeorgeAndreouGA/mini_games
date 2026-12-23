@@ -2,7 +2,7 @@
 import { Flight, H, JAR, centreAt } from './bee-sim.js';
 import {
     environment, phaseName, drawSky, drawHills, drawGround, drawGate, drawPollen,
-    drawBee, drawBubble, INK
+    drawBee, drawBubble, drawDizzy, INK
 } from './bee-art.js';
 
 (() => {
@@ -50,6 +50,12 @@ import {
     let musicPhase = 0;
     let wing = 0;
     let flapKick = 0;
+    let squash = 0;                 // jelly spring: + stretches the bee tall, - flattens it
+    let squashV = 0;
+    let drag = 0;                   // which way the feelers and legs trail (-1..1)
+    let dragV = 0;
+    let joy = 0;                    // seconds left of a happy face
+    let landed = false;
     let shake = 0;
     let flash = 0;
     let scorePop = 0;
@@ -101,6 +107,8 @@ import {
         flight = new Flight(seed());
         particles = [];
         texts = [];
+        squash = squashV = drag = dragV = joy = 0;
+        landed = false;
         shake = flash = 0;
         phase = 0;
         setMusicPhase(0);
@@ -210,6 +218,7 @@ import {
             case 'flap':
                 sound('flap');
                 flapKick = 1;
+                squashV += 3.4;
                 if (!noMotion()) {
                     for (let i = 0; i < 3; i++) {
                         particles.push({
@@ -221,6 +230,9 @@ import {
                 break;
             case 'pass':
                 scorePop = 1;
+                joy = Math.max(joy, 0.45);
+                // the flowers it has just cleared give a little bounce
+                for (const g of flight.gates) if (g.passed && g.nodAt === undefined) g.nodAt = time;
                 saveScore();
                 sound('score');
                 sr.textContent = String(e.score);
@@ -234,6 +246,7 @@ import {
                 break;
             case 'pollen':
                 sound('pollen');
+                joy = 0.8;
                 burst(beeX + e.x, e.y, 10, ['#ffd83d', '#fff6b0', '#ffb000'], 170);
                 updateHud();
                 break;
@@ -262,6 +275,8 @@ import {
                 break;
             case 'ground':
                 sound('thud');
+                landed = true;
+                squash = -0.3;
                 burst(beeX, flight.y + 10, 10, ['#8ed077', '#b0764a'], 140);
                 clearTimeout(overTimer);
                 overTimer = setTimeout(showResult, 420);
@@ -288,6 +303,16 @@ import {
         }
 
         flapKick = Math.max(0, flapKick - dt * 4);
+        joy = Math.max(0, joy - dt);
+        // springs, stepped finely enough to stay calm on a slow frame
+        for (let i = 0; i < 3; i++) {
+            const h = dt / 3;
+            squashV += (-300 * squash - 13 * squashV) * h;
+            squash += squashV * h;
+            const pull = state === 'ready' ? Math.sin(time * 3 - 1) * 0.3 : Math.max(-1, Math.min(1, -flight.vy / 450));
+            dragV += (90 * (pull - drag) - 9 * dragV) * h;
+            drag += dragV * h;
+        }
         wing += dt * (flight.phase === 'flying' ? 38 + flapKick * 30 : 4);
         shake = Math.max(0, shake - dt * 30);
         flash = Math.max(0, flash - dt * 2.6);
@@ -344,7 +369,8 @@ import {
         for (const g of flight.gates) {
             const x = beeX + g.x;
             if (x < -60 || x > W + 60) continue;
-            drawGate(ctx, x, centreAt(g, flight.t), g.gap, g, env);
+            drawGate(ctx, x, centreAt(g, flight.t), g.gap, g, env, still ? 0 : time,
+                g.nodAt === undefined || still ? undefined : time - g.nodAt);
         }
         for (const g of flight.gates) {
             const p = flight.pollenPos(g);
@@ -372,8 +398,28 @@ import {
         // Blink while the popped bubble's grace period runs.
         const blink = flight.grace > 0 && Math.floor(flight.grace * 12) % 2 === 0;
         ctx.globalAlpha = blink ? 0.45 : 1;
-        drawBee(ctx, beeX, by, { tilt, wing, dazed });
+        const face = expression(by);
+        // flying home on the ready screen it looks about and now and then loops the loop
+        let bx = beeX;
+        if (waiting && !still) {
+            const u = (time % 7) - 5.6;
+            if (u > 0 && u < 0.9) {
+                const a = (u / 0.9) * Math.PI * 2;
+                tilt = -a;
+                bx += Math.sin(a) * 30;
+                face.mood = 'happy';
+            }
+        }
+        const loop = bx - beeX;
+        drawBee(ctx, bx, by - (loop ? (1 - Math.cos(tilt)) * 22 : 0), {
+            tilt, wing, dazed, time, still,
+            squash: still ? 0 : Math.max(-0.3, Math.min(0.28, squash)),
+            drag: still ? 0 : Math.max(-1.2, Math.min(1.2, drag)),
+            kick: still || flight.phase === 'flying' ? 0 : (landed ? 0.5 + 0.5 * Math.sin(time * 5) : 1),
+            look: face.look, mood: face.mood, blink: face.blink
+        });
         ctx.globalAlpha = 1;
+        if (flight.phase === 'done' && !still) drawDizzy(ctx, beeX, by - 28, time);
         if (flight.shield) drawBubble(ctx, beeX, by, time, 1, still);
         else if (flight.grace > 0) drawBubble(ctx, beeX, by, time, flight.grace / 2.4, still);
 
@@ -392,11 +438,45 @@ import {
         }
     }
 
+    /* What the bee is feeling, and where it is looking. */
+    function expression(by) {
+        const out = { mood: '', blink: time % 3.4 < 0.12, look: { x: 0, y: 0 } };
+        if (flight.phase !== 'flying') return out;
+        if (state === 'ready') {
+            out.look.x = Math.sin(time * 0.9);
+            out.look.y = Math.sin(time * 1.7) * 0.5;
+            return out;
+        }
+        // worried when about to clip a flower, otherwise eyes on the nearest pollen
+        let pollen = null;
+        for (const g of flight.gates) {
+            const c = centreAt(g, flight.t);
+            if (Math.abs(g.x) < 62) {
+                const room = Math.min(flight.y - (c - g.gap / 2), c + g.gap / 2 - flight.y);
+                if (room < 30) out.mood = 'worried';
+            }
+            const p = flight.pollenPos(g);
+            if (p && p.x > 0 && p.x < 240 && (!pollen || p.x < pollen.x)) pollen = p;
+        }
+        if (flight.y > 500) out.mood = 'worried';
+        if (pollen) {
+            const dx = pollen.x, dy = pollen.y - by, d = Math.hypot(dx, dy) || 1;
+            out.look.x = dx / d;
+            out.look.y = dy / d;
+        } else {
+            out.look.y = Math.max(-1, Math.min(1, flight.vy / 450));
+        }
+        if (!out.mood && joy > 0) out.mood = 'happy';
+        return out;
+    }
+
     /* ── Loop: sleeps while nothing on the board can change ─────────── */
     function busy() {
         if (state === 'ready' || state === 'playing') return true;
         if (state === 'paused') return false;
-        return flight.phase !== 'done' || particles.length > 0 || texts.length > 0 || shake > 0 || flash > 0;
+        // a dazed bee keeps its stars going for a few seconds, then the board can rest
+        const stars = !noMotion() && overShownAt && performance.now() - overShownAt < 4000;
+        return flight.phase !== 'done' || stars || particles.length > 0 || texts.length > 0 || shake > 0 || flash > 0;
     }
 
     function frame(now) {

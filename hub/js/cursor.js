@@ -252,6 +252,19 @@
         '</svg>'
     },
 
+    /* ---- Bramble Bee: a little bee, stinger up and left ---- */
+    'honey': {
+      w: 38, h: 38, hx: 4, hy: 6,
+      svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 38 38" width="38" height="38">' +
+        '<ellipse cx="22" cy="11" rx="6" ry="8" fill="#eaf7ff" stroke="#111" stroke-width="2.2"/>' +
+        '<path d="M3 5 L11 12 L7 15 Z" fill="#111" stroke="#111" stroke-width="2" stroke-linejoin="round"/>' +
+        '<ellipse cx="20" cy="23" rx="14" ry="11" transform="rotate(25 20 23)" fill="#ffcf24" stroke="#111" stroke-width="2.6"/>' +
+        '<path d="M18 13 L13 29 M25 16 L20 33" stroke="#33261f" stroke-width="4"/>' +
+        '<circle cx="29" cy="28" r="3.4" fill="#fff" stroke="#111" stroke-width="1.6"/>' +
+        '<circle cx="30" cy="28.6" r="1.5" fill="#111"/>' +
+        '</svg>'
+    },
+
     /* ---- Duel Party: boxing glove ---- */
     'duel': {
       w: 38, h: 38, hx: 6, hy: 6,
@@ -278,6 +291,7 @@
     'fuchsia': { chars: ['\u25CB', '\u2022', '\u25EF'],            color: '#a21caf'           },
     'clay':    { chars: ['*', '\u00B7', '\u2022', '+'],             color: '#7c4a1e'           },
     'porch':   { chars: ['\u2665', '\u2022', '\u2736'],            color: '#c2410c'           },
+    'honey':   { chars: ['\u2022', '\u2736', '\u25CB'],            color: '#b45309'           },
     'duel':    { chars: ['\u2605', '\u2022', '\u2736'],            color: '#c2410c'           }
   };
 

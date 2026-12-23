@@ -345,12 +345,13 @@ export function createAnim() {
   return {
     live: false, t: null, x: 0, y: 0, w: 0, phase: 0, speed: 0, facing: 1, was: 1, turn: 1,
     moving: false, stopAt: -9, emote: '', seq: 0, since: 0, hitAt: -9, snowed: 0,
-    from: null, mix: 1, last: null, dir: 0, gait: 'walk', aim: 0, dizzy: false
+    from: null, mix: 1, last: null, dir: 0, gait: 'walk', aim: 0, dizzy: false, calm: false
   };
 }
 
 // o: x, y, s, moving, facing, emote, seq (bumped to replay the same emote),
-// from (seconds already into it), snowed, gait, aim, dir, dizzy.
+// from (seconds already into it), snowed, gait, aim, dir, dizzy, calm (the
+// motion setting is off: no fidgeting).
 export function advance(a, o, t) {
   const first = a.t === null;
   const dt = first ? 0 : clamp(t - a.t, 0, 0.1);
@@ -392,6 +393,7 @@ export function advance(a, o, t) {
   a.aim = o.aim || 0;
   a.dir = o.dir || 0;
   a.dizzy = !!o.dizzy;
+  a.calm = !!o.calm;
   return a;
 }
 
@@ -424,7 +426,7 @@ export function poseOf(a, t, seed = 0, cold = false) {
       for (const key of UPPER) p[key] = q[key];
       p.eyes = q.eyes; p.mouth = q.mouth; p.front = q.front; p.ball = q.ball;
     } else emote(p, e, a.dir);
-  } else if (a.live && a.w === 0 && t - a.stopAt > 1.5 && !a.aim) {
+  } else if (a.live && !a.calm && a.w === 0 && t - a.stopAt > 1.5 && !a.aim) {
     const f = fidgetAt(t, seed, cold);
     if (f) FIDGETS[f.name](p, f.e, f.len);
   }
@@ -458,7 +460,7 @@ export function poseOf(a, t, seed = 0, cold = false) {
     p.spin *= flip;
     p.air -= arc(a.turn) * 5;
   }
-  if (a.live && cold && a.w === 0 && !emote) {
+  if (a.live && !a.calm && cold && a.w === 0 && !emote) {
     const puff = (clock % 3.1) / 0.9;
     p.breath = puff < 1 ? puff : 0;
   }

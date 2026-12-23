@@ -578,7 +578,9 @@ export function drawCritter(g, o) {
   if (p.breath > 0) {
     g.save();
     g.globalAlpha = (1 - p.breath) * 0.85;
-    blob(g, 30 + p.breath * 18, -70 - p.breath * 8, 3 + p.breath * 8, 3 + p.breath * 6, '#fff', 0, 1.4);
+    // Breath on the cold air: a soft cloud, so no outline.
+    blob(g, 29 + p.breath * 16, -70 - p.breath * 7, 4 + p.breath * 7, 3 + p.breath * 5, '#fff', 0, 0);
+    blob(g, 36 + p.breath * 22, -73 - p.breath * 11, 2 + p.breath * 5, 2 + p.breath * 4, '#fff', 0, 0);
     g.restore();
   }
   if (p.shake > 0 && p.shake < 1) {

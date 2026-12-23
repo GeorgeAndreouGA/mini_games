@@ -143,7 +143,7 @@ const pals = new Map();
 function actor(key, input, t) {
   let a = actors.get(key);
   if (!a) actors.set(key, (a = createAnim()));
-  return advance(a, input, t);
+  return advance(a, { ...input, calm: window._coveNoMotion }, t);
 }
 const PAL_JOINS_IN = new Set(['wave', 'dance', 'cheer', 'laugh', 'love']);
 function trail(key, owner, s, emote, t) {

@@ -120,11 +120,11 @@ All games work with mouse or keyboard and on touch screens, and all of them have
 
 | Game | What you do |
 |---|---|
-| **Porchlight Stories** | A quick-paced life sim with a story mode. Create a character, pick one of three places (a suburb, a harbor beach or a mountain village), look after food, energy, hygiene, fun and social needs, make friends, learn skills and finish a nine-quest story that ends in a party. Saves on your device, so you can stop and continue |
+| **Porchlight Stories** | A life sim with a story mode. Create a character and pick one of three towns (a suburb, a harbor beach or a mountain village), each a large map you can pan and zoom, with a mini map. Look after food, energy, hygiene, fun and social needs, take a job and get promoted, run errands, buy furniture and arrange your house, befriend six neighbours who keep daily routines, and finish a three-act, 15-quest story that ends in a party. Saves on your device, so you can stop and continue |
 
 <table>
   <tr>
-    <td align="center"><a href="games/porchlight/"><img src="docs/screenshots/porchlight.jpg" width="270" alt="Porchlight Stories: an isometric dollhouse view of a small house with its owner, neighbours and a quest card"></a><br><sub><b>Porchlight Stories</b></sub></td>
+    <td align="center"><a href="games/porchlight/"><img src="docs/screenshots/porchlight.jpg" width="270" alt="Porchlight Stories: an isometric view of a town with a house, streets, neighbours, a quest card and a mini map"></a><br><sub><b>Porchlight Stories</b></sub></td>
   </tr>
 </table>
 
@@ -311,7 +311,7 @@ Most games also have a `<game>-sound.js` (Web Audio sound effects). Where a game
 | Pest Patrol | `js/pest-logic.js` (waves, towers, bugs), `js/pest-art.js`; `scripts/simulate.mjs` is a balance bot |
 | Duel Party | `js/scene.js`, `js/stage.js`, `js/common.js`, one file per duel in `js/minis/`, `js/landscape-guard.js` |
 | Bramble Bee | `js/bee-sim.js` (flight rules), `js/bee-art.js` (drawing); `scripts/check-flight.mjs` flies 60 courses at build |
-| Porchlight Stories | `js/porch-data.js` (maps, actions, stories), `js/porch-sim.js` (rules), `js/porch-art.js` (isometric drawing); `scripts/check-story.mjs` plays every story at build |
+| Porchlight Stories | `js/porch-maps.js` (towns, neighbours, stories), `js/porch-data.js` (actions, items, jobs, furniture), `js/porch-sim.js` (rules), `js/porch-art.js` (isometric drawing); `scripts/check-story.mjs` plays every story at build |
 
 ---
 

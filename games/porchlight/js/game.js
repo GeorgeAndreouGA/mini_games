@@ -1438,7 +1438,7 @@ function showTitle() {
   sim = null;
   window.porchSound && window.porchSound.setTheme(0);
   card.appendChild(el('h2', 'logo', 'Porchlight Stories'));
-  card.appendChild(el('p', 'lede', 'Move in, look after yourself, make friends and finish a short story. Pick where your new life starts.'));
+  card.appendChild(el('p', 'lede', 'Move in, look after yourself, make friends and finish a story in three acts. Pick where your new life starts.'));
 
   const saved = read(KEY.save, null);
   if (saved && saved.v === SAVE_VERSION && MAP_BY_ID[saved.map] && saved.hero && !saved.done) {

@@ -4,7 +4,8 @@ import {
     Sim, MAPS, TOWERS, TOWER_ORDER, TARGET_LABELS, BUGS, TILE, COLS, ROWS, WIDTH, HEIGHT,
     WIN_WAVE, MAX_LEVEL, makeWave, towerStats, SELL_RATE
 } from './pest-logic.js';
-import { makeTextures, drawGarden, makeCtx, INK } from './pest-art.js';
+import { makeTextures, drawGarden, makeCtx, INK, BUG_COLOR, FRAMES } from './pest-art.js';
+import { Stunts } from './pest-anim.js';
 
 (() => {
     'use strict';
@@ -40,7 +41,8 @@ import { makeTextures, drawGarden, makeCtx, INK } from './pest-art.js';
     const KEY_MAP = 'pest:map';
 
     const BUG_SCALE = { aphid: 0.85, ant: 0.8, beetle: 0.95, wasp: 0.9, snail: 1.0, stag: 1.05 };
-    const BUG_COLOR = { aphid: 0x8ee05c, ant: 0xc9552b, beetle: 0x3f6fe0, wasp: 0xffd23f, snail: 0xff9a4a, stag: 0x8a2424 };
+    // board pixels walked in one turn of each bug's leg loop
+    const STRIDE = { aphid: 26, ant: 24, beetle: 30, wasp: 40, snail: 30, stag: 46 };
     const BUG_PLURAL = { aphid: 'Aphids', ant: 'Ants', beetle: 'Beetles', wasp: 'Wasps', snail: 'Snails', stag: 'Stag King' };
     const ROTATING = { sling: true, pepper: true, hawk: true, honey: false };
     const LEVEL_RING = [0, 0xd5dbe3, 0xffd23f];
@@ -136,6 +138,8 @@ import { makeTextures, drawGarden, makeCtx, INK } from './pest-art.js';
             this.clock = 0;
             this.pumpkins = [];
             this.burrows = [];
+            this.stunts = new Stunts(this);
+            this.anim = 0;             // animation clock: stands still while the game is paused
 
             this.ghostBase = this.add.image(0, 0, 'tb_sling').setDepth(12).setVisible(false).setAlpha(0.7);
             this.ghostHead = this.add.image(0, 0, 'th_sling').setDepth(13).setVisible(false).setAlpha(0.7);
@@ -164,6 +168,7 @@ import { makeTextures, drawGarden, makeCtx, INK } from './pest-art.js';
             this.fxCtx = makeCtx(this.fxGfx, portrait);
             this.particles.length = 0;
             this.effects.length = 0;
+            this.stunts.clear();
             this.redrawGarden();
             // sprites are re-aimed next frame
             for (const s of this.towerSprites.values()) s.rot = null;
@@ -186,7 +191,7 @@ import { makeTextures, drawGarden, makeCtx, INK } from './pest-art.js';
                     const x = (gc + 0.5) * TILE;
                     const y = (gr + 0.5) * TILE;
                     const p = this.add.image(PX(x, y), PY(x, y) - 4, 'pumpkin0').setDepth(8).setScale(0.78);
-                    p.baseScale = 0.78;
+                    Object.assign(p, { baseScale: 0.78, homeX: p.x, homeY: p.y, squash: 0, squashV: 0, hurt: 0, happy: 0 });
                     this.pumpkins.push(p);
                 }
                 const [sc, sr] = wps[0];
@@ -197,10 +202,53 @@ import { makeTextures, drawGarden, makeCtx, INK } from './pest-art.js';
             this.setPumpkinMood(0, true);
         }
 
-        setPumpkinMood(mood, force) {
-            if (!force && this.mood === mood) return;
+        setPumpkinMood(mood) {
             this.mood = mood;
-            for (const p of this.pumpkins) p.setTexture('pumpkin' + mood);
+        }
+
+        // the pumpkin breathes, blinks, trembles when a bug is close and winces at a bite
+        animatePumpkins(sim, dt) {
+            const still = noMotion();
+            const t = this.anim;
+            for (const p of this.pumpkins) {
+                // squash spring, kicked by bites and cheers
+                p.squashV += (-260 * p.squash - 11 * p.squashV) * Math.min(dt, 0.033);
+                p.squash += p.squashV * Math.min(dt, 0.033);
+                if (p.hurt > 0) p.hurt -= dt;
+                if (p.happy > 0) p.happy -= dt;
+                let near = false;
+                for (const e of sim.enemies) {
+                    if (Math.hypot(PX(e.x, e.y) - p.homeX, PY(e.x, e.y) - p.homeY) < 165) { near = true; break; }
+                }
+                let key = 'pumpkin' + this.mood;
+                if (p.hurt > 0) key = 'pumpkin_ouch';
+                else if ((t + p.homeX) % 3.6 < 0.13) key += 'b';
+                if (p.texture.key !== key) p.setTexture(key);
+                const k = still ? 0 : p.squash;
+                const breathe = still ? 0 : Math.sin(t * 2.2) * 0.02;
+                const hop = still || p.happy <= 0 ? 0 : Math.abs(Math.sin(p.happy * 11)) * 12;
+                const shiver = still || !near || p.hurt > 0 ? 0 : Math.sin(t * 38) * 1.6;
+                p.setScale(p.baseScale * (1 + k * 0.6 - breathe * 0.5), p.baseScale * (1 - k + breathe));
+                p.setPosition(p.homeX + shiver, p.homeY - hop + k * 22);
+                p.setRotation(still ? 0 : p.hurt > 0 ? Math.sin(p.hurt * 45) * 0.12 : 0);
+                if (near && !still && Math.random() < dt * 2.2) {
+                    this.particles.push({ x: p.homeX + (Math.random() < 0.5 ? -30 : 30), y: p.homeY - 16, vx: 0, vy: -20, life: 0.5, max: 0.5, size: 3.2, color: 0x7ed3ff });
+                }
+            }
+        }
+
+        // the sprite of a bug that has just left the game, for its send-off
+        takeBug(e) {
+            const s = this.bugSprites.get(e.id);
+            if (!s) return null;
+            this.bugSprites.delete(e.id);
+            s.shadow.destroy();
+            return s.img;
+        }
+
+        // dirt flies when a bug crawls out of its burrow
+        emerge(x, y) {
+            this.burst(x, y + 6, 0x8a6035, 4, 70, 0.4, 3.5);
         }
 
         // ── effects ──
@@ -266,14 +314,31 @@ import { makeTextures, drawGarden, makeCtx, INK } from './pest-art.js';
                         const t = ev.tower;
                         this.recoil.set(t.id, 1);
                         if (ev.kind === 'hawk') {
-                            const x1 = PX(t.x, t.y);
-                            const y1 = PY(t.x, t.y);
-                            this.effects.push({ kind: 'beam', x1, y1, x2: PX(ev.x, ev.y), y2: PY(ev.x, ev.y), t: 0, dur: 0.14 });
+                            const x2 = PX(ev.x, ev.y);
+                            const y2 = PY(ev.x, ev.y);
+                            const ts = this.towerSprites.get(t.id);
+                            if (noMotion() || !ts || ts.away) {
+                                this.effects.push({ kind: 'claw', x: x2, y: y2, t: 0, dur: 0.22 });
+                            } else {
+                                ts.away = true;
+                                this.stunts.swoop(PX(t.x, t.y), PY(t.x, t.y), x2, y2, 0.75 + 0.06 * t.level,
+                                    () => this.effects.push({ kind: 'claw', x: x2, y: y2, t: 0, dur: 0.24 }),
+                                    () => { ts.away = false; });
+                            }
                         } else if (ev.kind === 'pepper') {
                             const ang = screenAngle(t.aim);
                             const x = PX(t.x, t.y) + Math.cos(ang) * 30;
                             const y = PY(t.x, t.y) + Math.sin(ang) * 30;
                             this.burst(x, y, 0xffb347, 5, 110, 0.3, 3.5);
+                            if (!noMotion()) {
+                                for (let i = 0; i < 4; i++) {
+                                    this.particles.push({
+                                        x: x + (Math.random() - 0.5) * 8, y: y + (Math.random() - 0.5) * 8,
+                                        vx: Math.cos(ang) * (20 + i * 9), vy: Math.sin(ang) * (20 + i * 9) - 70,
+                                        life: 0.6, max: 0.6, size: 5 + i, color: 0xd9dde3
+                                    });
+                                }
+                            }
                         }
                         playSound(ev.kind);
                         break;
@@ -283,6 +348,8 @@ import { makeTextures, drawGarden, makeCtx, INK } from './pest-art.js';
                         const x = PX(t.x, t.y);
                         const y = PY(t.x, t.y);
                         this.ring(x, y, 14, t.stats.rangePx, 0.55, 0xffc933, 5, 0.1);
+                        const ts = this.towerSprites.get(t.id);
+                        if (ts) ts.jiggle = 1;
                         playSound('honey');
                         break;
                     }
@@ -307,6 +374,8 @@ import { makeTextures, drawGarden, makeCtx, INK } from './pest-art.js';
                         const x = PX(ev.x, ev.y);
                         const y = PY(ev.x, ev.y);
                         this.burst(x, y, BUG_COLOR[e.type], e.boss ? 40 : 8, e.boss ? 260 : 130, e.boss ? 0.9 : 0.5, e.boss ? 6 : 3.5);
+                        const img = noMotion() ? null : this.takeBug(e);
+                        if (img) this.stunts.corpse(img, e.type, BUG_SCALE[e.type], e.boss);
                         this.ring(x, y, 4, e.boss ? 90 : 26, e.boss ? 0.5 : 0.25, 0xffffff, 3);
                         if (ev.reward >= 8) this.pop(x, y - 12, '+' + ev.reward, '#ffe14d');
                         playSound('kill');
@@ -317,9 +386,18 @@ import { makeTextures, drawGarden, makeCtx, INK } from './pest-art.js';
                         const x = PX(ev.x, ev.y);
                         const y = PY(ev.x, ev.y);
                         this.burst(x, y, 0xff5a4d, 10, 150, 0.5, 4);
-                        for (const p of this.pumpkins) {
-                            p.hurt = 0.35;
-                        }
+                        // the pumpkin this bug was heading for takes the bite
+                        const p = this.pumpkins.slice().sort((a, b) =>
+                            Math.hypot(a.homeX - x, a.homeY - y) - Math.hypot(b.homeX - x, b.homeY - y))[0];
+                        const bite = () => {
+                            if (!p || !p.active) return;
+                            p.hurt = 0.45;
+                            p.squashV += 3.2;
+                            this.burst(p.homeX, p.homeY, 0xff8a1f, 8, 120, 0.5, 4);
+                        };
+                        const img = noMotion() || !p ? null : this.takeBug(ev.enemy);
+                        if (img) this.stunts.leap(img, p.homeX, p.homeY, BUG_SCALE[ev.enemy.type], bite);
+                        else bite();
                         if (!noMotion()) this.cameras.main.shake(160, 0.005);
                         livesEl.classList.remove('flash');
                         void livesEl.offsetWidth;
@@ -334,6 +412,7 @@ import { makeTextures, drawGarden, makeCtx, INK } from './pest-art.js';
                         playSound('waveStart');
                         break;
                     case 'waveClear':
+                        for (const p of this.pumpkins) { p.happy = 1.1; p.squashV -= 2; }
                         reportScore();
                         toast('Wave ' + ev.n + ' cleared! +' + ev.bonus + ' coins', 'good', 2200);
                         playSound('waveClear');
@@ -369,6 +448,9 @@ import { makeTextures, drawGarden, makeCtx, INK } from './pest-art.js';
                     if (state.phase !== 'playing') break;
                 }
             }
+            const animDt = state.phase === 'paused' ? 0 : dtReal;
+            this.anim += animDt;
+            this.stunts.update(animDt);
             this.render(dtReal, sim);
             refreshHud();
         }
@@ -387,8 +469,9 @@ import { makeTextures, drawGarden, makeCtx, INK } from './pest-art.js';
                     s = {
                         base: this.add.image(0, 0, 'tb_' + tw.type).setDepth(10),
                         head: this.add.image(0, 0, 'th_' + tw.type).setDepth(11),
-                        rot: null, born: t, pulse: 0
+                        rot: null, born: t, pulse: 0, jiggle: 0, away: false, bee: null
                     };
+                    if (tw.type === 'honey') s.bee = this.add.image(0, 0, 'bee0').setDepth(14);
                     this.towerSprites.set(tw.id, s);
                 }
                 const x = PX(tw.x, tw.y);
@@ -411,12 +494,42 @@ import { makeTextures, drawGarden, makeCtx, INK } from './pest-art.js';
                     const bob = noMotion() ? 0 : Math.sin(t * 3 + tw.id) * 1.5;
                     s.head.setPosition(x, y + bob - rec * 3);
                 }
-                s.head.setScale(pop * lvScale * pulse);
+                const size = pop * lvScale * pulse;
+                let sx = size, sy = size;
+                if (noMotion()) {
+                    // no wobbles
+                } else if (tw.type === 'sling') {
+                    // drawn back further the closer the next pebble is
+                    const ready = clamp(1 - tw.cd * tw.stats.rate, 0, 1);
+                    const key = 'sling' + Math.round(ready * 4);
+                    if (s.head.texture.key !== key) s.head.setTexture(key);
+                } else if (tw.type === 'pepper') {
+                    sx *= 1 - rec * 0.26;
+                    sy *= 1 + rec * 0.22;
+                } else if (tw.type === 'hawk') {
+                    sy *= 1 + Math.sin(t * 2.4 + tw.id) * 0.04;
+                    // a little shuffle of the wings now and then
+                    if ((t + tw.id * 1.3) % 4 < 0.5) sy *= 1 + Math.sin(t * 40) * 0.12;
+                } else if (tw.type === 'honey') {
+                    if (s.jiggle > 0) s.jiggle = Math.max(0, s.jiggle - this.game.loop.delta / 420);
+                    const wob = Math.sin(s.jiggle * 17) * s.jiggle * 0.2;
+                    sx *= 1 + wob;
+                    sy *= 1 - wob;
+                }
+                s.head.setScale(sx, sy);
+                s.head.setVisible(!s.away);
+                if (s.bee) {
+                    const a = (noMotion() ? 0 : this.anim * 2.7) + tw.id;
+                    s.bee.setTexture('bee' + (noMotion() ? 0 : Math.floor(this.anim * 18) % 2));
+                    s.bee.setPosition(x + Math.cos(a) * 26, y - 8 + Math.sin(a) * 13 + Math.sin(a * 3) * 2);
+                    s.bee.setFlipX(Math.sin(a) > 0).setScale(pop);
+                }
             }
             for (const [id, s] of this.towerSprites) {
                 if (!liveT.has(id)) {
                     s.base.destroy();
                     s.head.destroy();
+                    if (s.bee) s.bee.destroy();
                     this.towerSprites.delete(id);
                     this.recoil.delete(id);
                 }
@@ -433,19 +546,31 @@ import { makeTextures, drawGarden, makeCtx, INK } from './pest-art.js';
                     s = {
                         img: this.add.image(0, 0, 'bug_' + e.type + '0').setDepth(20),
                         shadow: this.add.image(0, 0, 'dot').setTint(0x000000).setAlpha(0.22).setDepth(15),
-                        rot: null, tex: 0
+                        rot: null, tex: 0, born: this.anim, flash: 0, squash: 0
                     };
                     this.bugSprites.set(e.id, s);
+                    if (e.d < 20 && !noMotion()) this.emerge(PX(e.x, e.y), PY(e.x, e.y));
                 }
                 const x = PX(e.x, e.y);
                 const y = PY(e.x, e.y);
-                const frame = Math.floor((e.d + e.id * 7) / (e.type === 'ant' ? 11 : 15)) % 2;
+                // legs follow the distance walked, so slowed bugs really do trudge
+                const turn = e.type === 'wasp' ? this.anim * 3.2 + e.id * 0.37 : (e.d + e.id * 7) / STRIDE[e.type];
+                const frame = noMotion() ? 0 : Math.floor((turn % 1) * FRAMES);
                 if (frame !== s.tex) { s.tex = frame; s.img.setTexture('bug_' + e.type + frame); }
                 const target = screenAngle(e.ang);
                 s.rot = s.rot === null ? target : lerpAngle(s.rot, target, clamp(dt * 12, 0, 1));
-                const wob = noMotion() ? 0 : Math.sin(t * 11 + e.id * 1.7) * 0.08 * (e.type === 'snail' ? 0.4 : 1);
-                const fly = e.type === 'wasp' && !noMotion() ? Math.sin(t * 9 + e.id) * 3 : 0;
-                s.img.setPosition(x, y + fly).setRotation(s.rot + wob).setScale(BUG_SCALE[e.type]).setDepth(20 + y / 1000);
+                const still = noMotion();
+                const wob = still || e.type === 'snail' ? 0 : Math.sin(turn * Math.PI * 2) * 0.07;
+                const fly = e.type === 'wasp' && !still ? Math.sin(this.anim * 9 + e.id) * 4 : 0;
+                // crawl out of the burrow with a little pop, and flinch when hit
+                const age = still ? 1 : clamp((this.anim - s.born) / 0.3, 0, 1);
+                const grow = age < 1 ? 0.35 + 0.65 * age + Math.sin(age * Math.PI) * 0.22 : 1;
+                if (e.flash > s.flash + 0.001) s.squash = 0.14;
+                s.flash = e.flash;
+                if (s.squash > 0) s.squash -= dt;
+                const flinch = still || s.squash <= 0 ? 0 : Math.sin((s.squash / 0.14) * Math.PI) * (e.boss ? 0.07 : 0.2);
+                const size = BUG_SCALE[e.type] * grow;
+                s.img.setPosition(x, y + fly).setRotation(s.rot + wob).setScale(size * (1 - flinch), size * (1 + flinch)).setDepth(20 + y / 1000);
                 if (e.flash > 0) s.img.setTintFill(0xffffff);
                 else if (e.slowMul > 0) s.img.setTint(0xffe08a);
                 else s.img.clearTint();
@@ -468,11 +593,7 @@ import { makeTextures, drawGarden, makeCtx, INK } from './pest-art.js';
             // pumpkin ---------------------------------------------------------
             const lifeRatio = sim.lives / sim.maxLives;
             this.setPumpkinMood(lifeRatio > 0.5 ? 0 : lifeRatio > 0.25 ? 1 : 2);
-            for (const p of this.pumpkins) {
-                if (p.hurt > 0) p.hurt -= dt;
-                const k = p.hurt > 0 ? 1 + Math.sin(p.hurt * 40) * 0.07 : 1 + (noMotion() ? 0 : Math.sin(t * 2) * 0.012);
-                p.setScale(p.baseScale * k);
-            }
+            this.animatePumpkins(sim, state.phase === 'paused' ? 0 : dt);
 
             this.drawOverlays(sim, dt);
         }
@@ -544,11 +665,15 @@ import { makeTextures, drawGarden, makeCtx, INK } from './pest-art.js';
                     if (ef.fill) { fx.fillStyle(ef.color, ef.fill * (1 - k)); fx.fillCircle(ef.x, ef.y, r); }
                     fx.lineStyle(ef.width, ef.color, 1 - k);
                     fx.strokeCircle(ef.x, ef.y, r);
-                } else if (ef.kind === 'beam') {
-                    fx.lineStyle(9 * (1 - k) + 2, INK, 1 - k * 0.5);
-                    fx.lineBetween(ef.x1, ef.y1, ef.x2, ef.y2);
-                    fx.lineStyle(5 * (1 - k) + 1, 0xfff2a8, 1);
-                    fx.lineBetween(ef.x1, ef.y1, ef.x2, ef.y2);
+                } else if (ef.kind === 'claw') {
+                    const grow = Math.min(1, k * 2.4);
+                    for (let i = -1; i <= 1; i++) {
+                        const x0 = ef.x - 14 + i * 10, y0 = ef.y - 17 + i * 3;
+                        fx.lineStyle(7, INK, 1 - k);
+                        fx.lineBetween(x0, y0, x0 + 26 * grow, y0 + 30 * grow);
+                        fx.lineStyle(3, 0xfff2a8, 1 - k);
+                        fx.lineBetween(x0, y0, x0 + 26 * grow, y0 + 30 * grow);
+                    }
                 }
             }
 
@@ -671,7 +796,8 @@ import { makeTextures, drawGarden, makeCtx, INK } from './pest-art.js';
         state.lastRender = {};
         // wipe sprites of the previous run
         if (scene) {
-            for (const s of scene.towerSprites.values()) { s.base.destroy(); s.head.destroy(); }
+            for (const s of scene.towerSprites.values()) { s.base.destroy(); s.head.destroy(); if (s.bee) s.bee.destroy(); }
+            scene.stunts.clear();
             for (const s of scene.bugSprites.values()) { s.img.destroy(); s.shadow.destroy(); }
             scene.towerSprites.clear();
             scene.bugSprites.clear();

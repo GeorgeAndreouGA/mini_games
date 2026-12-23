@@ -89,6 +89,7 @@ export function createSoldiers(scene, kit, probes) {
   const soldiers = new Map();
   const shadowMap = blobTexture();
   const shadowGeometry = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+  const blade = knifeModel();
   const axis = new THREE.Vector3();
   const spineTurn = new THREE.Quaternion();
   const parentTurn = new THREE.Quaternion();
@@ -118,7 +119,7 @@ export function createSoldiers(scene, kit, probes) {
     pistol.scale.setScalar(kit.pistolScale);
     pistol.traverse((node) => node.isMesh && lit(node));
     root.add(pistol);
-    const knife = knifeModel();
+    const knife = blade.clone(true);
     knife.traverse((node) => node.isMesh && lit(node));
     root.add(knife);
 
@@ -179,7 +180,7 @@ export function createSoldiers(scene, kit, probes) {
     const backwards = ahead < -0.6 * speed ? -1 : 1;
     if (actor.crouching) return speed > 0.4 ? ['crouchWalk', backwards * speed / 1.5] : ['crouch', 1];
     if (speed > 0.4 && Math.abs(left) > Math.abs(ahead) * 1.2) {
-      return [left > 0 ? 'strafeLeft' : 'strafeRight', Math.min(1.5, Math.max(0.55, speed / 3.6))];
+      return [left > 0 ? 'strafeLeft' : 'strafeRight', Math.min(1.6, Math.max(0.6, speed / 3))];
     }
     if (speed > 2.9) return ['run', backwards * speed / 4.4];
     if (soldier.landing > 0) return ['land', 2.2];

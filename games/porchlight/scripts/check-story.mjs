@@ -1,9 +1,11 @@
 // Build-time check: every town is walkable and every chapter can be finished.
 // A simple bot plays each story through the same rules the browser uses.
-import { NEEDS, TRAITS } from '../js/porch-data.js';
+// Also that everything you can do has an animation.
+import { ACTIONS, JOBS, NEEDS, SOCIAL, TRAITS } from '../js/porch-data.js';
+import { ACTION_MOVE, JOB_MOVE, REPLY_MOVE, hasMove, moveFor, poseAt, skeleton } from '../js/porch-anim.js';
 import { MAPS } from '../js/porch-maps.js';
 import { Sim, newState, MIN_PER_SEC } from '../js/porch-sim.js';
-import { PARTY, START_MONEY, offer, progress, wanted } from '../js/porch-together.js';
+import { EMOTES, PARTY, START_MONEY, offer, progress, wanted } from '../js/porch-together.js';
 
 const verbose = process.argv.includes('--verbose');
 const only = process.argv.find(a => MAPS.some(m => m.id === a));
@@ -154,6 +156,30 @@ function party(map) {
   else console.log(map.name + ' together, one player: rounds take ' + times.map(t => Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0')).join(', '));
 }
 
+function checkMoves() {
+  for (const id of Object.keys(ACTIONS)) if (!ACTION_MOVE[id]) fail('no animation for action ' + id);
+  const moves = new Set(['idle', 'walk', 'sit', 'lie', 'collapse', 'listen', 'arcade', 'browse', 'stretch']);
+  for (const id of [...Object.keys(ACTIONS), ...Object.keys(SOCIAL)]) {
+    for (const seated of [true, false]) moves.add(moveFor(id, { seated }));
+  }
+  for (const id of Object.keys(JOBS)) {
+    if (!JOB_MOVE[id]) fail('no animation for job ' + id);
+    else moves.add(moveFor('workshift', { job: id }));
+  }
+  for (const e of EMOTES) moves.add(e.id);
+  for (const id of Object.values(REPLY_MOVE)) moves.add(id);
+  for (const move of moves) {
+    if (!hasMove(move)) { fail('unknown animation ' + move); continue; }
+    for (let i = 0; i <= 100; i++) {
+      const pose = poseAt(move, i * 0.11, i / 100, { fidget: true, seed: i, pace: (i % 3) / 2 });
+      const j = skeleton(pose);
+      const points = [j.head, j.neck, ...[j.armL, j.armR, j.legL, j.legR].flatMap(l => [l.root, l.joint, l.end])];
+      if (points.flat().some(v => !Number.isFinite(v))) { fail('animation ' + move + ' breaks at step ' + i); break; }
+    }
+  }
+}
+
+checkMoves();
 checkCancel();
 for (const map of MAPS) {
   if (only && map.id !== only) continue;

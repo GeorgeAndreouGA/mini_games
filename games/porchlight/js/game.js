@@ -1,6 +1,7 @@
 // Screens, camera, rendering loop, input and the HUD.
 import { ACTIONS, FURNITURE, ITEMS, JOBS, NEEDS, NEED_INFO, PERKS, SKILLS, SOCIAL, TRAITS, TYPES, UPGRADES } from './porch-data.js';
 import { MAPS, MAP_BY_ID } from './porch-maps.js';
+import { moveFor, REPLY_MOVE } from './porch-anim.js';
 import { Sim, newState, clock12, levelOf, SAVE_VERSION, MIN_PER_SEC, START_MIN } from './porch-sim.js';
 import { Online, roomSeed } from './porch-online.js';
 import { EMOTES, PHRASES, REWARD, START_MONEY, cleanName, offer, progress, wanted } from './porch-together.js';
@@ -267,20 +268,50 @@ function heroPose() {
   return ACTIONS[c.action].pose || 'work';
 }
 
-function drawBody(who, x, y, z, pose) {
-  const [sx, sy] = Art.iso(x, y, z);
-  Art.drawPerson(ctx, sx, sy, who.look, { t: anim + (who.phase || 0), pose, face: who.face, mood: who.mood });
+/* The animation for whatever the hero is doing right now. */
+function heroMove() {
+  const c = sim.s.cur;
+  if (!c) {
+    if (myEmote && myEmote.until > anim) return myEmote.id;
+    return online && anim < partyUntil ? 'cheer' : 'idle';
+  }
+  if (c.phase === 'walk') return c.path && c.path.length ? 'walk' : 'idle';
+  if (c.action === 'faint') return 'collapse';
+  return moveFor(c.action, { job: sim.s.job, seated: !!seated() });
 }
 
-const me = pose => ({ look: sim.s.hero.look, face: sim.s.hero.face, mood: sim.mood(), pose });
+/* How far through the current action the hero is, from 0 to 1. */
+const heroProgress = () => {
+  const c = sim.s.cur;
+  return c && c.phase === 'act' && c.dur ? c.t / c.dur : undefined;
+};
+
+function drawBody(who, x, y, z) {
+  const [sx, sy] = Art.iso(x, y, z);
+  Art.drawPerson(ctx, sx, sy, who.look, { t: anim + (who.phase || 0), pose: who.pose, move: who.move, p: who.p, face: who.face, mood: who.mood, calm: reducedMotion() });
+}
+
+const me = pose => ({ look: sim.s.hero.look, face: sim.s.hero.face, mood: sim.mood(), pose, move: heroMove(), p: heroProgress() });
+
+/* Another player, as something drawBody can draw. */
+function peerBody(q) {
+  let move = q.move || q.pose;
+  if (q.pose === 'walk') move = 'walk';
+  else if (q.pose === 'idle' && q.emote && q.emoteUntil > performance.now() / 1000) move = q.emote.id;
+  else if (q.pose === 'idle' && anim < partyUntil) move = 'cheer';
+  return { look: q.look, face: q.face, phase: move === 'swingSit' ? 0 : q.name.length, pose: q.pose, move };
+}
 
 function drawSeatedIn(o, v, sitters) {
   const seat = o.def.seat;
   const bed = o.type === 'bed';
   const lying = sitters.filter(p => p.pose === 'lie');
+  // A swing in use swings, and carries whoever is on it.
+  const swing = o.type === 'swing' ? Math.sin(anim * 5) * 0.28 : 0;
+  if (o.type === 'swing') v = Object.assign({}, v, { inUse: true });
   Art.drawObject(ctx, o, Object.assign({ part: 'base' }, v));
-  for (const p of lying) drawBody(p, o.x + (bed ? 0.6 : 0.5), o.y + (bed ? 0.55 : 0.5), bed ? 26 : 20, 'lie');
-  sitters.filter(p => p.pose !== 'lie').forEach((p, i) => drawBody(p, o.x + seat.x + i * 0.3, o.y + seat.y, seat.z, p.pose));
+  for (const p of lying) drawBody(p, o.x + (bed ? 0.6 : 0.5), o.y + (bed ? 0.55 : 0.5), bed ? 26 : 20);
+  sitters.filter(p => p.pose !== 'lie').forEach((p, i) => drawBody(p, o.x + seat.x + i * 0.67, o.y + seat.y + swing, seat.z));
   if (lying.length && bed) { Art.drawCover(ctx, o, v); return; }
   Art.drawObject(ctx, o, Object.assign({ part: 'front' }, v));
   if (lying.length) {
@@ -324,29 +355,32 @@ function draw(dt) {
     items.push(it);
   };
   const away = heroPose() === 'away';
-  const dancing = myEmote && myEmote.id === 'dance' && myEmote.until > anim && !s.cur;
-  if (!away && !(seat && seat.o)) actor(s.hero.x, s.hero.y, () => drawBody(me(), s.hero.x + 0.5, s.hero.y + 0.5, 0, dancing ? 'dance' : seat ? seat.pose : heroPose()));
+  if (!away && !(seat && seat.o)) actor(s.hero.x, s.hero.y, () => drawBody(me(seat ? seat.pose : heroPose()), s.hero.x + 0.5, s.hero.y + 0.5, 0));
   const sitting = new Map();
   if (seat && seat.o) sitting.set(seat.o, [me(seat.pose)]);
   for (const q of online ? online.here() : []) {
     if (q.pose === 'away') continue;
     const o = seatOf(q);
-    if (o) { sitting.set(o, (sitting.get(o) || []).concat({ look: q.look, face: q.face, pose: q.pose })); continue; }
-    const pose = q.emote && q.emote.id === 'dance' && q.emoteUntil > performance.now() / 1000 && q.pose === 'idle' ? 'dance' : q.pose;
-    actor(q.x, q.y, () => drawBody({ look: q.look, face: q.face, phase: q.name.length }, q.x + 0.5, q.y + 0.5, 0, pose));
+    if (o) { sitting.set(o, (sitting.get(o) || []).concat(peerBody(q))); continue; }
+    actor(q.x, q.y, () => drawBody(peerBody(q), q.x + 0.5, q.y + 0.5, 0));
   }
   const npcsOut = sim.npcHere();
   if (npcsOut) {
-    for (const n of s.npcs) {
+    s.npcs.forEach((n, i) => {
       const info = sim.npcInfo(n.id);
-      let pose = n.path.length ? 'walk' : 'idle';
-      if (s.cur && s.cur.phase === 'act' && s.cur.target === n.id) pose = 'talk';
-      if (s.party) pose = 'dance';
+      let move = n.path.length ? 'walk' : 'idle';
+      // Replies keep time with the hero; everything else is out of step.
+      let t = anim + n.id.length + i * 1.7;
+      if (s.cur && s.cur.phase === 'act' && s.cur.target === n.id) {
+        move = REPLY_MOVE[s.cur.action] || (s.cur.action.startsWith('give:') ? 'receive' : 'listen');
+        t = anim;
+      }
+      if (s.party) move = 'dance';
       actor(n.x, n.y, () => {
         const [sx, sy] = Art.iso(n.x + 0.5, n.y + 0.5);
-        Art.drawPerson(ctx, sx, sy, info.look, { t: anim + n.id.length, pose, face: n.face });
+        Art.drawPerson(ctx, sx, sy, info.look, { t, move, face: n.face, pace: n.hurry ? 1 : 0.35, seed: i, fidget: true, calm: reducedMotion() });
       });
-    }
+    });
   }
 
   if (placing && placing.x !== null) {
@@ -1817,11 +1851,11 @@ function together(dt) {
   online.glide(dt);
   const h = sim.s.hero;
   sim.company(step, online.near(h.x, h.y));
-  const c = sim.s.cur, seat = seated();
-  const dancing = myEmote && myEmote.id === 'dance' && myEmote.until > anim && !c;
+  const seat = seated();
   online.tell({
     x: Math.round(h.x * 20) / 20, y: Math.round(h.y * 20) / 20, z: 0, f: h.face,
-    p: dancing ? 'dance' : seat ? seat.pose : heroPose(),
+    p: seat ? seat.pose : heroPose(),
+    m: heroMove(),
     u: seat && seat.o ? seat.o.id : ''
   });
   const prog = progress(sim.map.id, online.shared);

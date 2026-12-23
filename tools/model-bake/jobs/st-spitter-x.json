@@ -1,0 +1,8 @@
+{"model":"hazmat-zombie","out":"games/shamble-town/assets/models/spitter-x","load":{"anim":"Zombie_Walk_Root"},"kit":"kaykit-skeleton",
+ "bake":{"cell":128,"pitch":50,"targetY":0.5,"view":1.5385,"lockRoot":true,"outline":1.5,"cols":16,"exposure":1.2,
+ "kitBones":{"hips":"mixamorigHips_01","spine":"mixamorigSpine_02","chest":"mixamorigSpine2_04","head":"mixamorigHead_06","upperarm.l":"mixamorigLeftArm_07","lowerarm.l":"mixamorigLeftForeArm_08","hand.l":"mixamorigLeftHand_09","upperarm.r":"mixamorigRightArm_026","lowerarm.r":"mixamorigRightForeArm_027","hand.r":"mixamorigRightHand_028","upperleg.l":"mixamorigLeftUpLeg_044","lowerleg.l":"mixamorigLeftLeg_045","foot.l":"mixamorigLeftFoot_046","upperleg.r":"mixamorigRightUpLeg_048","lowerleg.r":"mixamorigRightLeg_049","foot.r":"mixamorigRightFoot_050"},
+ "rows":[
+  {"name":"hit","anim":"Zombie_Walk_Root","animT":0,"kit":"Hit_B","additive":true,"once":true,"frames":3,"range":[0.18,0.75],"dirs":16},
+  {"name":"die","kit":"Death_A","once":true,"frames":8,"ground":"frame","center":1,"view":1.9692,"targetY":0.35,"angles":[0,40,140,180,220,320]},
+  {"name":"die2","kit":"Death_B","once":true,"frames":8,"ground":"frame","center":1,"view":1.9692,"targetY":0.35,"angles":[0,40,140,180,220,320],"range":[0.2,0.85]}
+ ]}}

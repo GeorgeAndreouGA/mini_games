@@ -10,6 +10,7 @@ const fs = require('fs');
 const path = require('path');
 const http = require('http');
 const https = require('https');
+const { execFileSync } = require('child_process');
 const { chromium } = require('playwright');
 
 const ROOT = __dirname;
@@ -33,6 +34,11 @@ async function ensureModel(id) {
   const file = path.join(ROOT, '.models', id + '.glb');
   if (fs.existsSync(file)) return;
   fs.mkdirSync(path.dirname(file), { recursive: true });
+  if (m.url) { // a direct download (curl honours a proxy; node's https does not)
+    execFileSync('curl', ['-sSfL', '-o', file, m.url]);
+    console.log('downloaded', id);
+    return;
+  }
   const headers = process.env.SKETCHFAB_TOKEN ? { Authorization: 'Token ' + process.env.SKETCHFAB_TOKEN } : {};
   const info = JSON.parse((await get('https://api.sketchfab.com/v3/models/' + m.uid + '/download', headers)).toString());
   if (!info.glb) throw new Error(id + ': no GLB download offered');
@@ -70,6 +76,7 @@ function serve() {
       await page.waitForFunction(() => window.ready);
       await page.evaluate((o) => window.load(o), { ...job.load, url: '/.models/' + job.model + '.glb' });
       for (const a of job.attach || []) await page.evaluate((o) => window.attach(o), { ...a, url: '/.models/' + a.model + '.glb' });
+      if (job.kit) { await ensureModel(job.kit); await page.evaluate((u) => window.loadKit(u), '/.models/' + job.kit + '.glb'); }
       const r = await page.evaluate((o) => window.bake(o), job.bake);
       const out = path.join(REPO, job.out);
       fs.mkdirSync(path.dirname(out), { recursive: true });

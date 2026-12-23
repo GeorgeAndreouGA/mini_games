@@ -6,6 +6,13 @@ import runnerMeta from '../assets/models/runner.json';
 import bruteMeta from '../assets/models/brute.json';
 import spitterMeta from '../assets/models/spitter.json';
 import bossMeta from '../assets/models/boss.json';
+// Extra moves (flinches, falls, side-steps) in a second atlas per model, loaded after the game starts.
+import playerExtra from '../assets/models/player-x.json';
+import shamblerExtra from '../assets/models/shambler-x.json';
+import runnerExtra from '../assets/models/runner-x.json';
+import bruteExtra from '../assets/models/brute-x.json';
+import spitterExtra from '../assets/models/spitter-x.json';
+import bossExtra from '../assets/models/boss-x.json';
 
 (() => {
     'use strict';
@@ -66,23 +73,47 @@ import bossMeta from '../assets/models/boss.json';
     // Models that must be ready when wave 1 starts; the rest load in the background.
     const EARLY_MODELS = ['player', 'shambler', 'runner'];
     const MODELS = {
-        player: { meta: playerMeta, height: 4.6, fps: 1.2 },
-        shambler: { meta: shamblerMeta, height: 4.3, fps: 0.85 },
-        runner: { meta: runnerMeta, height: 6.2, fps: 1.5 },
-        brute: { meta: bruteMeta, height: 3.5, fps: 0.75 },
-        spitter: { meta: spitterMeta, height: 4.4, fps: 0.85 },
-        boss: { meta: bossMeta, height: 3.4, fps: 0.8 }
+        player: { meta: playerMeta, extra: playerExtra, height: 4.6, fps: 1.2 },
+        shambler: { meta: shamblerMeta, extra: shamblerExtra, height: 4.3, fps: 0.85 },
+        runner: { meta: runnerMeta, extra: runnerExtra, height: 6.2, fps: 1.5 },
+        brute: { meta: bruteMeta, extra: bruteExtra, height: 3.5, fps: 0.75 },
+        spitter: { meta: spitterMeta, extra: spitterExtra, height: 4.4, fps: 0.85 },
+        boss: { meta: bossMeta, extra: bossExtra, height: 3.4, fps: 0.8 }
     };
-    const DIRS = 16;
     const ATTACK_MS = 520;
+    const WINDUP_MS = 650;
+    // A flinch plays at most this often, so rapid fire doesn't freeze the walk cycle.
+    const FLINCH_MS = 220;
+    const FLINCH_EVERY_MS = 500;
+    // Fallen zombies: fall, lie there, fade out. Capped so a big wave stays smooth.
+    const FALL_MS = 560;
+    const BOSS_FALL_MS = 1300;
+    const CORPSE_LIE_MS = 1100;
+    const CORPSE_FADE_MS = 700;
+    const MAX_CORPSES = TOUCH_DEVICE ? 14 : 26;
+    const PLAYER_FALL_MS = 700;
+    const CHEER_FPS = 12;
 
-    function dirIndex(ang) {
-        return ((Math.round(ang / TAU * DIRS) % DIRS) + DIRS) % DIRS;
+    // Which of the baked directions is closest to `ang` (screen angle, clockwise from facing right).
+    function dirIndex(a, ang) {
+        if (a.angles) {
+            let best = 0;
+            let bd = Infinity;
+            for (let i = 0; i < a.angles.length; i++) {
+                const d = Math.abs(Phaser.Math.Angle.Wrap(ang - a.angles[i] * Math.PI / 180));
+                if (d < bd) { bd = d; best = i; }
+            }
+            return best;
+        }
+        return ((Math.round(ang / TAU * a.dirs) % a.dirs) + a.dirs) % a.dirs;
     }
-    function modelFrame(meta, anim, ang, f) {
-        const a = meta.anims[anim];
+    // Frame `f` of a looping move; moves that play once pass progress 0..1 to onceFrame instead.
+    function modelFrame(a, ang, f) {
         const frame = ((Math.floor(f) % a.frames) + a.frames) % a.frames;
-        return a.start + (a.dirs > 1 ? dirIndex(ang) : 0) * a.frames + frame;
+        return a.start + (a.angles || a.dirs > 1 ? dirIndex(a, ang) : 0) * a.frames + frame;
+    }
+    function onceFrame(a, ang, progress) {
+        return modelFrame(a, ang, clamp(Math.floor(progress * a.frames), 0, a.frames - 1));
     }
 
     // ── Zombie types ──
@@ -162,7 +193,7 @@ import bossMeta from '../assets/models/boss.json';
 
         loadModel(key) {
             const c = MODELS[key].meta.cell;
-            this.load.spritesheet('m-' + key, 'assets/models/' + key + '.webp?v=2', { frameWidth: c, frameHeight: c });
+            this.load.spritesheet('m-' + key, 'assets/models/' + key + '.webp?v=3', { frameWidth: c, frameHeight: c });
         }
 
         loadLateModels() {
@@ -172,7 +203,21 @@ import bossMeta from '../assets/models/boss.json';
                 this.loadModel(key);
                 any = true;
             }
+            for (const key of Object.keys(MODELS)) {
+                if (this.textures.exists('x-' + key)) continue;
+                const c = MODELS[key].extra.cell;
+                this.load.spritesheet('x-' + key, 'assets/models/' + key + '-x.webp?v=1', { frameWidth: c, frameHeight: c });
+                any = true;
+            }
             if (any) this.load.start();
+        }
+
+        // A move from the model's main atlas, or from its extra atlas once that has arrived.
+        move(key, name) {
+            const m = MODELS[key];
+            if (m.meta.anims[name]) return this.textures.exists('m-' + key) ? { tex: 'm-' + key, meta: m.meta, a: m.meta.anims[name] } : null;
+            if (m.extra.anims[name] && this.textures.exists('x-' + key)) return { tex: 'x-' + key, meta: m.extra, a: m.extra.anims[name] };
+            return null;
         }
 
         hasModel(key) {
@@ -194,6 +239,7 @@ import bossMeta from '../assets/models/boss.json';
             this.fxGraphics = this.add.graphics().setDepth(2.5);
             this.topGraphics = this.add.graphics().setDepth(3);
             this.zombieSprites = [];
+            this.corpseSprites = [];
             this.playerSprite = this.add.sprite(0, 0, 'm-player', 0).setVisible(false);
             this.drawCanopies();
 
@@ -360,7 +406,9 @@ import bossMeta from '../assets/models/boss.json';
             this.score = 0;
             this.wave = 0;
             this.kills = 0;
-            this.player = { x: W / 2, y: H / 2, vx: 0, vy: 0, aim: -Math.PI / 2, hp: START_HP, maxHp: START_HP, invuln: 0, step: 0 };
+            this.player = { x: W / 2, y: H / 2, aim: -Math.PI / 2, hp: START_HP, maxHp: START_HP, invuln: 0, step: 0, heading: 0, flinch: 0, fallen: 0 };
+            this.corpses = [];
+            this.cheerTime = 0;
             this.zombies = [];
             this.bullets = [];
             this.goo = [];
@@ -446,6 +494,8 @@ import bossMeta from '../assets/models/boss.json';
                 charge: 0,
                 windup: 0,
                 atk: 0,
+                flinch: 0,
+                flinchWait: 0,
                 ang: 0
             });
         }
@@ -591,6 +641,10 @@ import bossMeta from '../assets/models/boss.json';
         damageZombie(z, dmg, kx, ky) {
             z.hp -= dmg;
             z.flash = 90;
+            if (!(z.flinchWait > 0)) {
+                z.flinch = FLINCH_MS;
+                z.flinchWait = FLINCH_EVERY_MS;
+            }
             const weight = z.type === 'boss' ? 0.15 : z.type === 'brute' ? 0.4 : 1;
             z.kx += kx * weight;
             z.ky += ky * weight;
@@ -605,6 +659,7 @@ import bossMeta from '../assets/models/boss.json';
             this.burst(z.x, z.y, def.body, z.type === 'boss' ? 30 : 12, 3.2, z.type === 'boss' ? 10 : 6);
             this.burst(z.x, z.y, 0xe5e7eb, z.type === 'boss' ? 16 : 6, 2, 6);
             if (!noMotion()) this.ghosts.push({ x: z.x, y: z.y, life: 1, s: z.r / 15 });
+            this.dropCorpse(z);
             playSound(z.type === 'boss' ? 'bossDown' : 'poof');
             if (z.type === 'boss') {
                 this.shake(300, 0.012);
@@ -616,6 +671,17 @@ import bossMeta from '../assets/models/boss.json';
             }
         }
 
+        // Leaves the zombie's body behind to play its fall. It only decorates: nothing collides with it.
+        dropCorpse(z) {
+            const falls = ['die', 'die2'].filter((n) => this.move(z.type, n));
+            if (!falls.length) return;
+            if (this.corpses.length >= MAX_CORPSES) this.corpses.shift();
+            this.corpses.push({
+                type: z.type, r: z.r, x: z.x, y: z.y, ang: z.ang,
+                kx: z.kx, ky: z.ky, move: pick(falls), age: 0
+            });
+        }
+
         dropPickup(x, y, kind) {
             this.pickups.push({ x: clamp(x, 24, W - 24), y: clamp(y, 24, H - 24), kind, life: PICKUP_LIFE, bob: rand(0, TAU) });
         }
@@ -625,6 +691,7 @@ import bossMeta from '../assets/models/boss.json';
             if (p.invuln > 0) return;
             p.hp -= amount;
             p.invuln = HURT_INVULN;
+            p.flinch = FLINCH_MS;
             playSound('hurt');
             this.shake(110, 0.006);
             this.burst(p.x, p.y, 0xff6b81, 6, 2.2, 4);
@@ -634,7 +701,8 @@ import bossMeta from '../assets/models/boss.json';
 
         playerDown() {
             this.state = 'dying';
-            this.dyingTimer = 1300;
+            this.dyingTimer = 1500;
+            this.player.fallen = 0;
             this.burst(this.player.x, this.player.y, 0x60a5fa, 20, 3.5, 6);
             this.burst(this.player.x, this.player.y, 0xffe066, 12, 3, 5);
             playSound('lose');
@@ -710,7 +778,10 @@ import bossMeta from '../assets/models/boss.json';
             p.x += mx * speed * dt;
             p.y += my * speed * dt;
             p.moving = Math.abs(mx) + Math.abs(my) > 0.1;
-            if (p.moving) p.step += dt * 0.35;
+            if (p.moving) {
+                p.step += dt * 0.35;
+                p.heading = Math.atan2(my, mx);
+            }
             p.x = clamp(p.x, PLAYER_R + 14, W - PLAYER_R - 14);
             p.y = clamp(p.y, PLAYER_R + 14, H - PLAYER_R - 14);
             this.pushOutOfObstacles(p, PLAYER_R);
@@ -809,6 +880,8 @@ import bossMeta from '../assets/models/boss.json';
                 z.t += 0.08 * dt;
                 if (z.flash > 0) z.flash -= dtMs;
                 if (z.atk > 0) z.atk -= dtMs;
+                if (z.flinch > 0) z.flinch -= dtMs;
+                if (z.flinchWait > 0) z.flinchWait -= dtMs;
                 let tx = p.x - z.x;
                 let ty = p.y - z.y;
                 const d = Math.hypot(tx, ty) || 1;
@@ -843,7 +916,7 @@ import bossMeta from '../assets/models/boss.json';
                         z.chargeTimer -= dtMs;
                         if (z.chargeTimer <= 0 && d < 520) {
                             z.chargeTimer = rand(3500, 5000);
-                            z.windup = 650;
+                            z.windup = WINDUP_MS;
                             this.shake(200, 0.004);
                         }
                     }
@@ -948,7 +1021,23 @@ import bossMeta from '../assets/models/boss.json';
             }
         }
 
-        stepEffects(dt) {
+        stepEffects(dt, dtMs) {
+            for (let i = this.corpses.length - 1; i >= 0; i--) {
+                const c = this.corpses[i];
+                c.age += dtMs;
+                // The body slides on with the knock-back of the last hit.
+                c.x += c.kx * dt;
+                c.y += c.ky * dt;
+                const fr = Math.pow(0.82, dt);
+                c.kx *= fr;
+                c.ky *= fr;
+                const fall = c.type === 'boss' ? BOSS_FALL_MS : FALL_MS;
+                if (c.age > fall + CORPSE_LIE_MS + CORPSE_FADE_MS) this.corpses.splice(i, 1);
+            }
+            const p = this.player;
+            if (p.flinch > 0) p.flinch -= dtMs;
+            if (this.state === 'dying' || this.state === 'over') p.fallen += dtMs;
+            if (this.state === 'shop') this.cheerTime += dtMs;
             for (let i = this.particles.length - 1; i >= 0; i--) {
                 const q = this.particles[i];
                 q.x += q.vx * dt;
@@ -975,6 +1064,8 @@ import bossMeta from '../assets/models/boss.json';
         // ── Flow ──
         waveCleared() {
             this.state = 'shop';
+            this.cheerTime = 0;
+            this.player.flinch = 0;
             this.bullets = [];
             this.goo = [];
             const bonus = 50 * this.wave;
@@ -991,7 +1082,8 @@ import bossMeta from '../assets/models/boss.json';
             this.pickups = [];
             this.updateHud();
             updatePauseBtn();
-            this.time.delayedCall(700, () => {
+            // A short beat to see the survivor cheer before the upgrades cover the arena.
+            this.time.delayedCall(1100, () => {
                 if (this.state === 'shop') showUpgrades(this);
             });
         }
@@ -1093,14 +1185,14 @@ import bossMeta from '../assets/models/boss.json';
 
         // ── Drawing ──
         // Places a pre-rendered 3D model sprite with its feet just below (x, y).
-        placeModel(sprite, key, r, x, y, frame) {
-            const m = MODELS[key];
-            const scale = (r * m.height) / m.meta.unitPx;
-            sprite.setTexture('m-' + key, frame)
-                .setOrigin(0.5, m.meta.originY)
+        placeModel(sprite, key, r, x, y, move, frame) {
+            const scale = (r * MODELS[key].height) / (move.a.unitPx || move.meta.unitPx);
+            sprite.setTexture(move.tex, frame)
+                .setOrigin(0.5, move.a.originY || move.meta.originY)
                 .setScale(scale)
                 .setPosition(x, y + r * 0.45)
                 .setDepth(2 + (y + 100) / 100000)
+                .setAlpha(1)
                 .setVisible(true);
         }
 
@@ -1113,17 +1205,28 @@ import bossMeta from '../assets/models/boss.json';
             g.fillStyle(0x000000, 0.28);
             g.fillEllipse(z.x + 2, z.y + r * 0.45, r * 2.1, r * 0.9);
 
-            const attacking = z.atk > 0 || (z.type === 'boss' && z.windup > 0);
+            const winding = z.type === 'boss' && z.windup > 0;
+            const roar = winding && !noMotion() && this.move(z.type, 'roar');
+            const flinch = z.flinch > 0 && !noMotion() && this.move(z.type, 'hit');
+            let move;
             let frame;
-            if (attacking) {
-                const a = m.meta.anims.attack;
-                const prog = z.type === 'boss' && z.windup > 0 ? 1 - z.windup / 650 : 1 - z.atk / ATTACK_MS;
-                frame = modelFrame(m.meta, 'attack', z.ang, Math.min(a.frames - 1, prog * a.frames));
+            if (roar) {
+                move = roar;
+                frame = onceFrame(move.a, z.ang, 1 - z.windup / WINDUP_MS);
+            } else if (z.atk > 0 || winding) {
+                move = this.move(z.type, 'attack');
+                frame = onceFrame(move.a, z.ang, winding ? 1 - z.windup / WINDUP_MS : 1 - z.atk / ATTACK_MS);
+            } else if (flinch && !(z.charge > 0)) {
+                move = flinch;
+                frame = onceFrame(move.a, z.ang, 1 - z.flinch / FLINCH_MS);
             } else {
+                move = this.move(z.type, 'walk');
                 const still = noMotion() ? 0 : z.t * m.fps * (z.charge > 0 ? 2.2 : 1);
-                frame = modelFrame(m.meta, 'walk', z.ang, still);
+                frame = modelFrame(move.a, z.ang, still);
             }
-            this.placeModel(sprite, z.type, r, z.x, z.y, frame);
+            this.placeModel(sprite, z.type, r, z.x, z.y, move, frame);
+            // A quick squash on impact, so a hit reads even at a glance.
+            if (z.flinch > FLINCH_MS - 90 && !noMotion()) sprite.setScale(sprite.scaleX * 1.08, sprite.scaleY * 0.92);
             if (flash) sprite.setTintFill(0xffffff);
             else if (z.type === 'boss' && z.charge > 0) sprite.setTint(0xffb4b4);
             else sprite.clearTint();
@@ -1144,10 +1247,22 @@ import bossMeta from '../assets/models/boss.json';
             }
         }
 
+        // The survivor faces where they aim; the legs follow where they walk.
+        playerStride() {
+            const p = this.player;
+            const off = Phaser.Math.Angle.Wrap(p.heading - p.aim);
+            const name = Math.abs(off) < Math.PI * 0.3 ? 'run'
+                : Math.abs(off) > Math.PI * 0.7 ? 'back'
+                    : off > 0 ? 'strafeR' : 'strafeL';
+            return this.move('player', name) || this.move('player', 'run');
+        }
+
         drawPlayer(g, fx, time) {
             const p = this.player;
             const sprite = this.playerSprite;
-            if (p.invuln > 0 && Math.floor(time / 70) % 2 === 0) { sprite.setVisible(false); return; }
+            const flinching = p.flinch > 0 && this.state === 'playing';
+            // Blink while invulnerable, but only after the flinch has been seen.
+            if (this.state === 'playing' && !flinching && p.invuln > 0 && Math.floor(time / 70) % 2 === 0) { sprite.setVisible(false); return; }
             const r = PLAYER_R;
             const ca = Math.cos(p.aim);
             const sa = Math.sin(p.aim);
@@ -1156,11 +1271,29 @@ import bossMeta from '../assets/models/boss.json';
             g.fillEllipse(p.x + 2, p.y + r * 0.45, r * 2.1, r * 0.9);
 
             const m = MODELS.player;
-            const frame = p.moving && !noMotion()
-                ? modelFrame(m.meta, 'run', p.aim, p.step * 2 * m.fps * 1.6)
-                : modelFrame(m.meta, 'idle', p.aim, noMotion() ? 0 : time / 600);
-            const kick = (p.recoil || 0) * 3;
-            this.placeModel(sprite, 'player', r, p.x - ca * kick, p.y - sa * kick, frame);
+            const still = noMotion();
+            const cheer = this.state === 'shop' && !still && this.move('player', 'cheer');
+            const hit = flinching && !p.moving && !still && this.move('player', 'hit');
+            let move;
+            let frame;
+            if (cheer) {
+                move = cheer;
+                frame = modelFrame(move.a, 0, this.cheerTime * CHEER_FPS / 1000);
+            } else if (hit) {
+                move = hit;
+                frame = onceFrame(move.a, p.aim, 1 - p.flinch / FLINCH_MS);
+            } else if (p.moving && this.state === 'playing' && !still) {
+                move = this.playerStride();
+                frame = modelFrame(move.a, p.aim, p.step * m.fps);
+            } else {
+                move = this.move('player', 'idle');
+                frame = modelFrame(move.a, p.aim, still ? 0 : time / 600);
+            }
+            const kick = cheer ? 0 : (p.recoil || 0) * 3;
+            this.placeModel(sprite, 'player', r, p.x - ca * kick, p.y - sa * kick, move, frame);
+            if (flinching) sprite.setTint(0xff9a9a);
+            else sprite.clearTint();
+            if (this.state === 'shop') return;
 
             // Muzzle glow in the current weapon colour
             if (p.recoil > 0.2) {
@@ -1176,6 +1309,39 @@ import bossMeta from '../assets/models/boss.json';
                 fx.lineStyle(2, 0xffffff, 0.35);
                 fx.strokeCircle(rx, ry, 7);
             }
+        }
+
+        // The knocked-down survivor, shown while the game ends.
+        drawFallenPlayer(g) {
+            const p = this.player;
+            const sprite = this.playerSprite;
+            const move = this.move('player', 'die');
+            if (!move || (this.state !== 'dying' && this.state !== 'over')) { sprite.setVisible(false); return; }
+            g.fillStyle(0x000000, 0.3);
+            g.fillEllipse(p.x + 2, p.y + PLAYER_R * 0.45, PLAYER_R * 2.6, PLAYER_R);
+            const frame = onceFrame(move.a, p.aim, noMotion() ? 1 : p.fallen / PLAYER_FALL_MS);
+            this.placeModel(sprite, 'player', PLAYER_R, p.x, p.y, move, frame);
+            sprite.clearTint().setDepth(1.86);
+        }
+
+        drawCorpses(g) {
+            const pool = this.corpseSprites;
+            let used = 0;
+            for (const c of this.corpses) {
+                const move = this.move(c.type, c.move);
+                if (!move) continue;
+                if (!pool[used]) pool[used] = this.add.sprite(0, 0, move.tex, 0);
+                const sprite = pool[used++];
+                const fall = c.type === 'boss' ? BOSS_FALL_MS : FALL_MS;
+                const alpha = clamp((fall + CORPSE_LIE_MS + CORPSE_FADE_MS - c.age) / CORPSE_FADE_MS, 0, 1);
+                g.fillStyle(0x000000, 0.2 * alpha);
+                g.fillEllipse(c.x + 2, c.y + c.r * 0.45, c.r * 2.4, c.r);
+                const frame = onceFrame(move.a, c.ang, noMotion() ? 1 : c.age / fall);
+                this.placeModel(sprite, c.type, c.r, c.x, c.y, move, frame);
+                // Bodies lie under pickups, the living and the effects.
+                sprite.clearTint().setAlpha(alpha).setDepth(1.8 + (c.y + 100) / 100000);
+            }
+            for (let i = used; i < pool.length; i++) pool[i].setVisible(false);
         }
 
         drawPickups(g, time) {
@@ -1229,6 +1395,7 @@ import bossMeta from '../assets/models/boss.json';
             const fx = this.fxGraphics;
             fx.clear();
 
+            this.drawCorpses(g);
             this.drawPickups(g, time);
 
             // Explosion rings
@@ -1249,7 +1416,7 @@ import bossMeta from '../assets/models/boss.json';
             for (let i = this.zombies.length; i < pool.length; i++) pool[i].setVisible(false);
 
             if (this.state !== 'over' && this.state !== 'dying') this.drawPlayer(g, fx, time);
-            else this.playerSprite.setVisible(false);
+            else this.drawFallenPlayer(g);
 
             this.drawEffects(fx);
         }

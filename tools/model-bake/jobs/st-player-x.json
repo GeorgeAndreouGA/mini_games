@@ -1,0 +1,11 @@
+{"model":"soldier","out":"games/shamble-town/assets/models/player-x","load":{"anim":"Rifle_stand"},"kit":"kaykit-skeleton",
+ "bake":{"cell":128,"pitch":50,"targetY":0.5,"view":1.2571,"lockRoot":true,"outline":1.5,"cols":22,"exposure":1.9,
+ "kitBones":{"hips":"mixamorigHips_34","spine":"mixamorigSpine_23","chest":"mixamorigSpine2_21","head":"mixamorigHead_1","upperarm.l":"mixamorigLeftArm_9","lowerarm.l":"mixamorigLeftForeArm_8","hand.l":"mixamorigLeftHand_7","upperarm.r":"mixamorigRightArm_17","lowerarm.r":"mixamorigRightForeArm_16","hand.r":"mixamorigRightHand_15","upperleg.l":"mixamorigLeftUpLeg_28","lowerleg.l":"mixamorigLeftLeg_27","foot.l":"mixamorigLeftFoot_26","upperleg.r":"mixamorigRightUpLeg_33","lowerleg.r":"mixamorigRightLeg_32","foot.r":"mixamorigRightFoot_31"},
+ "rows":[
+  {"name":"strafeL","anim":"Rifle_run","animT":0.1,"kit":"Running_Strafe_Left","legs":true,"ground":"cycle","frames":8,"dirs":16},
+  {"name":"strafeR","anim":"Rifle_run","animT":0.1,"kit":"Running_Strafe_Right","legs":true,"ground":"cycle","frames":8,"dirs":16},
+  {"name":"back","anim":"Rifle_stand","animT":0.1,"kit":"Walking_Backwards","legs":true,"ground":"cycle","frames":8,"dirs":16},
+  {"name":"hit","anim":"Rifle_stand","animT":0,"kit":"Hit_B","additive":true,"once":true,"frames":3,"range":[0.18,0.75],"dirs":16},
+  {"name":"die","kit":"Death_A","once":true,"frames":8,"ground":"frame","center":1,"view":1.8286,"targetY":0.35,"angles":[0,40,140,180,220,320]},
+  {"name":"cheer","kit":"Cheer","inPlace":true,"ground":"frame","frames":10,"angles":[45],"view":1.5429,"targetY":0.55}
+ ]}}

@@ -1,0 +1,8 @@
+{"model":"possessed-undead","out":"games/shamble-town/assets/models/runner-x","load":{"anim":"Take 01"},"kit":"kaykit-skeleton",
+ "bake":{"cell":96,"pitch":50,"targetY":0.5,"view":1.25,"lockRoot":true,"outline":1.5,"cols":16,"exposure":2.6,
+ "kitBones":{"hips":"Spine1_Armature","spine":"Spine2_Armature","chest":"Spine3_Armature","head":"Head_Armature","upperarm.l":"Arm1L_Armature","lowerarm.l":"Arm2L_Armature","hand.l":"WristL_Armature","upperarm.r":"Arm1R_Armature","lowerarm.r":"Arm2R_Armature","hand.r":"WristR_Armature","upperleg.l":"Leg1L_Armature","lowerleg.l":"Leg2L_Armature","foot.l":"Foot1L_Armature","upperleg.r":"Leg1R_Armature","lowerleg.r":"Leg2R_Armature","foot.r":"Foot1R_Armature"},
+ "rows":[
+  {"name":"hit","anim":"Take 01","animT":0,"kit":"Hit_B","additive":true,"once":true,"frames":3,"range":[0.18,0.75],"dirs":16},
+  {"name":"die","kit":"Death_A","once":true,"frames":8,"ground":"frame","center":1,"view":1.6,"targetY":0.35,"angles":[0,40,140,180,220,320]},
+  {"name":"die2","kit":"Death_B","once":true,"frames":8,"ground":"frame","center":1,"view":1.6,"targetY":0.35,"angles":[0,40,140,180,220,320],"range":[0.2,0.85]}
+ ]}}

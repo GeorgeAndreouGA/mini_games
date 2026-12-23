@@ -1,0 +1,8 @@
+{"model":"cyclops","out":"games/shamble-town/assets/models/boss-x","load":{"anim":"Idle"},"kit":"kaykit-skeleton",
+ "bake":{"cell":160,"pitch":50,"targetY":0.5,"view":1.7,"lockRoot":true,"outline":1.5,"cols":16,"exposure":2.6,
+ "kitBones":{"hips":"Pelvis_108","spine":"Spine_77","chest":"Torso_76","head":"Head_7","upperarm.l":"UpperarmL_32","lowerarm.l":"ForearmL_22","hand.l":"HandL_20","upperarm.r":"UpperarmR_57","lowerarm.r":"ForearmR_56","hand.r":"HandR_45","upperleg.l":"ThighL_82","lowerleg.l":"ShinL_81","foot.l":"FootL_80","upperleg.r":"ThighR_97","lowerleg.r":"ShinR_87","foot.r":"FootR_86"},
+ "rows":[
+  {"name":"hit","anim":"Idle","animT":0,"kit":"Hit_B","additive":true,"once":true,"frames":3,"range":[0.18,0.75],"dirs":16},
+  {"name":"roar","kit":"Taunt_Longer","inPlace":true,"ground":"frame","frames":8,"dirs":8},
+  {"name":"die","kit":"Death_B","once":true,"frames":8,"ground":"frame","center":1,"view":2.2,"targetY":0.35,"angles":[0,40,140,180,220,320],"range":[0.15,0.9]}
+ ]}}

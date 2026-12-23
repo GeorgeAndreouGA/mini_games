@@ -204,6 +204,127 @@ body:not(.kbd) #view:focus { outline: none; }
 .chip i { position: absolute; left: 0; bottom: 0; height: 4px; width: 0; background: #2f8f46; }
 .chip-x { font-size: 1.05rem; opacity: 0.65; }
 
+/* ===== Little map, view buttons, furniture placing ===== */
+#minimap {
+    position: absolute;
+    top: 52px;
+    right: 8px;
+    width: 200px;
+    height: 107px;
+    pointer-events: auto;
+    background: rgba(255, 248, 234, 0.88);
+    border: var(--border);
+    border-radius: 0.6rem;
+    box-shadow: 3px 3px 0 var(--ink);
+    touch-action: none;
+}
+.tools { position: absolute; right: 8px; bottom: 8px; display: flex; flex-direction: column; gap: 6px; }
+.tools button {
+    width: 38px;
+    height: 38px;
+    border: 2.5px solid var(--ink);
+    border-radius: 0.6rem;
+    background: var(--paper);
+    box-shadow: 2px 2px 0 var(--ink);
+    font-weight: 800;
+    font-size: 1.15rem;
+    line-height: 1;
+}
+.tools button[aria-pressed="true"] { background: var(--peach); }
+.tools button.has-new { background: var(--canary); animation: nag-new 1.2s ease-in-out infinite; }
+@keyframes nag-new { 50% { background: #fff; box-shadow: 0 0 0 4px var(--canary); } }
+.queue { right: 56px !important; }
+.placing {
+    position: absolute;
+    left: 8px;
+    right: 56px;
+    bottom: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    background: var(--paper);
+    border: var(--border);
+    border-radius: 0.6rem;
+    box-shadow: 3px 3px 0 var(--ink);
+    padding: 6px 10px;
+    pointer-events: auto;
+}
+.placing span { flex: 1 1 180px; font-weight: 800; font-size: 0.85rem; }
+.placing button, .pill {
+    border: 2.5px solid var(--ink);
+    border-radius: 2rem;
+    background: var(--canary);
+    box-shadow: 2px 2px 0 var(--ink);
+    padding: 3px 12px;
+    min-height: 32px;
+    font-weight: 800;
+    font-size: 0.8rem;
+    white-space: nowrap;
+}
+#placeCancel, #placeAuto { background: #fff; }
+
+/* ===== Shop, errand board, home ===== */
+.panel {
+    position: absolute;
+    z-index: 6;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: min(500px, calc(100% - 16px));
+    max-height: calc(100% - 16px);
+    display: flex;
+    flex-direction: column;
+    background: var(--paper);
+    border: 4px solid var(--ink);
+    border-radius: 0.8rem;
+    box-shadow: 6px 6px 0 var(--ink);
+    overflow: hidden;
+}
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--ink); color: var(--peach); padding: 4px 6px 4px 14px; }
+.panel-head strong { font-family: var(--font-head); font-weight: 400; font-size: 1.3rem; letter-spacing: 0.05em; }
+#panelClose { width: 34px; height: 34px; border: 0; background: transparent; color: #fff; font-size: 1.6rem; line-height: 1; }
+.panel-body { overflow-y: auto; padding: 4px 10px 8px; }
+.row { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 2px solid rgba(0, 0, 0, 0.1); }
+.row-icon { font-size: 1.5rem; width: 30px; text-align: center; flex: none; }
+.row-text { display: flex; flex-direction: column; flex: 1; min-width: 0; text-align: left; }
+.row-text strong { font-size: 0.9rem; }
+.row-text span { font-size: 0.75rem; font-weight: 600; color: #5b463f; }
+.row-actions { display: flex; gap: 6px; flex: none; flex-wrap: wrap; justify-content: flex-end; max-width: 45%; }
+.pill:disabled { background: #e8e0d5; box-shadow: none; cursor: default; color: #5b463f; }
+.panel-note { font-size: 0.78rem; font-weight: 700; padding: 8px 0 2px; }
+.quest li.errand::before { border-radius: 50%; background: var(--peach); }
+.hud:has(#minimap:not([hidden])) { --mini-room: 208px; }
+.quest, .quest.closed { max-width: calc(100% - var(--mini-room, 0px)); }
+.quest.closed { min-width: min(190px, calc(100% - var(--mini-room, 0px))); }
+.hud:has(#placing:not([hidden])) :is(.quest, .queue) { display: none; }
+.stage:has(#placing:not([hidden])) .toast { bottom: auto; top: 96px; }
+.stage:has(#dialog:not([hidden])) .tools { visibility: hidden; }
+
+
+.act-card {
+    position: absolute;
+    z-index: 6;
+    left: 50%;
+    top: 30%;
+    transform: translate(-50%, -50%);
+    background: var(--ink);
+    color: var(--peach);
+    font-family: var(--font-head);
+    font-size: 1.7rem;
+    letter-spacing: 0.08em;
+    text-align: center;
+    padding: 8px 22px;
+    border-radius: 0.6rem;
+    width: max-content;
+    max-width: calc(100% - 20px);
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+}
+.act-card.show { animation: act 3.2s ease forwards; }
+@keyframes act { 0% { opacity: 0; visibility: visible; } 12%, 85% { opacity: 1; visibility: visible; } 100% { opacity: 0; visibility: hidden; } }
+
 /* ===== Action menu ===== */
 .action-menu {
     position: absolute;
@@ -450,7 +571,12 @@ body:not(.playing) .side { display: none; }
     .title { font-size: 1.55rem; margin-top: 0; }
     .back-link { font-size: 0.95rem; }
     .stage { height: clamp(380px, calc(100dvh - 232px), 640px); }
-    .status-card { font-size: 0.78rem; gap: 6px; padding: 3px 7px; }
+    .status-card { font-size: 0.74rem; gap: 5px; padding: 3px 6px; }
+    #minimap { width: 128px; height: 68px; top: 50px; }
+    .hud:has(#minimap:not([hidden])) { --mini-room: 136px; }
+    .tools button { width: 34px; height: 34px; }
+    .queue { right: 50px !important; }
+    .placing { right: 50px; }
     #mood { font-size: 1.1rem; }
     .speed button { min-width: 29px; height: 32px; padding: 0 2px; }
     .needs { gap: 5px; }
@@ -467,6 +593,11 @@ body:not(.playing) .side { display: none; }
     .dialog canvas { width: 56px; height: 56px; }
     .dialog-body { flex: 1 1 calc(100% - 72px); }
     .dialog-body p { font-size: 0.88rem; }
+}
+
+@media (max-width: 380px) {
+    #minimap { width: 96px; height: 51px; }
+    .hud:has(#minimap:not([hidden])) { --mini-room: 102px; }
 }
 
 /* ===== Phones on their side (and any short, wide window) ===== */
@@ -491,6 +622,12 @@ body:not(.playing) .side { display: none; }
     .controls-hint, .how-to-play { grid-column: 1 / -1; }
     .hud { gap: 5px; padding: 6px; }
     .quest { width: min(250px, 50%); }
+    #minimap { width: 122px; height: 65px; top: 46px; right: 50px; }
+    .hud:has(#minimap:not([hidden])) { --mini-room: 176px; }
+    .tools { gap: 3px; bottom: 6px; }
+    .tools button { width: 34px; height: 30px; }
+    .queue { bottom: 6px; }
+    .row { padding: 4px 0; }
     body.porch-game #porch-settings-btn { width: 34px; height: 34px; top: 3px; right: 8px; }
     .opt.trait span { display: none; }
     .trait-note { display: block; }
@@ -509,7 +646,8 @@ body:not(.playing) .side { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .need.low, .action-menu { animation: none; }
+    .need.low, .action-menu, .tools button.has-new { animation: none; }
+    .act-card.show { animation-timing-function: steps(1); }
     .map-card, .toast { transition: none; }
 }
 

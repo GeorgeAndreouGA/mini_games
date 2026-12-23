@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=1">
+    <link rel="stylesheet" href="css/style.css?v=2">
 </head>
 <body class="comic-game porch-game">
     <div role="main" class="container">
@@ -24,6 +24,7 @@
                     <div class="status-card">
                         <span id="clock">Day 1</span>
                         <span id="money" class="money">$0</span>
+                        <span id="weather" role="img" aria-label="Clear">☀️</span>
                         <span id="mood" role="img" aria-label="Mood">🙂</span>
                     </div>
                     <div class="speed" role="group" aria-label="Game speed">
@@ -44,7 +45,30 @@
                         <button type="button" id="showMe">Show me &#10140;</button>
                     </div>
                 </section>
+                <canvas id="minimap" width="300" height="160" role="img" aria-label="Map of the town. Press to look around." hidden></canvas>
+                <div class="tools" role="group" aria-label="View and home">
+                    <button type="button" id="homeBtn" aria-label="Your furniture">🛋️</button>
+                    <button type="button" id="mapBtn" aria-label="Little map" aria-pressed="true">🗺️</button>
+                    <button type="button" id="recenter" aria-label="Centre on me">◎</button>
+                    <button type="button" id="zoomIn" aria-label="Zoom in">+</button>
+                    <button type="button" id="zoomOut" aria-label="Zoom out">−</button>
+                </div>
                 <div class="queue" id="queue" role="group" aria-label="To-do list"></div>
+                <div class="placing" id="placing" role="group" aria-label="Placing furniture" hidden>
+                    <span id="placingText"></span>
+                    <button type="button" id="placeHere">Set down</button>
+                    <button type="button" id="placeAuto">Pick for me</button>
+                    <button type="button" id="placeCancel">Cancel</button>
+                </div>
+            </div>
+
+            <div class="act-card" id="actCard" role="status"></div>
+            <div class="panel" id="panel" role="dialog" aria-labelledby="panelTitle" hidden>
+                <div class="panel-head">
+                    <strong id="panelTitle"></strong>
+                    <button type="button" id="panelClose" aria-label="Close">×</button>
+                </div>
+                <div class="panel-body" id="panelBody"></div>
             </div>
 
             <div class="action-menu" id="menu" role="menu" hidden></div>
@@ -72,14 +96,18 @@
         <p id="sr" class="sr-only" role="status" aria-live="polite"></p>
 
         <p class="controls-hint">
-            <span class="desktop-hint">Click anything to use it &middot; click the ground to walk &middot; tap a need bar to fix it &middot; SPACE pause &middot; 1&ndash;3 speed &middot; Q/E + Enter pick &middot; G show me &middot; ESC cancel</span>
-            <span class="mobile-hint">Tap things to use them &middot; tap a need bar to fix it &middot; drag to look around</span>
+            <span class="desktop-hint">Click anything to use it &middot; click the ground to walk &middot; tap a need bar to fix it &middot; SPACE pause &middot; 1&ndash;3 speed &middot; Q/E + Enter pick &middot; G show me &middot; M map &middot; H home &middot; +/&minus; zoom &middot; ESC cancel</span>
+            <span class="mobile-hint">Tap things to use them &middot; tap a need bar to fix it &middot; drag to look around &middot; pinch to zoom</span>
         </p>
 
         <details class="how-to-play">
             <summary>How to Play</summary>
             <ul>
-                <li>Pick one of three places: <strong>Maple Court</strong>, <strong>Gull Harbor</strong> or <strong>Pine Hollow</strong>. Each has its own story of quests, ending in a party.</li>
+                <li>Pick one of three towns: <strong>Maple Court</strong>, <strong>Gull Harbor</strong> or <strong>Pine Hollow</strong>. Each has a three-part story of quests, ending in a party.</li>
+                <li>Towns are big. Drag to look around, zoom with the + and − buttons, a pinch or the wheel, and press the <strong>little map</strong> to jump somewhere.</li>
+                <li><strong>Get a job</strong> by asking at a workplace. Work one shift a day; shifts and skill earn you promotions.</li>
+                <li>Buy furniture and gear at the <strong>town shop</strong>, then set furniture down at home with the sofa button. Comfort lifts your mood.</li>
+                <li>The <strong>errand board</strong> pays for small favours. Gather berries, flowers, shells or mushrooms to sell or give away; everyone has favourites.</li>
                 <li>Keep an eye on <strong>Food, Energy, Clean, Fun and Social</strong>. Tap a bar to send your character to the right spot. A good mood means faster skills and better pay.</li>
                 <li>Tap furniture, neighbours and spots outside to choose an action. Actions line up in your <strong>to-do list</strong>; tap one to cancel it.</li>
                 <li>The quest card shows your goal. <strong>Show me</strong> points at the next thing to do.</li>
@@ -89,10 +117,10 @@
         </details>
     </div>
     <script src="../../js/hub-scores.js?v=2"></script>
-    <script src="js/porch-cursor.js?v=1"></script>
-    <script src="js/porch-ambient.js?v=1"></script>
-    <script src="js/porch-sound.js?v=1"></script>
-    <script src="js/game.js?v=1"></script>
-    <script src="js/porch-settings.js?v=1"></script>
+    <script src="js/porch-cursor.js?v=2"></script>
+    <script src="js/porch-ambient.js?v=2"></script>
+    <script src="js/porch-sound.js?v=2"></script>
+    <script src="js/game.js?v=2"></script>
+    <script src="js/porch-settings.js?v=2"></script>
 </body>
 </html>

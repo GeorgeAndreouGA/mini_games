@@ -276,6 +276,14 @@
       beepAt(1760, 0.09, 'square', 0.08, 0.36);
     },
 
+    /* ── SNOWBELL COVE — a little run of sleigh bells ──────────────────── */
+    frost: function () {
+      beepAt(1175, 0.14, 'sine', 0.18);
+      beepAt(1480, 0.14, 'sine', 0.16, 0.09);
+      beepAt(1760, 0.3, 'sine', 0.16, 0.18);
+      noiseBand(5200, 3, 0.04, 0.2, 0.0);
+    },
+
     /* ── DUEL PARTY — two quick bumps and a bell ──────────────────────── */
     duel: function () {
       beepAt(160, 0.08, 'sine', 0.26);

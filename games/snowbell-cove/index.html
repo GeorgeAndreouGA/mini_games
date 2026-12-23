@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light">
+    <title>Snowbell Cove</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23bfe6ff'/%3E%3Cpath d='M9 21 Q9 8 16 8 Q23 8 23 21 L26 24 H6 Z' fill='%23ffd93b' stroke='%23111' stroke-width='2.2' stroke-linejoin='round'/%3E%3Ccircle cx='16' cy='7' r='2.6' fill='%23ffd93b' stroke='%23111' stroke-width='1.8'/%3E%3Ccircle cx='16' cy='27' r='3' fill='%23e0455a' stroke='%23111' stroke-width='1.8'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css?v=1">
+    <link rel="stylesheet" href="../../css/desktop-fit.css?v=1">
+</head>
+<body class="comic-game cove-game fit">
+    <div role="main" class="container fit-root">
+        <a href="../../" class="back-link">&larr; Back to Hub</a>
+        <h1 class="title">Snowbell Cove</h1>
+
+        <div class="stage fit-board" id="stage">
+            <canvas id="view" tabindex="0" role="application" aria-label="The village. Press Q or E to step through people and things, then Enter."></canvas>
+
+            <div class="hud" id="hud" hidden>
+                <div class="hud-top">
+                    <div class="status-card">
+                        <span id="placeName">Bell Square</span>
+                        <span id="coins" class="coins">🪙 0</span>
+                        <button type="button" id="onlineBtn" aria-label="Who is about">⚪ offline</button>
+                    </div>
+                    <div class="tools" role="group" aria-label="Menus">
+                        <button type="button" id="mapBtn" aria-label="Map (M)" title="Map (M)">🗺️</button>
+                        <button type="button" id="bagBtn" aria-label="Your bag (B)" title="Your bag (B)">🎒</button>
+                        <button type="button" id="tasksBtn" aria-label="Today's jobs" title="Today's jobs">📋</button>
+                        <button type="button" id="stampsBtn" aria-label="Stamp book" title="Stamp book">🏅</button>
+                        <button type="button" id="homeBtn" aria-label="Go to your cabin" title="Your cabin">🏠</button>
+                    </div>
+                </div>
+                <div class="banner" id="banner" role="status" hidden></div>
+                <div class="hud-bottom">
+                    <form class="chatbar" id="chatForm" autocomplete="off">
+                        <button type="button" id="phraseBtn" aria-label="Quick phrases" title="Quick phrases">💬</button>
+                        <button type="button" id="emoteBtn" aria-label="Emotes" title="Emotes (1 to 6)">😄</button>
+                        <button type="button" id="ballBtn" aria-label="Throw a snowball (Space)" title="Throw a snowball (Space)" aria-pressed="false">❄️</button>
+                        <input id="chatInput" name="chat" maxlength="80" placeholder="Say something…" aria-label="Say something (T)" enterkeyhint="send">
+                        <button type="submit" class="send" aria-label="Send">➤</button>
+                    </form>
+                </div>
+                <div class="popmenu" id="popmenu" hidden></div>
+            </div>
+
+            <div class="mini-bar" id="miniBar" hidden>
+                <div class="mini-info">
+                    <strong id="miniTitle"></strong>
+                    <span id="miniStatus"></span>
+                </div>
+                <span id="miniScore"></span>
+                <button type="button" id="miniExit">Leave</button>
+            </div>
+
+            <div class="panel" id="panel" hidden>
+                <div class="panel-box" role="dialog" aria-modal="true" aria-labelledby="panelTitle">
+                    <div class="panel-head">
+                        <strong id="panelTitle"></strong>
+                        <button type="button" id="panelClose" aria-label="Close">×</button>
+                    </div>
+                    <div class="panel-body" id="panelBody"></div>
+                </div>
+            </div>
+
+            <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+            <div class="overlay" id="overlay">
+                <form class="overlay-card" id="entryForm" autocomplete="off">
+                    <p class="lede">A little winter village. Make a friend, throw a snowball, deck out your cabin.</p>
+                    <div class="creator">
+                        <canvas id="preview" width="200" height="240" aria-hidden="true"></canvas>
+                        <div class="creator-right">
+                            <div class="opt-row"><span class="opt-label">You are a</span><div class="opts" id="speciesOpts" role="group" aria-label="Animal"></div></div>
+                            <div class="opt-row"><span class="opt-label">Coat</span><div class="opts" id="furOpts" role="group" aria-label="Coat colour"></div></div>
+                            <div class="opt-row"><span class="opt-label">Scarf</span><div class="opts" id="scarfOpts" role="group" aria-label="Scarf"></div></div>
+                            <div class="opt-row"><label class="opt-label" for="nameInput">Name</label><input class="name-input" id="nameInput" maxlength="16" placeholder="Pick a name" spellcheck="false"></div>
+                        </div>
+                    </div>
+                    <p class="name-msg" id="nameMsg" role="alert"></p>
+                    <div class="row center">
+                        <button type="submit" class="btn buy big-btn" id="enterBtn">Come on in!</button>
+                        <button type="button" class="btn alt" id="aloneBtn" hidden>Play on your own</button>
+                    </div>
+                    <p class="fine">No account needed. Your name is yours while you are here, and others can see it and what you say.</p>
+                </form>
+            </div>
+        </div>
+
+        <p id="sr" class="sr-only" role="status" aria-live="polite"></p>
+
+        <p class="controls-hint">
+            <span class="desktop-hint">Click to walk &middot; click a neighbour, player or thing to use it &middot; WASD / arrows walk &middot; T chat &middot; 1&ndash;6 emotes &middot; SPACE snowball &middot; Q/E + Enter pick &middot; M map &middot; B bag &middot; ESC close</span>
+            <span class="mobile-hint">Tap to walk &middot; tap anyone or anything to use it &middot; ❄️ then tap to throw a snowball</span>
+        </p>
+
+        <details class="how-to-play">
+            <summary>How to Play</summary>
+            <ul>
+                <li>Type a <strong>name</strong> and walk in. No account: the name is yours while you are here, and if someone online has it you pick another.</li>
+                <li>Everyone on this site shares the village. <strong>Chat</strong>, wave, throw snowballs, visit each other&rsquo;s cabins and challenge each other to the games.</li>
+                <li>Tap <strong>neighbours</strong> to chat, bring treats and run favours. Warm them up to five hearts for presents.</li>
+                <li>Earn coins at <strong>Snow Toss</strong> (the harbour), <strong>Loop Skate</strong> (the pond), <strong>Icicle Chimes</strong> (Aurora Ridge), the <strong>Parcel Run</strong> (post office) and the daily jobs on the notice board.</li>
+                <li>Spend them on outfits and furniture at <strong>The Thimble</strong>, snacks at <strong>The Warm Kettle</strong> and a little pal to follow you about.</li>
+                <li>Everyone in Bell Square builds the <strong>snowman</strong> together.</li>
+                <li>Fill your <strong>stamp book</strong>. Your coins and things are saved on this device.</li>
+            </ul>
+        </details>
+    </div>
+    <script src="../../js/hub-scores.js?v=2"></script>
+    <script src="../../js/hub-net.js?v=1"></script>
+    <script src="js/cove-cursor.js?v=1"></script>
+    <script src="js/cove-ambient.js?v=1"></script>
+    <script src="js/cove-sound.js?v=1"></script>
+    <script src="js/game.js?v=1"></script>
+    <script src="js/cove-settings.js?v=1"></script>
+</body>
+</html>

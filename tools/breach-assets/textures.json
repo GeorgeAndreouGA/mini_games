@@ -1,0 +1,17 @@
+{
+  "source": "Poly Haven (CC0)",
+  "surfaces": {
+    "sand": "sandy_gravel_02",
+    "cobble": "cobblestone_floor_08",
+    "sandstone": "sandstone_blocks_05",
+    "blocks": "sandstone_blocks_08",
+    "plaster": "yellow_plaster",
+    "whitewash": "painted_plaster_wall",
+    "concrete": "concrete_floor_worn_001",
+    "wood": "wood_planks",
+    "planks": "brown_planks_03",
+    "iron": "rusty_corrugated_iron",
+    "tiles": "rectangular_paving"
+  },
+  "sky": "qwantani_afternoon_puresky"
+}

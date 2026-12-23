@@ -268,6 +268,14 @@
       beepAt(1319, 0.18, 'sine', 0.16, 0.28);
     },
 
+    /* ── BAZAAR BREACH — a short burst and a bomb beep ─────────────────── */
+    breach: function () {
+      noiseBand(1400, 1.2, 0.14, 0.32, 0.0);
+      noiseBand(1400, 1.2, 0.14, 0.28, 0.09);
+      noiseBand(1400, 1.2, 0.14, 0.26, 0.18);
+      beepAt(1760, 0.09, 'square', 0.08, 0.36);
+    },
+
     /* ── DUEL PARTY — two quick bumps and a bell ──────────────────────── */
     duel: function () {
       beepAt(160, 0.08, 'sine', 0.26);

@@ -1,6 +1,6 @@
 # Mini Games Hub
 
-A self-hosted collection of **23 browser games** with a hub landing page, containerised with Docker and served through a hardened Nginx reverse proxy. Every game runs in its own container. Everything a player does (scores, favorites, missions, coins, settings) stays on their own device in `localStorage`: no accounts, no tracking, no database.
+A self-hosted collection of **24 browser games** with a hub landing page, containerised with Docker and served through a hardened Nginx reverse proxy. Every game runs in its own container. Everything a player does (scores, favorites, missions, coins, settings) stays on their own device in `localStorage`: no accounts, no tracking, no database.
 
 Release notes: [GitHub Releases](https://github.com/GeorgeAndreouGA/mini_games/releases) (first release: [v1.0.0](https://github.com/GeorgeAndreouGA/mini_games/releases/tag/v1.0.0)).
 
@@ -30,7 +30,7 @@ Release notes: [GitHub Releases](https://github.com/GeorgeAndreouGA/mini_games/r
 
 ## Games
 
-All games work with mouse or keyboard and on touch screens, and all of them have a settings gear (sound, motion, cursor, day/night theme). The pictures are screenshots of the production build in play; click one to open that game's source folder.
+All games work with mouse or keyboard and on touch screens, and all of them have a settings gear (sound, motion, cursor, day/night theme), except Bazaar Breach, which has its own settings menu. The pictures are screenshots of the production build in play; click one to open that game's source folder.
 
 ### Arcade
 
@@ -116,6 +116,18 @@ All games work with mouse or keyboard and on touch screens, and all of them have
   </tr>
 </table>
 
+### 3D shooter
+
+| Game | What you do |
+|---|---|
+| **Bazaar Breach** | Tactical first-person shooter against bots in a sun-baked market town. Attackers plant the bomb, defenders stop them: rounds, an economy and a buy menu, five guns, a knife and three grenades, two bomb sites, first to seven with a side swap. Three bot levels, 3v3 to 5v5, keyboard and mouse or touch |
+
+<table>
+  <tr>
+    <td align="center"><a href="games/bazaar-breach/"><img src="docs/screenshots/bazaar-breach.jpg" width="270" alt="Bazaar Breach: a first-person view down a sandy street, firing a carbine past a teammate and an old pickup truck"></a><br><sub><b>Bazaar Breach</b></sub></td>
+  </tr>
+</table>
+
 ### Life sim
 
 | Game | What you do |
@@ -177,8 +189,8 @@ window.HubScores && HubScores.report('sudoku', seconds, { lower: true, fmt: 'tim
 
 ## Phones, Tablets and Accessibility
 
-- **Phone landscape layouts.** Every game has a layout for a phone held sideways, with a settings gear and on-screen controls that fit the screen, as well as layouts for portrait phones, tablets and desktop.
-- **Landscape-only games.** Shamble Town, Jet Courier and Duel Party are made for a phone held sideways. In portrait a full-screen "turn your phone" card is shown (pure CSS, so it works before any script runs) and the game pauses. On Chrome for Android the first tap also goes fullscreen and locks the orientation to landscape; iOS cannot lock the screen, so there the card waits for the player to rotate. The logic lives in `js/landscape-guard.js` in each of those games.
+- **Phone landscape layouts.** Every game has a layout for a phone held sideways, with a settings gear (a settings menu in Bazaar Breach) and on-screen controls that fit the screen, as well as layouts for portrait phones, tablets and desktop.
+- **Landscape-only games.** Shamble Town, Jet Courier, Duel Party and Bazaar Breach are made for a phone held sideways. In portrait a full-screen "turn your phone" card is shown (pure CSS, so it works before any script runs) and the game pauses. On Chrome for Android the first tap also goes fullscreen and locks the orientation to landscape; iOS cannot lock the screen, so there the card waits for the player to rotate. The logic lives in `js/landscape-guard.js` in each of those games.
 - **Reduced motion.** The hub and the games follow the OS "reduce motion" setting by default, and every settings panel has a Motion toggle.
 - **Keyboard and screen readers.** The hub's search box and score board are labelled and work from the keyboard. In every settings panel the toggles are labelled groups with pressed states, and a closed panel cannot be reached with Tab. Text that sits on the animated sky switches colour so it stays readable at night. A cross-game QA sweep (axe checks, real-pixel contrast, layouts at 12 screen sizes) fixed the problems it found; see the v1.0.0 release notes.
 
@@ -188,16 +200,16 @@ window.HubScores && HubScores.report('sudoku', seconds, { lower: true, fmt: 'tim
 
 | Layer | Technology |
 |---|---|
-| Game engine | [Phaser 3.90](https://phaser.io/) |
+| Game engine | [Phaser 3.90](https://phaser.io/); [three.js 0.180](https://threejs.org/) (WebGL) for Bazaar Breach |
 | Bundler | [esbuild 0.25](https://esbuild.github.io/): targets ES2019, IIFE output, minified |
 | Runtime language | Vanilla JavaScript (ES modules at build time) |
 | Container runtime | Docker (multi-stage builds, Node 20 Alpine build stage) |
 | Orchestration | Docker Compose |
 | Web server | Nginx Alpine (one per container, plus the reverse proxy) |
-| Fonts | [Google Fonts](https://fonts.google.com/) (Bangers, Inter) on the hub and on every game except Jet Courier, which serves Press Start 2P itself. Fonts are the only external request at runtime and the pages fall back to system fonts without them |
-| Sound and art | Generated in code (Web Audio and canvas). The only image files are the Shamble Town sprite atlases |
+| Fonts | [Google Fonts](https://fonts.google.com/) (Bangers, Inter) on the hub and on every game except Jet Courier, which serves Press Start 2P itself. Bazaar Breach uses system fonts. Fonts are the only external request at runtime and the pages fall back to system fonts without them |
+| Sound and art | Generated in code (Web Audio and canvas). The only image files are the Shamble Town sprite atlases and Bazaar Breach's models, textures, sky and lightmap |
 
-20 of the 23 games use Phaser, and 22 of them go through a Node 20 build stage: `npm ci` → `esbuild` bundle → static `dist/` artefact copied into a clean Nginx image. Porchlight Stories and Bramble Bee draw with plain Canvas 2D instead of Phaser. Tic-Tac-Toe ships as plain static files with no build step, and so does the hub.
+20 of the 24 games use Phaser, and 23 of them go through a Node 20 build stage: `npm ci` → `esbuild` bundle → static `dist/` artefact copied into a clean Nginx image. Porchlight Stories and Bramble Bee draw with plain Canvas 2D and Bazaar Breach with three.js instead of Phaser. Tic-Tac-Toe ships as plain static files with no build step, and so does the hub.
 
 ---
 
@@ -249,7 +261,7 @@ The stack is built with a defence-in-depth approach:
 
 ```
 mini_games/
-├── docker-compose.yml          # Orchestrates the proxy, the hub and all 23 games (2048's service is `game-2048`)
+├── docker-compose.yml          # Orchestrates the proxy, the hub and all 24 games (2048's service is `game-2048`)
 ├── host-nginx.conf             # Host-level Nginx config (TLS, HSTS, proxy to Docker)
 ├── LICENSE                     # MIT
 ├── docs/
@@ -275,6 +287,7 @@ mini_games/
 ├── games/
 │   └── <slug>/                 # One folder per game, see below
 └── tools/
+    ├── breach-assets/          # Offline tool that builds Bazaar Breach's models, textures and lightmap
     └── model-bake/             # Offline tool that renders Sketchfab 3D models into sprite atlases
 ```
 
@@ -311,6 +324,7 @@ Most games also have a `<game>-sound.js` (Web Audio sound effects). Where a game
 | Pest Patrol | `js/pest-logic.js` (waves, towers, bugs), `js/pest-art.js`; `scripts/simulate.mjs` is a balance bot |
 | Duel Party | `js/scene.js`, `js/stage.js`, `js/common.js`, one file per duel in `js/minis/`, `js/landscape-guard.js` |
 | Bramble Bee | `js/bee-sim.js` (flight rules), `js/bee-art.js` (drawing); `scripts/check-flight.mjs` flies 60 courses at build |
+| Bazaar Breach | `js/sim/` (match rules, bots, navigation; no rendering), `js/map/` (the town), `js/engine/` (three.js rendering and sound), `js/landscape-guard.js`, `assets/`; `npm test` plays whole bot matches |
 | Porchlight Stories | `js/porch-maps.js` (towns, neighbours, stories), `js/porch-data.js` (actions, items, jobs, furniture), `js/porch-sim.js` (rules), `js/porch-art.js` (isometric drawing); `scripts/check-story.mjs` plays every story at build |
 
 ---
@@ -331,7 +345,7 @@ No Node.js is required on the host: the build runs inside Docker.
 git clone https://github.com/GeorgeAndreouGA/mini_games.git
 cd mini_games
 
-# 2. Build and start all services (the first build installs npm packages for 22 games, so give it a few minutes)
+# 2. Build and start all services (the first build installs npm packages for 23 games, so give it a few minutes)
 docker compose up -d --build
 
 # 3. Open the hub
@@ -451,7 +465,7 @@ The build script (`scripts/build.mjs`) uses esbuild to:
 - Bundle `js/game.js` (and Phaser) into a single IIFE, minified, targeting ES2019
 - Copy static assets (`index.html`, `css/`, non-bundled JS) into `dist/`
 
-Five games also check their content before bundling, so a rules bug fails the image build instead of shipping: Daily Weave and Pixel Logic (`npm run check` verifies every puzzle has exactly one answer reachable by logic), Tidepool Tumble (`npm run check` runs the match-3 rules checks), Porchlight Stories (a bot finishes all three stories) and Bramble Bee (a bot flies every course to 200 flowers). Balance helpers that are not part of the build: `node scripts/simulate.mjs` in Pest Patrol (plays whole games with bots) and `node scripts/bot.mjs` in Tidepool Tumble (plays Voyage levels).
+Five games also check their content before bundling, so a rules bug fails the image build instead of shipping: Daily Weave and Pixel Logic (`npm run check` verifies every puzzle has exactly one answer reachable by logic), Tidepool Tumble (`npm run check` runs the match-3 rules checks), Porchlight Stories (a bot finishes all three stories) and Bramble Bee (a bot flies every course to 200 flowers). Balance helpers that are not part of the build: `node scripts/simulate.mjs` in Pest Patrol (plays whole games with bots), `node scripts/bot.mjs` in Tidepool Tumble (plays Voyage levels) and `npm test` in Bazaar Breach (bot matches and rules).
 
 The same build also runs for a game on its own, but the hub and the games are meant to be served from one origin. To try a game as it runs in production, build it, copy `dist/` to `<site>/games/<slug>/`, copy `hub/js/hub-scores.js` to `<site>/js/`, and serve `<site>` with any static file server. For games without a build step (Tic-Tac-Toe, hub), serve the directory directly:
 
@@ -472,6 +486,19 @@ Two things to remember when you test a new game:
 
 - The production edge CSP only allows `img-src 'self' data:`. Phaser's default image loader uses `blob:` URLs and is blocked, so a game that loads image files must create Phaser with `loader: { imageLoadType: 'HTMLImageElement' }` (Shamble Town does). A plain static file server does not enforce the CSP, so check behind the real proxy.
 - Text that sits directly on the animated sky should use `color: var(--sky-ink)` so it stays readable at night.
+
+### 3D assets (Bazaar Breach)
+
+The soldiers, first-person weapons and props in **Bazaar Breach** are [Sketchfab](https://sketchfab.com) models, the surfaces and sky are from [Poly Haven](https://polyhaven.com/), and the town itself is built from a grid in `games/bazaar-breach/js/map/layout.js` with its sunlight and shadows baked into a lightmap. The converted files in `games/bazaar-breach/assets/` are committed (about 20 MB, about 13 MB over the wire). To rebuild them:
+
+```bash
+cd tools/breach-assets
+npm ci
+SKETCHFAB_TOKEN=... node build.mjs   # or: node build.mjs characters | viewmodels | props | textures
+node bake.mjs                        # lightmap and light probes, after the map changes
+```
+
+The game loads its files through a small queue that stays under the reverse proxy's asset rate limit.
 
 ### 3D character models (Shamble Town)
 
@@ -504,13 +531,39 @@ Only the survivor, shambler, hazmat and brute models ship with ready-made walk a
   | Boss | [Cyclops Rig](https://sketchfab.com/3d-models/e5cc86878c314f5bae6d7268bb7541d9) | DM-913 | CC BY 4.0 |
   | Survivor | [Futuristic soldier (lowpoly)](https://sketchfab.com/3d-models/5ebade1ccbff4adb91ddd3a4d1fcd541) | SlagPerch 3D | CC BY 4.0 |
 
+- **Bazaar Breach's 3D models** are from [Sketchfab](https://sketchfab.com), all licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). They are modified versions (converted, simplified, textures resized, some rigs and parts adjusted). This table is the credit, and the game lists the same names under Credits:
+
+  | Used for | Model | Author | Licence |
+  |---|---|---|---|
+  | Defenders (body, rifle) | [S.W.A.T. Operator](https://sketchfab.com/3d-models/9e82fabf26194896b5ad4a364d864eab) | jeandiz (M4 carbine by bobeer) | CC BY 4.0 |
+  | Attackers (body, rifle) | [FSB Operator](https://sketchfab.com/3d-models/43a561e941704eefb1ab0614be4f0049) | jeandiz (AKS-74u by N-GONE) | CC BY 4.0 |
+  | Soldier movement | [Modern Army Soldier with +24 pro Animations](https://sketchfab.com/3d-models/37566d930fa7404f87847b7fca8dca97) | m152027350 | CC BY 4.0 |
+  | AK in hand | [FPS AK-74m animations](https://sketchfab.com/3d-models/94be8385c402474cacd39bc096c6ca14) | ccransh (AK-74m by creationwasteland, arms by DJMaesen) | CC BY 4.0 |
+  | M4 in hand | [M4 - FPS Weapon Animations Pack (v.1)](https://sketchfab.com/3d-models/662fc74dda2646cfb48fc610705768ef) | barcodegames | CC BY 4.0 |
+  | Pistol in hand | [Pistol Animations (BLENDER)](https://sketchfab.com/3d-models/93e5143258aa48b4a20c836177969f34) | martinezequielgorno (weapon mesh by TORI106) | CC BY 4.0 |
+  | SMG in hand | [SMG FPS Animations](https://sketchfab.com/3d-models/ca37ea9148dc4fcc9cc632175d311b23) | ccransh (SMG by eNse7en, arms by DJMaesen) | CC BY 4.0 |
+  | Sniper rifle in hand | [FPS animations sniper rifle](https://sketchfab.com/3d-models/c15ae8393d824f5b929e3f69691cdd31) | ccransh (rifle by Oleg Anufriev (Naches), arms by DJMaesen) | CC BY 4.0 |
+  | Knife in hand | [knife Animated](https://sketchfab.com/3d-models/f3140db917cc43389c14b5b2536c1dc8) | bumstrum (DJMaesen) | CC BY 4.0 |
+  | Crates | [Crates And Barrels](https://sketchfab.com/3d-models/5ae3c72285474862a89d69c2f2ad2246) | jeandiz | CC BY 4.0 |
+  | Barrels | [Barrels](https://sketchfab.com/3d-models/dd939d6e5f5d478ead53622ddaa120c7) | katykate | CC BY 4.0 |
+  | Boxes | [Wooden Boxes](https://sketchfab.com/3d-models/ddecbe4586594bddb4822a90c0cba222) | MaX3Dd | CC BY 4.0 |
+  | Road barriers | [Concrete Jersey Barrier with Fence](https://sketchfab.com/3d-models/85c3967de8c24357acc4371339e73c2e) | jeffkolada | CC BY 4.0 |
+  | Containers | [Classic Shipping Container (Free/Gameready)](https://sketchfab.com/3d-models/772f4be391a245f699c54e6cf157c58d) | Sebastian.Hamish.Webster | CC BY 4.0 |
+  | Sandbags | [Sandbag Barrier (Ready for Unreal Engine)](https://sketchfab.com/3d-models/593800671c8e45eca93b8b7c765c0f77) | G4AGamingLabs | CC BY 4.0 |
+  | Truck | [Vintage Pickup Truck](https://sketchfab.com/3d-models/a8236365c20f4574bcba177343ccadc8) | CharlesNG | CC BY 4.0 |
+  | Palms | [Realistic HD Canary Island date palm (31/40)](https://sketchfab.com/3d-models/622ffb9dc2904166a1b6f58de6cee854) | PlantCatalog | CC BY 4.0 |
+  | Grenades | [M67 Fragmentation Grenade](https://sketchfab.com/3d-models/05e2a29118c3408eaa574bcec6997aba) | vextin | CC BY 4.0 |
+  | Bomb | [C4, Explosive, Device](https://sketchfab.com/3d-models/1136e57481274df78877d323cf7e730a) | Tnkii | CC BY 4.0 |
+
+  Its surfaces and sky are from [Poly Haven](https://polyhaven.com/) (CC0).
+
 - **Jet Courier** uses the [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P) font, served from `games/jet-courier/assets/fonts/` under the SIL Open Font License (`OFL.txt` is next to it).
 - **Bangers** and **Inter** are loaded from Google Fonts on the hub and most games.
-- Built with [Phaser](https://phaser.io/), [esbuild](https://esbuild.github.io/) and [Nginx](https://nginx.org/); the model-baking tool uses [three.js](https://threejs.org/).
+- Built with [Phaser](https://phaser.io/), [esbuild](https://esbuild.github.io/) and [Nginx](https://nginx.org/); Bazaar Breach and the model-baking tool use [three.js](https://threejs.org/).
 - All other art and every sound are made in code.
 
 ---
 
 ## License
 
-The code in this repository is released under the [MIT License](LICENSE). The third-party assets listed under [Credits](#credits) (the Sketchfab models, the Press Start 2P font) keep their own licences.
+The code in this repository is released under the [MIT License](LICENSE). The third-party assets listed under [Credits](#credits) (the Sketchfab models, the Poly Haven surfaces and sky, the Press Start 2P font) keep their own licences.

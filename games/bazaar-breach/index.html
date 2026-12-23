@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+    <meta name="color-scheme" content="dark">
+    <meta name="theme-color" content="#14100b">
+    <title>Bazaar Breach</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2314100b'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23f2b84b' stroke-width='2.5'/%3E%3Cpath d='M16 2v9M16 21v9M2 16h9M21 16h9' stroke='%23f2b84b' stroke-width='2.5'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="css/style.css?v=1">
+</head>
+<body>
+    <main id="app">
+        <canvas id="view" aria-label="Bazaar Breach game view"></canvas>
+
+        <div id="flash" aria-hidden="true"></div>
+        <div id="fog" aria-hidden="true"></div>
+        <div id="hurt" aria-hidden="true"></div>
+        <div id="scope" hidden aria-hidden="true"><i></i></div>
+
+        <div id="hud" hidden>
+            <div id="scorebar" role="status">
+                <div id="pips-left" class="pips" aria-hidden="true"></div>
+                <b id="score-left" class="score">0</b>
+                <div class="clock-box"><span id="clock">1:55</span><small id="round">Round 1</small></div>
+                <b id="score-right" class="score">0</b>
+                <div id="pips-right" class="pips" aria-hidden="true"></div>
+            </div>
+
+            <div id="radar-box">
+                <canvas id="radar" width="200" height="200" aria-label="Radar"></canvas>
+                <div id="money">$800</div>
+                <div id="buy-hint" hidden>Press <kbd>B</kbd> to buy</div>
+            </div>
+
+            <ol id="feed" aria-live="polite"></ol>
+
+            <div id="vitals">
+                <span class="vital" title="Health">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></svg>
+                    <b id="hp">100</b>
+                </span>
+                <span class="vital" title="Armour">
+                    <svg id="armor-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.400 9 8 11 4.600-2 8-6 8-11V5z"/></svg>
+                    <b id="armor">0</b>
+                </span>
+            </div>
+
+            <div id="ammo">
+                <div id="gear"></div>
+                <div id="weapon-name">P9 Sidearm</div>
+                <div class="rounds"><b id="mag">18</b><span id="reserve">/ 72</span></div>
+            </div>
+
+            <div id="crosshair" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+            <div id="hitmarker" aria-hidden="true"></div>
+            <div id="damage-arrows" aria-hidden="true"></div>
+
+            <div id="progress" hidden><span id="progress-label">Planting</span><div><b id="progress-fill"></b></div></div>
+            <p id="hint" role="status"></p>
+            <div id="banner" role="status"><strong id="banner-title"></strong><span id="banner-text"></span></div>
+            <p id="spectate" hidden></p>
+        </div>
+
+        <div id="touch" hidden>
+            <div id="stick-zone"><div id="stick"><i></i></div></div>
+            <div id="look-zone"></div>
+            <button class="tb" id="tb-fire" aria-label="Fire">&#9678;</button>
+            <button class="tb" id="tb-fire-left" aria-label="Fire (left)">&#9678;</button>
+            <button class="tb" id="tb-jump" aria-label="Jump">Jump</button>
+            <button class="tb" id="tb-crouch" aria-label="Crouch" aria-pressed="false">Duck</button>
+            <button class="tb" id="tb-reload" aria-label="Reload">Load</button>
+            <button class="tb" id="tb-scope" aria-label="Scope" hidden>Scope</button>
+            <button class="tb" id="tb-weapon" aria-label="Next weapon">Gun</button>
+            <button class="tb" id="tb-nade" aria-label="Grenade">Nade</button>
+            <button class="tb" id="tb-use" aria-label="Plant or defuse" hidden>Use</button>
+            <button class="tb" id="tb-buy" aria-label="Buy" hidden>Buy</button>
+            <button class="tb" id="tb-board" aria-label="Scoreboard">&#9776;</button>
+            <button class="tb" id="tb-pause" aria-label="Pause">&#10074;&#10074;</button>
+        </div>
+
+        <section id="buy" class="panel" hidden role="dialog" aria-modal="true" aria-labelledby="buy-title">
+            <header><h2 id="buy-title">Buy Menu</h2><span id="buy-money">$800</span><button id="buy-close" class="ghost" aria-label="Close buy menu">&times;</button></header>
+            <div id="buy-list"></div>
+        </section>
+
+        <section id="board" class="panel" hidden aria-label="Scoreboard"></section>
+
+        <section id="menu" class="screen">
+            <a href="../../" class="back-link">&larr; Back to Hub</a>
+            <div class="menu-box" id="menu-main">
+                <h1>Bazaar<span>Breach</span></h1>
+                <p class="tagline">Plant it or stop it. A tactical shooter in a sun-baked market town.</p>
+
+                <fieldset class="choice" id="pick-team">
+                    <legend>Your side</legend>
+                    <label><input type="radio" name="team" value="sentinel" checked><span class="sentinel">Sentinels<small>Defend and defuse</small></span></label>
+                    <label><input type="radio" name="team" value="raider"><span class="raider">Raiders<small>Attack and plant</small></span></label>
+                </fieldset>
+                <fieldset class="choice compact">
+                    <legend>Bots</legend>
+                    <label><input type="radio" name="difficulty" value="easy"><span>Easy</span></label>
+                    <label><input type="radio" name="difficulty" value="normal" checked><span>Normal</span></label>
+                    <label><input type="radio" name="difficulty" value="hard"><span>Hard</span></label>
+                </fieldset>
+                <fieldset class="choice compact">
+                    <legend>Team size</legend>
+                    <label><input type="radio" name="size" value="3"><span>3 v 3</span></label>
+                    <label><input type="radio" name="size" value="4"><span>4 v 4</span></label>
+                    <label><input type="radio" name="size" value="5" checked><span>5 v 5</span></label>
+                </fieldset>
+
+                <button id="play" class="primary" disabled>Loading&hellip;</button>
+                <div class="load-bar" id="load-bar"><b></b></div>
+                <nav class="menu-links">
+                    <button class="ghost" data-open="settings">Settings</button>
+                    <button class="ghost" data-open="help">How to play</button>
+                    <button class="ghost" data-open="credits">Credits</button>
+                </nav>
+            </div>
+
+            <div class="menu-box sub" id="menu-settings" hidden>
+                <h2>Settings</h2>
+                <label class="row">Look sensitivity <input type="range" id="set-sensitivity" min="0.2" max="3" step="0.05" value="1"><output id="out-sensitivity">1.00</output></label>
+                <label class="row">Volume <input type="range" id="set-volume" min="0" max="1" step="0.05" value="0.7"><output id="out-volume">70%</output></label>
+                <label class="row">Graphics <select id="set-quality"><option value="auto">Auto</option><option value="high">High</option><option value="low">Low (faster)</option></select></label>
+                <label class="row">Auto-fire when on target (touch) <input type="checkbox" id="set-autofire" checked></label>
+                <p class="note">Graphics changes apply after a reload.</p>
+                <button class="primary" data-back>Done</button>
+            </div>
+
+            <div class="menu-box sub" id="menu-help" hidden>
+                <h2>How to play</h2>
+                <ul>
+                    <li><strong>Raiders</strong> win a round by planting the bomb at site <strong>A</strong> or <strong>B</strong> and keeping it safe until it goes off.</li>
+                    <li><strong>Sentinels</strong> win by stopping them: run out the clock, or defuse the bomb. Wiping out the other side also wins.</li>
+                    <li>First to <strong>7</strong> rounds takes the match. Sides swap after round 6.</li>
+                    <li>Kills and round results earn money. Buy weapons and gear at your spawn at the start of a round.</li>
+                    <li>Rifles climb when you hold fire: shoot in short bursts and stand still for accuracy.</li>
+                </ul>
+                <div class="keys desktop-only">
+                    <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move</span><span><kbd>Mouse</kbd> look and fire</span>
+                    <span><kbd>Right click</kbd> scope / heavy stab</span><span><kbd>Space</kbd> jump</span>
+                    <span><kbd>Shift</kbd> walk quietly</span><span><kbd>C</kbd> crouch</span>
+                    <span><kbd>R</kbd> reload</span><span><kbd>E</kbd> plant / defuse</span>
+                    <span><kbd>B</kbd> buy</span><span><kbd>1</kbd>&ndash;<kbd>5</kbd> weapons, <kbd>Q</kbd> last</span>
+                    <span><kbd>Tab</kbd> scoreboard</span><span><kbd>Esc</kbd> menu</span>
+                </div>
+                <p class="touch-only">Left thumb moves. Drag on the right side to look. Use the round buttons to fire, jump, duck, reload and switch.</p>
+                <button class="primary" data-back>Done</button>
+            </div>
+
+            <div class="menu-box sub" id="menu-credits" hidden>
+                <h2>Credits</h2>
+                <p class="note">3D models from Sketchfab, all <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. They were resized, re-rigged, re-textured or simplified for this game.</p>
+                <ul id="credit-list" class="credit-list"></ul>
+                <p class="note">Surfaces and sky from <a href="https://polyhaven.com/license" target="_blank" rel="noopener">Poly Haven</a> (CC0). Built with three.js.</p>
+                <button class="primary" data-back>Done</button>
+            </div>
+        </section>
+
+        <section id="pause" class="screen dim" hidden role="dialog" aria-modal="true" aria-labelledby="pause-title">
+            <div class="menu-box small">
+                <h2 id="pause-title">Paused</h2>
+                <button class="primary" id="resume">Resume</button>
+                <button class="ghost" id="pause-settings">Settings</button>
+                <button class="ghost" id="quit">Quit to menu</button>
+            </div>
+        </section>
+
+        <section id="end" class="screen dim" hidden role="dialog" aria-modal="true" aria-labelledby="end-title">
+            <div class="menu-box">
+                <h2 id="end-title">Victory</h2>
+                <p id="end-score"></p>
+                <div id="end-board"></div>
+                <button class="primary" id="again">Play again</button>
+                <button class="ghost" id="end-quit">Main menu</button>
+            </div>
+        </section>
+    </main>
+
+    <div id="rotate-prompt" class="rotate-prompt" role="alertdialog" aria-modal="true" aria-hidden="true" aria-labelledby="rotate-title">
+        <div class="rotate-card">
+            <p id="rotate-title">Turn your phone sideways</p>
+            <p>Bazaar Breach is played in landscape.</p>
+            <button id="rotate-btn" class="primary" type="button" hidden>Rotate for me</button>
+            <a href="../../">Back to Hub</a>
+        </div>
+    </div>
+
+    <script src="../../js/hub-scores.js?v=2"></script>
+    <script src="js/landscape-guard.js?v=1"></script>
+    <script src="js/game.js?v=1"></script>
+</body>
+</html>

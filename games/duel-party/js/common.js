@@ -1,5 +1,7 @@
 // Shared helpers for Duel Party: palette, the two mascots, particles and small maths.
 
+import { blinking } from './anim.js';
+
 export const INK = 0x111111;
 export const WHITE = 0xffffff;
 export const FONT = "Bangers, 'Arial Black', Impact, 'Inter', sans-serif";
@@ -57,12 +59,18 @@ export function rectClip(g, x, y, w, h, x0, x1) {
 
 /*
  * Draws one of the two blob mascots, centred on (x, y) with body radius r.
- * o: face ('happy','sad','shout','smirk','cheer','shock','determined','dizzy','blink'),
- *    lookX/lookY (-1..1), sx/sy (squash), rot (radians), feet, hat ('cowboy'), crown, alpha
+ * o: face ('happy','sad','shout','smirk','cheer','shock','determined','dizzy','blink','joy'),
+ *    lookX/lookY (-1..1), sx/sy (squash), grounded (squash about the feet), rot (radians),
+ *    feet (false hides them), step ([[dx,dy],[dx,dy]] foot offsets in radii),
+ *    hands ([[x,y],[x,y]] in radii, see anim.js), stretch ({a, k}: squash along angle a),
+ *    t + blink seed (idle blinking), sweat, tears, hat ('cowboy'), crown, alpha
  */
 export function drawMascot(g, x, y, r, p, o) {
     o = o || {};
-    const face = o.face || 'happy';
+    let face = o.face || 'happy';
+    if (o.t !== undefined && (face === 'happy' || face === 'determined' || face === 'smirk' || face === 'sad')
+        && blinking(o.t, p.id)) face = 'blink';
+    const mouth = face === 'blink' ? (o.face || 'happy') : face;
     const sx = o.sx === undefined ? 1 : o.sx;
     const sy = o.sy === undefined ? 1 : o.sy;
     const lookX = o.lookX || 0;
@@ -72,16 +80,31 @@ export function drawMascot(g, x, y, r, p, o) {
     g.save();
     g.translateCanvas(x, y);
     g.rotateCanvas(o.rot || 0);
+    if (o.stretch && o.stretch.k) {
+        const { a, k } = o.stretch;
+        g.rotateCanvas(a);
+        g.scaleCanvas(1 + k, 1 - k * 0.7);
+        g.rotateCanvas(-a);
+    }
+    // squashing about the feet keeps a standing mascot on the ground
+    if (o.grounded) g.translateCanvas(0, r * 0.95 * (1 - sy));
     g.scaleCanvas(sx, sy);
 
     if (o.feet !== false) {
-        for (const fx of [-0.42, 0.42]) {
+        const feet = [-0.42, 0.42];
+        for (let i = 0; i < 2; i++) {
+            const st = o.step ? o.step[i] : null;
+            const fx = feet[i] + (st ? st[0] : 0);
+            const fy = 0.92 + (st ? st[1] : 0);
             g.fillStyle(p.dark, alpha);
-            g.fillEllipse(fx * r, r * 0.92, r * 0.62, r * 0.36);
+            g.fillEllipse(fx * r, fy * r, r * 0.62, r * 0.36);
             g.lineStyle(3, INK, alpha);
-            g.strokeEllipse(fx * r, r * 0.92, r * 0.62, r * 0.36);
+            g.strokeEllipse(fx * r, fy * r, r * 0.62, r * 0.36);
         }
     }
+
+    // arms go under the body so the shoulders are hidden; the hands go on top at the end
+    if (o.hands) drawArms(g, r, p, o.hands, alpha);
 
     // body
     g.fillStyle(p.main, alpha);
@@ -106,6 +129,11 @@ export function drawMascot(g, x, y, r, p, o) {
         } else if (face === 'blink') {
             g.lineStyle(3.5, INK, alpha);
             g.lineBetween(ex * r - r * 0.17, ey, ex * r + r * 0.17, ey);
+        } else if (face === 'joy') {
+            g.lineStyle(4, INK, alpha);
+            g.strokePoints([
+                { x: ex * r - r * 0.18, y: ey + r * 0.08 }, { x: ex * r, y: ey - r * 0.12 }, { x: ex * r + r * 0.18, y: ey + r * 0.08 }
+            ], false, false);
         } else {
             g.fillStyle(WHITE, alpha);
             g.fillEllipse(ex * r, ey, ew, eh);
@@ -126,21 +154,21 @@ export function drawMascot(g, x, y, r, p, o) {
     // mouth
     g.lineStyle(3.5, INK, alpha);
     const my = r * 0.3;
-    if (face === 'happy' || face === 'determined' || face === 'blink') {
+    if (mouth === 'happy' || mouth === 'determined' || mouth === 'blink') {
         g.beginPath();
         g.arc(0, my - r * 0.14, r * 0.24, 0.2 * Math.PI, 0.8 * Math.PI, false);
         g.strokePath();
-    } else if (face === 'sad' || face === 'dizzy') {
+    } else if (mouth === 'sad' || mouth === 'dizzy') {
         g.beginPath();
         g.arc(0, my + r * 0.22, r * 0.2, 1.2 * Math.PI, 1.8 * Math.PI, false);
         g.strokePath();
-    } else if (face === 'shout' || face === 'shock') {
+    } else if (mouth === 'shout' || mouth === 'shock') {
         g.fillStyle(0x7f1d1d, alpha);
         g.fillEllipse(0, my + r * 0.04, r * 0.34, face === 'shock' ? r * 0.4 : r * 0.3);
         g.strokeEllipse(0, my + r * 0.04, r * 0.34, face === 'shock' ? r * 0.4 : r * 0.3);
-    } else if (face === 'smirk') {
+    } else if (mouth === 'smirk') {
         g.lineBetween(-r * 0.16, my, r * 0.2, my - r * 0.08);
-    } else if (face === 'cheer') {
+    } else if (mouth === 'cheer' || mouth === 'joy') {
         g.fillStyle(0x7f1d1d, alpha);
         g.beginPath();
         g.arc(0, my - r * 0.12, r * 0.3, 0, Math.PI, false);
@@ -177,7 +205,54 @@ export function drawMascot(g, x, y, r, p, o) {
             { x: 0, y: cy - r * 0.52 }, { x: r * 0.25, y: cy - r * 0.2 }, { x: r * 0.5, y: cy - r * 0.42 }, { x: r * 0.5, y: cy }
         ], true, true);
     }
+    if (o.hands) {
+        for (const h of o.hands) {
+            g.fillStyle(p.light, alpha);
+            g.fillCircle(h[0] * r, h[1] * r, r * 0.2);
+            g.lineStyle(3, INK, alpha);
+            g.strokeCircle(h[0] * r, h[1] * r, r * 0.2);
+        }
+    }
+    const clock = o.t || 0;
+    if (o.sweat) {
+        for (let i = 0; i < 2; i++) {
+            const u = (clock * 1.3 + i * 0.5) % 1;
+            drop(g, (i ? 0.92 : -0.92) * r * (1 + u * 0.25), (-0.62 + u * 0.55) * r, r * 0.11, alpha * (1 - u * u));
+        }
+    }
+    if (o.tears) {
+        for (let i = 0; i < 4; i++) {
+            const u = (clock * 1.5 + i * 0.25) % 1;
+            const side = i % 2 ? 1 : -1;
+            drop(g, side * r * (0.42 + u * 0.55), r * (0.02 - Math.sin(u * Math.PI) * 0.34 + u * u * 0.8), r * 0.09, alpha * (1 - u * 0.6));
+        }
+    }
     g.restore();
+}
+
+function drop(g, x, y, s, alpha) {
+    g.fillStyle(0x7dd3fc, alpha);
+    g.fillCircle(x, y, s);
+    g.fillTriangle(x - s * 0.9, y - s * 0.3, x + s * 0.9, y - s * 0.3, x, y - s * 2.2);
+}
+
+function drawArms(g, r, p, hands, alpha) {
+    for (let i = 0; i < 2; i++) {
+        const dir = i ? 1 : -1;
+        const x0 = dir * r * 0.72, y0 = r * 0.08;
+        const x1 = hands[i][0] * r, y1 = hands[i][1] * r;
+        // bend the elbow outwards and a little down
+        const mx = (x0 + x1) / 2 + dir * r * 0.24, my = (y0 + y1) / 2 + r * 0.16;
+        const pts = [];
+        for (let j = 0; j <= 8; j++) {
+            const u = j / 8, v = 1 - u;
+            pts.push({ x: v * v * x0 + 2 * v * u * mx + u * u * x1, y: v * v * y0 + 2 * v * u * my + u * u * y1 });
+        }
+        g.lineStyle(Math.max(6, r * 0.24) + 5, INK, alpha);
+        g.strokePoints(pts, false, false);
+        g.lineStyle(Math.max(6, r * 0.24), p.dark, alpha);
+        g.strokePoints(pts, false, false);
+    }
 }
 
 /* Particle bursts: confetti, sparks, drops and rings. Drawn into any Graphics each frame. */

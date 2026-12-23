@@ -179,7 +179,10 @@ export class DuelScene extends Phaser.Scene {
             g.strokeRoundedRect(bx, 8, bw, 58, 12);
             const mx = p === 1 ? bx + 34 : bx + bw - 34;
             const winning = this.scores[p] > this.scores[3 - p];
-            drawMascot(g, mx, 38, 18, PLAYERS[p], { face: winning ? 'cheer' : 'happy', feet: false, lookX: p === 1 ? 1 : -1 });
+            drawMascot(g, mx, 38, 18, PLAYERS[p], {
+                face: winning ? 'cheer' : 'happy', feet: false, lookX: p === 1 ? 1 : -1,
+                t: motionOff() ? undefined : this.frameStamp / 1000
+            });
             // match point pips
             const need = this.cfg.target;
             for (let i = 0; i < need; i++) {

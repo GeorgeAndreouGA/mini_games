@@ -1,5 +1,6 @@
 import { Mini } from './base.js';
 import { view, PLAYERS, INK, WHITE, clamp, lerp, rand, drawMascot, skyBands, playSound, motionOff } from '../common.js';
+import { Spring, hands } from '../anim.js';
 
 function drawHat(g, x, y, r, rot, color) {
     g.save();
@@ -53,6 +54,9 @@ export class SplashDraw extends Mini {
         this.squirtT = 0;
         this.hat = null;
         this.popT = 0;
+        this.overT = 0;
+        this.jelly = [null, new Spring(), new Spring()];
+        this.landed = false;
         this.cx = view.W / 2;
         this.gy = 412;
         this.drawBg();
@@ -152,6 +156,16 @@ export class SplashDraw extends Mini {
     update(dt) {
         this.t += dt;
         this.popT += dt;
+        this.jelly[1].update(dt);
+        this.jelly[2].update(dt);
+        if (this.phase === 'over') this.overT += dt;
+        if (this.phase === 'squirt' && !this.landed && this.squirtT > 0.36) {
+            // the soaked duellist lands on their bottom
+            this.landed = true;
+            const loser = this.winner === 1 ? 2 : 1;
+            this.jelly[loser].kick(-3.4);
+            this.s.fx.drops(this.cx + (loser === 1 ? -286 : 286), this.gy - 4, 6, 0xe9c46a, 0, -90);
+        }
         if (this.phase === 'steady') {
             this.wait += dt;
             const dots = '.'.repeat(Math.floor(this.t * 2.5) % 4);
@@ -162,6 +176,8 @@ export class SplashDraw extends Mini {
                 this.popT = 0;
                 this.mainText.setText('DRAW!').setColor('#fde047');
                 this.s.flash(0xfff7ae, 0.8);
+                this.jelly[1].kick(2.4);
+                this.jelly[2].kick(2.4);
                 playSound('bell');
             }
         } else if (this.phase === 'draw') {
@@ -239,42 +255,110 @@ export class SplashDraw extends Mini {
         const squirting = this.phase === 'squirt';
         for (const p of [1, 2]) {
             const dir = p === 1 ? 1 : -1;
+            const clock = still ? 0 : this.t;
+            const jelly = still ? 0 : this.jelly[p].x;
             let x = cx + (p === 1 ? -240 : 240);
             let y = gy - r * 0.95;
             let rot = 0;
             let face = 'determined';
-            let sx = 1, sy = 1;
+            let sx = 1 - jelly * 0.7, sy = 1 + jelly;
             let hat = 'cowboy';
+            let step = null;
+            let lookX = dir;
+            let sweat = false;
+            // hand positions are given for the player facing right, then mirrored
+            const gun = [0.72, 0.36];
+            let back = [-1.1, 0.38];
+            let front = gun;
             if (this.phase === 'idle') {
                 face = 'happy';
+                sy += still ? 0 : Math.sin(this.t * 2.6 + p) * 0.025;
             } else if (this.phase === 'steady') {
-                sy = 1 + (still ? 0 : Math.sin(this.t * 3 + p) * 0.02);
+                // the longer the wait, the worse the nerves
+                const nerves = clamp(this.wait / 3.5, 0, 1);
+                sy += still ? 0 : Math.sin(this.t * 3 + p) * 0.025;
+                if (!still) {
+                    x += Math.sin(this.t * 41 + p * 2) * 1.6 * nerves;
+                    // a quick suspicious glance away now and then
+                    if ((this.t * 0.9 + p * 0.6) % 2.2 > 1.85) lookX = -dir * 0.7;
+                    front = [0.8 + Math.sin(this.t * 13 + p) * 0.06, 0.34 + Math.sin(this.t * 17 + p) * 0.05];
+                }
+                back = [-1.22, 0.16];
+                sweat = !still && this.wait > 1.7;
             } else if (this.phase === 'draw') {
                 face = 'shout';
+                back = [-1.22, -0.36];
             } else if (squirting) {
                 if (p === this.winner) {
-                    face = 'cheer';
+                    const jet = this.squirtT < 0.6;
+                    face = jet ? 'smirk' : 'joy';
+                    if (jet) {
+                        x -= still ? 0 : dir * Math.abs(Math.sin(this.squirtT * 38)) * 4;   // recoil
+                        back = [-1.18, 0.0];
+                    } else {
+                        const air = still ? 0 : Math.abs(Math.sin((this.squirtT - 0.6) * 8));
+                        y -= air * 22;
+                        step = [[0.08 * air, -0.2 * air], [-0.08 * air, -0.2 * air]];
+                        back = [-1.1 + (still ? 0 : Math.sin(this.t * 14) * 0.14), -0.98];
+                    }
                 } else {
-                    const k = clamp(this.squirtT / 0.3, 0, 1);
-                    x += dir * -1 * 46 * k;
-                    rot = -dir * 0.35 * k;
+                    const k = clamp(this.squirtT / 0.36, 0, 1);
+                    const air = still ? 0 : Math.sin(k * Math.PI);
+                    x -= dir * 46 * k;
+                    y -= air * 26;
+                    rot = -dir * 0.3 * k;
                     face = this.squirtT > 0.6 ? 'dizzy' : 'shock';
                     hat = this.hat ? null : 'cowboy';
+                    if (k < 1) {
+                        const wheel = hands.flail(clock);
+                        back = wheel[0];
+                        front = wheel[1];
+                        step = [[0.3 * air, -0.3 * air], [0.55 * air, -0.45 * air]];
+                    } else {
+                        // sitting in the sand, legs out in front
+                        y += 8;
+                        step = [[0.5, -0.04], [0.56, -0.16]];
+                        back = [-1.16, 0.72];
+                        front = [0.9, 0.74];
+                        if (!still && this.squirtT % 0.3 < 0.018) this.s.fx.drops(x, y, 1, 0x7dd3fc, 0, 20);
+                    }
                 }
             } else if (this.phase === 'over') {
-                if (p === this.early) { face = 'shock'; }
-                else { face = 'smirk'; }
+                if (p === this.early) {
+                    face = 'shock';
+                    [back, front] = hands.shrug();
+                    sweat = !still;
+                } else {
+                    face = 'smirk';
+                    [back, front] = hands.hips();
+                    if (!still) rot = Math.sin(this.overT * 7) * 0.05;
+                }
             }
+            // back and front swap sides for the player who faces left
+            const arms = dir > 0 ? [back, front] : [[-front[0], front[1]], [-back[0], back[1]]];
             g.fillStyle(0x000000, 0.2);
             g.fillEllipse(x, gy + 2, r * 1.7, 16);
-            drawMascot(g, x, y, r, PLAYERS[p], { face, rot, sx, sy, hat, lookX: dir });
+            drawMascot(g, x, y, r, PLAYERS[p], { face, rot, sx, sy, hat, lookX, hands: arms, step, sweat, t: clock, grounded: !squirting });
 
             // squirter: held low while waiting, up when drawn
             const aimUp = this.phase === 'draw' || this.phase === 'squirt' || (this.phase === 'over' && p === this.early);
             const holster = this.phase === 'steady' || this.phase === 'idle' || (this.phase === 'over' && p !== this.early);
             let pr = holster ? 1.1 : (aimUp ? -0.05 : 0.4);
             if (squirting && p !== this.winner) pr = 1.2;
-            drawSquirter(g, x + dir * (r * 0.72), y + 18, pr, dir, PLAYERS[p]);
+            if (squirting && p === this.winner && this.squirtT > 0.75) pr = -1.2;    // blow-the-smoke pose
+            const lost = squirting && p !== this.winner;
+            if (!lost) {
+                drawSquirter(g, x + dir * (r * 0.72), y + 18, pr, dir, PLAYERS[p]);
+                g.fillStyle(PLAYERS[p].light, 1);
+                g.fillCircle(x + dir * (r * 0.72), y + 20, 9);
+                g.lineStyle(3, INK, 1);
+                g.strokeCircle(x + dir * (r * 0.72), y + 20, 9);
+            } else {
+                // knocked out of their hand
+                const k = clamp(this.squirtT / 0.45, 0, 1);
+                drawSquirter(g, x + dir * (r * 0.72 - k * 120), lerp(y + 18, gy - 6, k) - Math.sin(k * Math.PI) * 90,
+                    pr - k * 7, dir, PLAYERS[p]);
+            }
 
             // the winner's jet of water
             if (squirting && p === this.winner) {

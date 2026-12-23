@@ -1,5 +1,6 @@
 import { Mini } from './base.js';
 import { view, PLAYERS, INK, WHITE, clamp, lerp, rand, drawMascot, skyBands, playSound, motionOff } from '../common.js';
+import { Spring, hands } from '../anim.js';
 
 const BR = 31;          // bumper radius
 const R0 = 186;         // starting radius of the ice floe
@@ -23,6 +24,12 @@ export class Bumper extends Mini {
             { x: this.cx - 112, y: this.cy, vx: 0, vy: 0, a: 0, w: SPIN, cd: 0, out: false, fall: 0, squash: 0, shout: 0 },
             { x: this.cx + 112, y: this.cy, vx: 0, vy: 0, a: Math.PI, w: -SPIN, cd: 0, out: false, fall: 0, squash: 0, shout: 0 }
         ];
+        for (const p of [1, 2]) {
+            const b = this.b[p];
+            b.jelly = new Spring(520, 15);
+            b.hitA = 0;
+        }
+        this.winT = 0;
         this.drawBg();
     }
 
@@ -52,6 +59,8 @@ export class Bumper extends Mini {
         b.cd = COOLDOWN;
         b.squash = 0.18;
         b.shout = 0.3;
+        b.hitA = b.a;
+        b.jelly.kick(5);
         this.s.fx.sparks(b.x, b.y, 8, 0xffffff, 260);
         playSound('dash', p);
     }
@@ -63,6 +72,7 @@ export class Bumper extends Mini {
         const g = this.s;
 
         if (play) this.pt += dt;
+        if (this.ended) this.winT += dt;
         if (play && this.pt > SHRINK_AFTER) {
             this.R = Math.max(54, this.R - (7 + (this.pt - SHRINK_AFTER) * 0.9) * dt);
         }
@@ -71,6 +81,7 @@ export class Bumper extends Mini {
             const b = this.b[p];
             b.squash = Math.max(0, b.squash - dt);
             b.shout = Math.max(0, b.shout - dt);
+            b.jelly.update(dt);
             if (b.out) {
                 b.fall += dt;
                 b.vx *= Math.exp(-0.8 * dt);
@@ -116,6 +127,11 @@ export class Bumper extends Mini {
                         playSound('bump', clamp(hit / 500, 0, 1));
                         g.shake(clamp(hit / 500, 0, 1) * 0.008, 130);
                         a.squash = c.squash = 0.18;
+                        // flatten both blobs along the line they met on
+                        a.hitA = c.hitA = Math.atan2(ny, nx);
+                        const dent = -(2.5 + clamp(hit / 500, 0, 1) * 5);
+                        a.jelly.kick(dent);
+                        c.jelly.kick(dent);
                     }
                 }
             }
@@ -197,24 +213,55 @@ export class Bumper extends Mini {
             const pal = PLAYERS[p];
             const dir = p === 1 ? 1 : -1;
             const r = BR * 1.08;
-            let sx = 1, sy = 1, alpha = 1, rot = 0;
-            if (b.squash > 0) {
-                const k = b.squash / 0.18;
-                sx = 1 + 0.25 * k; sy = 1 - 0.2 * k;
-            }
+            const clock = still ? 0 : this.t;
+            let sx = 1, sy = 1, alpha = 1, rot = 0, lift = 0;
+            let arms = hands.rest(clock);
+            let face = 'determined';
+            let sweat = false;
+            const speed = Math.hypot(b.vx, b.vy);
+            const fromMiddle = Math.hypot(b.x - this.cx, b.y - this.cy);
+            const teeter = !b.out && !this.ended && this.s.state === 'play' && fromMiddle > this.R - BR * 1.1 && speed < 260;
             if (b.out) {
                 const k = clamp(b.fall / 0.8, 0, 1);
                 const sc = 1 - k;
                 if (sc <= 0.02) continue;
-                sx = sc; sy = sc; alpha = 1 - k * 0.5; rot = b.fall * 6 * dir;
+                sx = sc; sy = sc; alpha = 1 - k * 0.5; rot = still ? 0 : b.fall * 6 * dir;
+                face = 'shock';
+                arms = hands.flail(clock);
             } else {
+                if (this.ended && winner === p) {
+                    const air = still ? 0 : Math.abs(Math.sin(this.winT * 9));
+                    lift = air * 20;
+                    face = 'joy';
+                    arms = hands.cheer(clock);
+                } else if (teeter) {
+                    // about to go over: windmill the arms
+                    face = 'shock';
+                    arms = hands.flail(clock);
+                    sweat = !still;
+                    rot = still ? 0 : Math.sin(this.t * 16) * 0.22;
+                } else if (b.shout > 0) {
+                    face = 'shout';
+                    arms = [[-1.24, 0.02], [1.24, 0.02]];
+                } else if (speed > 90) {
+                    arms = [[-1.25, -0.2], [1.25, -0.2]];
+                }
+                rot += still ? 0 : clamp(b.vx / 1500, -0.25, 0.25);
+                if (!still) sy += Math.sin(this.t * 3.2 + p * 2) * 0.022;
                 g.fillStyle(0x000000, 0.2);
-                g.fillEllipse(b.x + 4, b.y + BR * 0.95, BR * 2, 14);
+                g.fillEllipse(b.x + 4, b.y + BR * 0.95, BR * (2 - lift / 40), 14 - lift / 5);
             }
-            let face = b.shout > 0 ? 'shout' : 'determined';
-            if (b.out) face = 'shock';
-            else if (this.ended && winner === p) face = 'cheer';
-            drawMascot(g, b.x, b.y, r, pal, { face, sx, sy, alpha, rot, feet: false, lookX: Math.cos(b.a), lookY: Math.sin(b.a) });
+            // squash on a knock (spring), stretch when sliding fast
+            let stretch = null;
+            if (!still && !b.out) {
+                const j = clamp(b.jelly.x, -0.32, 0.26);
+                if (Math.abs(j) > 0.015) stretch = { a: b.hitA - rot, k: j };
+                else if (speed > 140) stretch = { a: Math.atan2(b.vy, b.vx) - rot, k: Math.min(0.16, (speed - 140) / 2200) };
+            }
+            drawMascot(g, b.x, b.y - lift, r, pal, {
+                face, sx, sy, alpha, rot, stretch, hands: arms, sweat, t: clock, feet: false,
+                lookX: Math.cos(b.a), lookY: Math.sin(b.a)
+            });
         }
 
         // aim arrows + cooldown rings (on top)

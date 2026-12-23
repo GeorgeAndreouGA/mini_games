@@ -1,5 +1,6 @@
 import { Mini } from './base.js';
 import { view, PLAYERS, INK, WHITE, clamp, lerp, rand, drawMascot, skyBands, rectClip, playSound, motionOff } from '../common.js';
+import { Spring, hands, runFeet } from '../anim.js';
 
 const TRACK = 3000;        // race length (world pixels)
 const BASE = 250;          // running speed
@@ -37,7 +38,8 @@ export class HurdleDash extends Mini {
         return {
             p, x0, x1, rx: x0 + (x1 - x0) * 0.25,
             d: 0, speed: 0, streak: 0, h: 0, vy: 0, grounded: true, lock: 0, stumble: 0,
-            next: 0, hit: {}, done: false, spin: 0
+            next: 0, hit: {}, done: false, spin: 0,
+            jelly: new Spring(380, 13), endT: 0, hop: 0
         };
     }
 
@@ -94,6 +96,7 @@ export class HurdleDash extends Mini {
         L.grounded = false;
         L.vy = JUMP_V;
         L.h = 0.01;
+        L.jelly.kick(3.2);
         playSound('jump', p);
         for (let i = 0; i < 4; i++) this.dust.push({ x: L.rx - 10, y: this.gy - 2, vx: rand(-90, -20), vy: rand(-90, -20), age: 0, life: 0.35 });
     }
@@ -110,8 +113,19 @@ export class HurdleDash extends Mini {
 
         for (const p of [1, 2]) {
             const L = this.lanes[p];
+            L.jelly.update(dt);
             if (this.ended) {
+                L.endT += dt;
+                if (this.winner === p) {
+                    const hop = Math.floor(L.endT * 9 / Math.PI);
+                    if (hop !== L.hop) { L.hop = hop; L.jelly.kick(-2.2); }
+                }
                 // the loser coasts to a stop; nothing else matters
+                if (!L.grounded) {
+                    L.vy -= GRAVITY * dt;
+                    L.h = Math.max(0, L.h + L.vy * dt);
+                    if (L.h === 0) { L.grounded = true; L.jelly.kick(-2.6); }
+                }
                 L.speed *= Math.exp(-2 * dt);
                 L.d += L.speed * dt;
                 if (L.stumble > 0) L.stumble -= dt;
@@ -129,6 +143,7 @@ export class HurdleDash extends Mini {
                 L.h += L.vy * dt;
                 if (L.h <= 0) {
                     L.h = 0; L.vy = 0; L.grounded = true; L.lock = LAND_LOCK;
+                    L.jelly.kick(-2.8);
                     playSound('land');
                     for (let i = 0; i < 3; i++) this.dust.push({ x: L.rx, y: this.gy - 2, vx: rand(-110, 30), vy: rand(-70, -10), age: 0, life: 0.3 });
                 }
@@ -242,28 +257,73 @@ export class HurdleDash extends Mini {
             }
 
             // runner
-            const bob = L.grounded && L.stumble <= 0 && !still && this.running ? Math.abs(Math.sin(L.d * 0.05)) * 5 : 0;
-            const sq = L.lock > 0 ? L.lock / LAND_LOCK : 0;
-            let sx2 = 1 + sq * 0.18, sy2 = 1 - sq * 0.18;
-            if (!L.grounded) { sx2 = 0.94; sy2 = 1.08; }
-            let face = !L.grounded ? 'shout' : 'determined';
-            let rot = !L.grounded ? clamp(L.vy / 4000, -0.2, 0.2) : 0;
+            const clock = still ? 0 : this.t;
+            const jelly = still ? 0 : L.jelly.x;
+            const running = this.running && !this.ended && L.grounded && L.stumble <= 0;
+            const phase = L.d * 0.062 + p;
+            const bob = running && !still ? Math.abs(Math.sin(phase)) * 6 : 0;
+            let sx2 = 1 - jelly * 0.7, sy2 = 1 + jelly;
+            let face = 'determined';
+            let rot = 0;
             let ry = gy - R * 0.95 - L.h - bob;
-            if (L.stumble > 0) {
+            let step = null;
+            let arms = hands.rest(clock);
+            let sweat = false;
+            if (L.stumble > 0 && !this.ended) {
+                // trip over the hurdle: one full tumble, legs kicking
+                const u = clamp(1 - L.stumble / STUMBLE, 0, 1);
                 face = 'dizzy';
-                rot = Math.sin(L.spin) * 0.5;
+                rot = still ? 0.25 : u * Math.PI * 2;
+                ry -= still ? 0 : Math.sin(u * Math.PI) * 22;
+                arms = hands.flail(clock);
+                if (!still) step = [[Math.sin(L.spin * 2) * 0.35, -0.2], [-Math.sin(L.spin * 2) * 0.35, -0.2]];
+            } else if (!L.grounded) {
+                face = 'shout';
+                rot = clamp(L.vy / 4000, -0.2, 0.2);
+                if (L.vy > 0) {
+                    // on the way up: knees tucked, arms thrown up
+                    step = [[0.08, -0.34], [0.26, -0.44]];
+                    arms = [[-1.02, -0.72], [1.16, -0.72]];
+                } else {
+                    // coming down: legs reach for the ground, arms out to balance
+                    step = [[-0.14, 0.04], [0.16, 0.08]];
+                    arms = [[-1.3, -0.24], [1.3, -0.24]];
+                }
+            } else if (running) {
+                rot = 0.1 + Math.min(L.streak, 6) * 0.012;
+                if (!still) {
+                    step = runFeet(phase);
+                    arms = hands.pump(phase);
+                }
             } else if (this.ended) {
-                face = this.winner === p ? 'cheer' : 'sad';
+                if (this.winner === p) {
+                    const air = still ? 0 : Math.abs(Math.sin(L.endT * 9));
+                    face = 'joy';
+                    ry -= air * 34;
+                    arms = hands.cheer(clock);
+                    step = [[0.1 * air, -0.22 * air], [-0.1 * air, -0.22 * air]];
+                } else {
+                    face = 'sad';
+                    sweat = !still;
+                    sy2 += still ? 0 : Math.sin(this.t * 9) * 0.035;   // out of breath
+                    rot = 0.12;
+                    arms = [[-0.82, 0.74], [1.02, 0.74]];
+                }
+            } else {
+                sy2 += still ? 0 : Math.sin(this.t * 3 + p) * 0.02;
             }
             g.fillStyle(0x000000, 0.2);
             const shw = clamp(1 - L.h / 220, 0.3, 1);
             g.fillEllipse(rx, gy + 4, R * 1.6 * shw, 10);
-            drawMascot(g, rx, ry, R, PLAYERS[p], { face, sx: sx2, sy: sy2, rot, lookX: 1, crown: this.ended && this.winner === p });
-            if (L.stumble > 0) {
+            drawMascot(g, rx, ry, R, PLAYERS[p], {
+                face, sx: sx2, sy: sy2, rot, lookX: 1, grounded: L.grounded, hands: arms, step, sweat, t: clock,
+                crown: this.ended && this.winner === p
+            });
+            if (L.stumble > 0 && !this.ended) {
                 for (let i = 0; i < 3; i++) {
                     const a = L.spin * 1.3 + i * 2.1;
                     g.fillStyle(0xfde047, 1);
-                    g.fillCircle(rx + Math.cos(a) * 26, ry - R - 4 + Math.sin(a) * 7, 5);
+                    g.fillCircle(rx + Math.cos(a) * 30, gy - R * 2 - 16 + Math.sin(a) * 8, 5);
                 }
             }
 

@@ -1,6 +1,6 @@
 # Mini Games Hub
 
-A self-hosted collection of **25 browser games** with a hub landing page, containerised with Docker and served through a hardened Nginx reverse proxy. Every game runs in its own container. Everything a player does (scores, favorites, missions, coins, settings) stays on their own device in `localStorage`: no accounts, no tracking, no database.
+A self-hosted collection of **26 browser games** with a hub landing page, containerised with Docker and served through a hardened Nginx reverse proxy. Every game runs in its own container. Everything a player does (scores, favorites, missions, coins, settings) stays on their own device in `localStorage`: no accounts, no tracking, no database.
 
 Release notes: [GitHub Releases](https://github.com/GeorgeAndreouGA/mini_games/releases) (first release: [v1.0.0](https://github.com/GeorgeAndreouGA/mini_games/releases/tag/v1.0.0)).
 
@@ -117,6 +117,18 @@ All games work with mouse or keyboard and on touch screens, and all of them have
   </tr>
 </table>
 
+### Fighting
+
+| Game | What you do |
+|---|---|
+| **Ninth Bell** | A pixel-art one-on-one fighter. Eight fighters with three special moves, a super and a Last Rite finisher each, seven arenas, combos, blocks, counters and throws. **Story mode** has six chapters and eleven fights with scenes between them and an ending; there is also an arcade ladder, a fight against the computer (four levels), two players on one keyboard, training, and **online** versus ([online](#online-play)): pick a name and quick match or challenge someone. Keyboard, gamepad or touch |
+
+<table>
+  <tr>
+    <td align="center"><a href="games/ninth-bell/"><img src="docs/screenshots/ninth-bell.jpg" width="270" alt="Ninth Bell: two pixel fighters trading blows in front of a temple at sunset, above a line-up of all eight fighters"></a><br><sub><b>Ninth Bell</b></sub></td>
+  </tr>
+</table>
+
 ### 3D shooter
 
 | Game | What you do |
@@ -209,6 +221,7 @@ Online games share one small server, [`realtime/`](realtime/). There are no acco
 - **Limits** cover message size and rate, players per room (a full room gets a second copy), 200 players in total, and only pages from the same host may connect.
 - **Adding a game:** add a settings file to [`realtime/games/`](realtime/games/) (room size, update rate and, for games that need them, server-side rules), load [`hub/js/hub-net.js`](hub/js/hub-net.js) from the game page and call `HubNet.connect`. The API is documented at the top of that file.
 - **Bazaar Breach** is the game whose match the server runs: rounds, bots, money, ammunition and hits are decided there, and browsers send where they are and what they did. The server uses the game's own rules (`games/bazaar-breach/js/net/host.js`), which `docker-compose.yml` passes to the server image as an extra build context (Docker Compose 2.17 or later).
+- **Ninth Bell** is matched by the server (quick match, challenges, rematches) but fought in the two browsers: each runs the same fight and sends only its button presses, and rewinds a few frames when the other's arrive late. Its rules for that are `realtime/games/ninth-bell.js`.
 - **Local development:** `cd realtime && npm ci && PORT=8787 node server.js`, then on a `localhost` page set `window.HUB_RT_URL = 'ws://127.0.0.1:8787/ws'`. `npm test` runs the server tests.
 - **Behind your own host proxy**, `/mini-games/rt` needs the WebSocket upgrade headers, as in [`host-nginx.conf`](host-nginx.conf). Without them the games still run, but nobody sees anyone else.
 
@@ -217,8 +230,8 @@ Online games share one small server, [`realtime/`](realtime/). There are no acco
 ## Phones, Tablets and Accessibility
 
 - **Phone landscape layouts.** Every game has a layout for a phone held sideways, with a settings gear (a settings menu in Bazaar Breach) and on-screen controls that fit the screen, as well as layouts for portrait phones, tablets and desktop.
-- **Landscape-only games.** Shamble Town, Jet Courier, Duel Party and Bazaar Breach are made for a phone held sideways. In portrait a full-screen "turn your phone" card is shown (pure CSS, so it works before any script runs) and the game pauses. On Chrome for Android the first tap also goes fullscreen and locks the orientation to landscape; iOS cannot lock the screen, so there the card waits for the player to rotate. The logic lives in `js/landscape-guard.js` in each of those games.
-- **Big boards on a PC.** In a desktop browser window (at least 1000×560, wider than 5:4, mouse input) the board fills the height of the window, and the title, scores and buttons sit in a column beside it. Phones, tablets and narrow windows keep the stacked layouts. The shared rules are in `hub/css/desktop-fit.css`; games with a fixed pixel size also render at a higher resolution there (`js/crisp.js`). Snake keeps its own header and Bazaar Breach is already full screen.
+- **Landscape-only games.** Shamble Town, Jet Courier, Duel Party, Bazaar Breach and Ninth Bell are made for a phone held sideways. In portrait a full-screen "turn your phone" card is shown (pure CSS, so it works before any script runs) and the game pauses. On Chrome for Android the first tap also goes fullscreen and locks the orientation to landscape; iOS cannot lock the screen, so there the card waits for the player to rotate. The logic lives in `js/landscape-guard.js` in each of those games.
+- **Big boards on a PC.** In a desktop browser window (at least 1000×560, wider than 5:4, mouse input) the board fills the height of the window, and the title, scores and buttons sit in a column beside it. Phones, tablets and narrow windows keep the stacked layouts. The shared rules are in `hub/css/desktop-fit.css`; games with a fixed pixel size also render at a higher resolution there (`js/crisp.js`). Snake keeps its own header, and Bazaar Breach and Ninth Bell are already full screen.
 - **Reduced motion.** The hub and the games follow the OS "reduce motion" setting by default, and every settings panel has a Motion toggle.
 - **Keyboard and screen readers.** The hub's search box and score board are labelled and work from the keyboard. In every settings panel the toggles are labelled groups with pressed states, and a closed panel cannot be reached with Tab. Text that sits on the animated sky switches colour so it stays readable at night. A cross-game QA sweep (axe checks, real-pixel contrast, layouts at 12 screen sizes) fixed the problems it found; see the v1.0.0 release notes.
 
@@ -234,10 +247,10 @@ Online games share one small server, [`realtime/`](realtime/). There are no acco
 | Container runtime | Docker (multi-stage builds, Node 20 Alpine build stage) |
 | Orchestration | Docker Compose |
 | Web server | Nginx Alpine (one per container, plus the reverse proxy) |
-| Fonts | [Google Fonts](https://fonts.google.com/) (Bangers, Inter) on the hub and on every game except Jet Courier, which serves Press Start 2P itself. Bazaar Breach uses system fonts. Fonts are the only external request at runtime and the pages fall back to system fonts without them |
+| Fonts | [Google Fonts](https://fonts.google.com/) (Bangers, Inter) on the hub and on every game except Jet Courier, which serves Press Start 2P itself. Bazaar Breach and Ninth Bell use system fonts (Ninth Bell draws its own pixel lettering). Fonts are the only external request at runtime and the pages fall back to system fonts without them |
 | Sound and art | Generated in code (Web Audio and canvas). The only image files are the Shamble Town sprite atlases and Bazaar Breach's models, textures, skies and lightmaps |
 
-20 of the 25 games use Phaser, and 24 of them go through a Node 20 build stage: `npm ci` → `esbuild` bundle → static `dist/` artefact copied into a clean Nginx image. Porchlight Stories, Bramble Bee and Snowbell Cove draw with plain Canvas 2D and Bazaar Breach with three.js instead of Phaser. Tic-Tac-Toe ships as plain static files with no build step, and so does the hub.
+20 of the 26 games use Phaser, and 25 of them go through a Node 20 build stage: `npm ci` → `esbuild` bundle → static `dist/` artefact copied into a clean Nginx image. Porchlight Stories, Bramble Bee, Snowbell Cove and Ninth Bell draw with plain Canvas 2D and Bazaar Breach with three.js instead of Phaser. Tic-Tac-Toe ships as plain static files with no build step, and so does the hub.
 
 ---
 
@@ -291,7 +304,7 @@ The stack is built with a defence-in-depth approach:
 
 ```
 mini_games/
-├── docker-compose.yml          # Orchestrates the proxy, the hub, the multiplayer server and all 25 games (2048's service is `game-2048`)
+├── docker-compose.yml          # Orchestrates the proxy, the hub, the multiplayer server and all 26 games (2048's service is `game-2048`)
 ├── host-nginx.conf             # Host-level Nginx config (TLS, HSTS, proxy to Docker)
 ├── LICENSE                     # MIT
 ├── docs/
@@ -359,6 +372,7 @@ Most games also have a `<game>-sound.js` (Web Audio sound effects). Where a game
 | Bramble Bee | `js/bee-sim.js` (flight rules), `js/bee-art.js` (drawing); `scripts/check-flight.mjs` flies 60 courses at build |
 | Bazaar Breach | `js/sim/` (match rules, bots, navigation; no rendering), `js/map/` (one file per map in `maps/`), `js/engine/` (three.js rendering, weather and sound), `js/net/` (online play), `js/landscape-guard.js`, `assets/`; `npm test` plays whole bot matches and online games |
 | Snowbell Cove | `js/data.js` (places, neighbours, things to buy), `js/sim.js` (rules, walking), `js/art-*.js` (all drawing), `js/mini.js` (the three games), `js/panels.js`, `js/entry.js`; `scripts/check-cove.mjs` walks the village and plays each game at build. Its server settings are `realtime/games/snowbell-cove.js` |
+| Ninth Bell | `js/sim/` (fight rules, moves, computer player; whole numbers only, no DOM), `js/art/` (fighters, arenas and effects drawn in code), `js/screens/`, `js/story.js`, `js/net/` (rollback and lobby); `scripts/check-game.mjs` lands every move, plays 48 matches and checks rollback at build. Its server settings are `realtime/games/ninth-bell.js` |
 | Porchlight Stories | `js/porch-maps.js` (towns, neighbours, stories), `js/porch-data.js` (actions, items, jobs, furniture), `js/porch-sim.js` (rules), `js/porch-art.js` (isometric drawing), `js/porch-online.js` and `js/porch-together.js` (shared towns and party rounds); `scripts/check-story.mjs` plays every story and party round at build |
 
 ---
@@ -379,7 +393,7 @@ No Node.js is required on the host: the build runs inside Docker.
 git clone https://github.com/GeorgeAndreouGA/mini_games.git
 cd mini_games
 
-# 2. Build and start all services (the first build installs npm packages for 23 games, so give it a few minutes)
+# 2. Build and start all services (the first build installs npm packages for 24 games, so give it a few minutes)
 docker compose up -d --build
 
 # 3. Open the hub
@@ -499,7 +513,7 @@ The build script (`scripts/build.mjs`) uses esbuild to:
 - Bundle `js/game.js` (and Phaser) into a single IIFE, minified, targeting ES2019
 - Copy static assets (`index.html`, `css/`, non-bundled JS) into `dist/`
 
-Six games also check their content before bundling, so a rules bug fails the image build instead of shipping: Daily Weave and Pixel Logic (`npm run check` verifies every puzzle has exactly one answer reachable by logic), Tidepool Tumble (`npm run check` runs the match-3 rules checks), Porchlight Stories (a bot finishes all three stories and fills every party round) Bramble Bee (a bot flies every course to 200 flowers) and Snowbell Cove (every place can be walked, every picture draws and each mini-game plays through). Balance helpers that are not part of the build: `node scripts/simulate.mjs` in Pest Patrol (plays whole games with bots), `node scripts/bot.mjs` in Tidepool Tumble (plays Voyage levels) and `npm test` in Bazaar Breach (bot matches, rules and online play).
+Seven games also check their content before bundling, so a rules bug fails the image build instead of shipping: Daily Weave and Pixel Logic (`npm run check` verifies every puzzle has exactly one answer reachable by logic), Tidepool Tumble (`npm run check` runs the match-3 rules checks), Porchlight Stories (a bot finishes all three stories and fills every party round) Bramble Bee (a bot flies every course to 200 flowers), Snowbell Cove (every place can be walked, every picture draws and each mini-game plays through) and Ninth Bell (every move lands, computer matches finish and a rewound fight agrees with the original). Balance helpers that are not part of the build: `node scripts/simulate.mjs` in Pest Patrol (plays whole games with bots), `node scripts/bot.mjs` in Tidepool Tumble (plays Voyage levels) and `npm test` in Bazaar Breach (bot matches, rules and online play).
 
 The same build also runs for a game on its own, but the hub and the games are meant to be served from one origin. To try a game as it runs in production, build it, copy `dist/` to `<site>/games/<slug>/`, copy `hub/js/hub-scores.js` to `<site>/js/` and `hub/css/desktop-fit.css` to `<site>/css/`, and serve `<site>` with any static file server. For games without a build step (Tic-Tac-Toe, hub), serve the directory directly:
 

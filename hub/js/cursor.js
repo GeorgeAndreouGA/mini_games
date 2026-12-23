@@ -292,6 +292,17 @@
         '<path d="M12 27 L22 33 L20 37 L9 31 Z" fill="#60a5fa" stroke="#111" stroke-width="2.4" stroke-linejoin="round"/>' +
         '<path d="M14 10 C18 8 24 9 27 12" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity="0.8"/>' +
         '</svg>'
+    },
+
+    /* ---- Ninth Bell: a golden hand bell ---- */
+    'crimson': {
+      w: 36, h: 36, hx: 4, hy: 4,
+      svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" width="36" height="36">' +
+        '<path d="M3 3 L12 12" stroke="#111" stroke-width="6" stroke-linecap="round"/>' +
+        '<path d="M3 3 L12 12" stroke="#c8242a" stroke-width="2.6" stroke-linecap="round"/>' +
+        '<path d="M9 16 C11 9 17 8 22 13 C26 17 26 23 32 26 L26 32 C23 26 17 26 13 22 C10 20 9 18 9 16 Z" fill="#ffcf4a" stroke="#111" stroke-width="2.6" stroke-linejoin="round"/>' +
+        '<circle cx="30" cy="31" r="3" fill="#ff5a2a" stroke="#111" stroke-width="2"/>' +
+        '</svg>'
     }
   };
 
@@ -313,6 +324,7 @@
     'honey':   { chars: ['\u2022', '\u2736', '\u25CB'],            color: '#b45309'           },
     'breach':  { chars: ['+', '\u2022', '\u00B7'],                 color: '#5a4526'           },
     'frost':   { chars: ['\u2744', '\u2022', '*'],                 color: '#1f6fb2'           },
+    'crimson': { chars: ['\u2736', '\u2022', '\u2605'],            color: '#b3132b'           },
     'duel':    { chars: ['\u2605', '\u2022', '\u2736'],            color: '#c2410c'           }
   };
 

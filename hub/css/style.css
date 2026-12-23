@@ -58,6 +58,7 @@ body[data-hover="porch"]  { background-color: #ffd3bd; }
 body[data-hover="honey"]  { background-color: #ffe7a3; }
 body[data-hover="breach"] { background-color: #e9d6b0; }
 body[data-hover="frost"]  { background-color: #d3ecff; }
+body[data-hover="crimson"] { background-color: #ffc2b8; }
 
 /* ===== Container ===== */
 .container {
@@ -738,6 +739,27 @@ body[data-hover="frost"]  { background-color: #d3ecff; }
   0%, 100% { transform: rotate(0deg) translateY(0); }
   30%      { transform: rotate(-11deg) translateY(-3px); }
   65%      { transform: rotate(11deg) translateY(-6px); }
+}
+
+/* crimson — Ninth Bell: ember red card + a gi that bows and strikes */
+.game-card[data-color="crimson"] {
+  background: linear-gradient(150deg, #ffc86b 0%, #ff7a59 55%, #e8435a 100%);
+}
+.game-card[data-color="crimson"]:is(:hover, .is-touch-active) {
+  box-shadow: 8px 10px 0 #6d1020;
+}
+.game-card[data-color="crimson"]:is(:hover, .is-touch-active) .card-btn {
+  background: #8f1428;
+  border-color: #8f1428;
+}
+.game-card[data-color="crimson"]:is(:hover, .is-touch-active) .card-emoji {
+  animation: ninth-strike 0.9s ease-in-out infinite;
+  transform-origin: 50% 100%;
+}
+@keyframes ninth-strike {
+  0%, 100% { transform: translateX(0) rotate(0deg) scale(1); }
+  35%      { transform: translateX(-7px) rotate(-12deg) scale(1); }
+  55%      { transform: translateX(9px) rotate(9deg) scale(1.22); }
 }
 
 /* ===== Footer ===== */

@@ -1,0 +1,143 @@
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #0a0512;
+    color: #e8dcf0;
+    font-family: ui-monospace, 'Courier New', monospace;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+    overscroll-behavior: none;
+    touch-action: none;
+}
+
+#stage {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#view { display: block; image-rendering: auto; touch-action: none; outline: none; }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.back-link {
+    position: fixed;
+    top: max(8px, env(safe-area-inset-top));
+    left: max(8px, env(safe-area-inset-left));
+    padding: 6px 12px;
+    background: #1a1026;
+    color: #e8dcf0;
+    border: 2px solid #6a4a78;
+    border-radius: 6px;
+    box-shadow: 3px 3px 0 #07040c;
+    font: bold 14px/1 ui-monospace, 'Courier New', monospace;
+    text-decoration: none;
+    text-transform: uppercase;
+}
+.back-link:hover, .back-link:focus-visible { border-color: #ffcf4a; color: #fff2b0; }
+
+/* The name box sits over the drawn lobby. */
+#nameForm {
+    position: fixed;
+    left: 50%;
+    top: 40%;
+    transform: translate(-50%, -50%);
+    display: flex;
+    gap: 8px;
+    width: min(420px, 80vw);
+}
+#nameForm input, #nameForm button {
+    font: bold 18px/1 ui-monospace, 'Courier New', monospace;
+    text-transform: uppercase;
+    border: 3px solid #6a4a78;
+    border-radius: 6px;
+    background: #140c20;
+    color: #fff;
+    padding: 10px 12px;
+    -webkit-user-select: text;
+    user-select: text;
+}
+#nameForm input { flex: 1; min-width: 0; }
+#nameForm input:focus, #nameForm button:focus-visible { outline: none; border-color: #ffcf4a; }
+#nameForm button { background: #7a1826; cursor: pointer; }
+
+/* ── touch controls ─────────────────────────────────────────────── */
+.pad { position: fixed; inset: 0; pointer-events: none; --b: clamp(44px, 14vh, 64px); }
+.pad .stick, .pad button { pointer-events: auto; touch-action: none; }
+.stick {
+    position: absolute;
+    left: max(14px, env(safe-area-inset-left));
+    bottom: max(10px, env(safe-area-inset-bottom));
+    width: calc(var(--b) * 2.5);
+    height: calc(var(--b) * 2.5);
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    background: rgba(20, 10, 32, 0.3);
+}
+.nub {
+    position: absolute;
+    left: 31%;
+    top: 31%;
+    width: 38%;
+    height: 38%;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.3);
+    border: 2px solid rgba(255, 255, 255, 0.55);
+    pointer-events: none;
+}
+.buttons {
+    position: absolute;
+    right: max(10px, env(safe-area-inset-right));
+    bottom: max(8px, env(safe-area-inset-bottom));
+    display: grid;
+    grid-template-columns: repeat(3, var(--b));
+    grid-template-rows: repeat(3, var(--b));
+    gap: 7px;
+}
+.pad button {
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.45);
+    background: rgba(20, 10, 32, 0.45);
+    color: #fff;
+    font: bold 14px/1 ui-monospace, 'Courier New', monospace;
+}
+.pad button.on { background: rgba(255, 207, 74, 0.65); color: #140c20; }
+.b-su { grid-area: 1 / 1; visibility: hidden; border-color: #ffcf4a !important; font-size: 11px !important; }
+.b-su.ready { visibility: visible; background: rgba(200, 36, 42, 0.7) !important; }
+.b-bl { grid-area: 1 / 2; }
+.b-sp { grid-area: 1 / 3; border-color: #ffcf4a !important; }
+.b-hp { grid-area: 2 / 2; }
+.b-hk { grid-area: 2 / 3; }
+.b-lp { grid-area: 3 / 2; }
+.b-lk { grid-area: 3 / 3; }
+
+/* ── turn your phone ────────────────────────────────────────────── */
+.rotate-prompt { display: none; }
+@media (orientation: portrait) and (pointer: coarse) and (max-width: 500px) {
+    .rotate-prompt {
+        display: flex;
+        position: fixed;
+        inset: 0;
+        z-index: 9000;
+        align-items: center;
+        justify-content: center;
+        background: #0a0512;
+        padding: 24px;
+        text-align: center;
+    }
+    .rotate-card { display: grid; gap: 14px; justify-items: center; }
+    .rotate-phone { width: 56px; height: 96px; border: 4px solid #ffcf4a; border-radius: 10px; animation: turn 2s ease-in-out infinite; }
+    .rotate-title { font-size: 1.3rem; font-weight: bold; color: #ffcf4a; }
+    .rotate-tip { font-size: 0.8rem; color: #8a7a98; }
+    .rotate-card a { color: #e8dcf0; }
+    .rotate-btn { font: bold 1rem ui-monospace, monospace; padding: 10px 18px; border-radius: 8px; border: 2px solid #ffcf4a; background: #7a1826; color: #fff; }
+}
+@keyframes turn { 0%, 20% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+@media (prefers-reduced-motion: reduce) { .rotate-phone { animation: none; transform: rotate(-90deg); } }

@@ -38,6 +38,7 @@ services:
       - bramble-bee
       - bazaar-breach
       - snowbell-cove
+      - ninth-bell
       - realtime
     user: "101:101"
     cap_drop:
@@ -542,6 +543,27 @@ services:
 
   snowbell-cove:
     build: ./games/snowbell-cove
+    restart: unless-stopped
+    networks:
+      - frontend
+    user: "101:101"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx:uid=101,gid=101,mode=0700
+      - /var/run:uid=101,gid=101,mode=0700
+      - /tmp:uid=101,gid=101,mode=0700
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 128M
+
+  ninth-bell:
+    build: ./games/ninth-bell
     restart: unless-stopped
     networks:
       - frontend

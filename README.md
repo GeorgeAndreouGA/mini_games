@@ -169,7 +169,7 @@ All games work with mouse or keyboard and on touch screens, and all of them have
 
 | Game | What you do |
 |---|---|
-| **Bright Sparks** | A quiz for a whole room. One screen **hosts** and shows a 6-digit PIN and a QR code; everyone else **joins** from their own phone ([online](#online-play)), no account. Tap Bolt, Star, Moon or Heart before the fuse burns out: faster right answers score more, streaks add a bonus, and there is a leaderboard between questions and a podium at the end. Nine built-in packs (108 questions), a **quiz maker** for your own (saved on your device, with save-a-copy and import) and a **solo** mode that needs no server. Up to 60 players per game |
+| **Bright Sparks** | A quiz for a whole room. One screen **hosts** and shows a 6-digit PIN and a QR code; everyone else **joins** from their own phone ([online](#online-play)), no account. Tap Bolt, Star, Moon or Heart before the fuse burns out: faster right answers score more, streaks add a bonus, and there is a leaderboard between questions and a podium with awards at the end. Besides pick-one there are **closest wins** (guess a number) and **put in order** rounds, three one-use **power-ups** (half and half, double up, shield), optional **teams** of 2 to 4, emoji reactions that float up the big screen, and a spark with a hat for each player. Ten built-in packs (238 questions), a **quiz maker** for your own (saved on your device, with save-a-copy and import) and a **solo** mode that needs no server. Up to 60 players per game |
 
 <table>
   <tr>
@@ -228,7 +228,7 @@ window.HubScores && HubScores.report('sudoku', seconds, { lower: true, fmt: 'tim
 
 Online games share one small server, [`realtime/`](realtime/). There are no accounts and no database: a player types a name, it is theirs while they are online, and it is free again when they leave. Rooms live in memory and a restart empties them.
 
-- **Names** are 2 to 16 letters, numbers, spaces, `-` or `_`, unique per game ignoring case (in Bright Sparks, per quiz), and rude or reserved names are refused.
+- **Names** are 2 to 16 letters, numbers, spaces, `-` or `_`, unique per game ignoring case (in Bright Sparks, per quiz), and rude or reserved names are refused. Bright Sparks also takes names in other alphabets, one alphabet per name (not with `CHAT: "phrases"`); the rude-word filter only reads English, and the host can remove anyone.
 - **Chat** is filtered on the server: swearing is masked, and links, email addresses and phone numbers are removed. Set `CHAT: "phrases"` on the `realtime` service in `docker-compose.yml` to allow preset phrases only. There is no private chat, and players can mute each other. Bright Sparks has no chat at all; the text of your own questions is filtered the same way (numbers are kept), and with `CHAT: "phrases"` live games run only the built-in packs.
 - **Limits** cover message size and rate, players per room (a full room gets a second copy; a full quiz turns people away), 200 players in total, and only pages from the same host may connect.
 - **Adding a game:** add a settings file to [`realtime/games/`](realtime/games/) (room size, update rate and, for games that need them, server-side rules), load [`hub/js/hub-net.js`](hub/js/hub-net.js) from the game page and call `HubNet.connect`. The API is documented at the top of that file.

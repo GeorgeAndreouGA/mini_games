@@ -11,6 +11,7 @@ export const newPin = () => `${1 + (crypto.getRandomValues(new Uint8Array(1))[0]
 
 // The host's controls, whichever way the questions travel.
 const controls = input => ({
+    setup: party => input({ ...party, do: 'setup' }),
     ask: question => input({ ...question, do: 'ask' }),
     skip: () => input({ do: 'skip' }),
     finish: () => input({ do: 'finish' }),
@@ -45,6 +46,7 @@ export function hostGame(saved, on) {
             } else if (kind === 'view') on.view(data);
             else if (kind === 'roster') on.roster(data);
             else if (kind === 'count') on.count(data);
+            else if (kind === 'react') on.react(data);
             else if (kind === 'full') on.closed('That game is full.');
             else if (kind === 'rejected') on.rejected();
         });
@@ -83,13 +85,16 @@ export function joinGame({ pin, name, look }, on) {
             net.setProfile({ look: nextLook });
             net.join(next);
         },
-        answer: (n, i) => net.input({ do: 'answer', n, i }),
+        answer: (n, given) => net.input({ ...given, do: 'answer', n }),
+        boost: (n, b) => net.input({ do: 'boost', n, b }),
+        team: t => net.input({ do: 'team', t }),
+        react: e => net.input({ do: 'react', e }),
         leave: () => { gone = true; net.leave(); }
     };
 }
 
 /* Play alone: the same match, running here. */
-export function soloGame(look, on) {
+export function soloGame(look, boosts, on) {
     const host = { id: 1, name: 'Quizmaster', profile: { role: 'host' } };
     const you = { id: 2, name: 'You', profile: { look } };
     const match = createMatch({
@@ -102,11 +107,13 @@ export function soloGame(look, on) {
         kick: () => {}
     });
     match.input(host, { do: 'host', key: secret() });
+    match.input(host, { do: 'setup', boosts });
     match.join(you);
     const timer = setInterval(() => match.tick(), 100);
     return {
         ...controls(data => match.input(host, data)),
-        answer: (n, i) => match.input(you, { do: 'answer', n, i }),
+        answer: (n, given) => match.input(you, { ...given, do: 'answer', n }),
+        boost: (n, b) => match.input(you, { do: 'boost', n, b }),
         leave: () => clearInterval(timer)
     };
 }

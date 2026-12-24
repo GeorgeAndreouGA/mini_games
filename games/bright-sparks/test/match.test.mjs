@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import match from '../js/match.cjs';
-import { buildDeck, exportText, importText, builtIns, validate } from '../js/quiz.js';
+import { buildDeck, exportText, importText, builtIns, validate, readNumber } from '../js/quiz.js';
 
 const { createMatch, pointsFor, streakBonus, READY_MS, GRACE_MS } = match;
 const KEY = 'k'.repeat(32);
@@ -188,7 +188,9 @@ test('a deck keeps the right answer marked however it is shuffled', () => {
         assert.deepEqual(deck.map(d => d.d), [...Array(9).fill(false), true]);
         for (const d of deck) {
             const source = quiz.questions.find(q => q.q === d.q);
-            assert.equal(d.a[d.c], source.a[source.c]);
+            if (d.type === 'n') assert.equal(d.c, source.c);
+            else if (d.type === 'o') assert.deepEqual(d.c.map(i => d.a[i]), source.a);
+            else assert.equal(d.a[d.c], source.a[source.c]);
             if (d.a.includes('True')) assert.deepEqual(d.a, ['True', 'False']);
         }
     }
@@ -202,4 +204,164 @@ test('own quizzes survive export and import, and faults are named', () => {
     assert.equal(validate({ title: '', questions: [] }).errors.length, 2);
     assert.match(validate({ title: 'x', questions: [{ q: 'a', a: ['1', '2'] }] }).errors[0], /correct/);
     assert.equal(importText('nonsense').quiz, null);
+});
+
+/* A lobby with teams and power-ups set as given, and players in it. */
+function party(names, setup = {}) {
+    const r = room();
+    const h = r.host();
+    r.m.input(h, { do: 'setup', teams: 0, boosts: true, ...setup });
+    const players = names.map(n => r.join(n));
+    const ask = (data = QUESTION) => { r.m.input(h, data); r.wait(READY_MS); };
+    const answer = (p, i, n = 1) => r.m.input(p, { do: 'answer', n, i });
+    return { ...r, h, players, ask, answer, me: p => r.last(p.id, 'me') };
+}
+
+const GUESS = { do: 'ask', type: 'n', q: 'Keys on a piano?', c: 88, tol: 40, t: 20, n: 1, of: 2 };
+const ORDER = { do: 'ask', type: 'o', q: 'Smallest first.', a: ['Cat', 'Ant', 'Whale', 'Horse'], c: [1, 0, 3, 2], t: 20, n: 1, of: 2 };
+
+test('a number round pays for closeness and never leaks the number early', () => {
+    const r = party(['Ada', 'Bo', 'Cy']);
+    const [ada, bo, cy] = r.players;
+    r.ask(GUESS);
+    assert.equal(r.view().type, 'n');
+    assert.equal(r.view().correct, undefined);
+    r.m.input(ada, { do: 'answer', n: 1, v: 88 });
+    r.m.input(bo, { do: 'answer', n: 1, v: 68 });
+    r.m.input(cy, { do: 'answer', n: 1, v: 'many' });
+    assert.equal(r.m.phase, 'open');
+    r.m.input(cy, { do: 'answer', n: 1, v: 5000 });
+    assert.equal(r.m.phase, 'reveal');
+    assert.equal(r.view().correct, 88);
+    assert.deepEqual(r.view().guesses.map(g => g.name), ['Ada', 'Bo', 'Cy']);
+    assert.equal(r.me(ada).gain, 1200);
+    assert.equal(r.me(bo).gain, 500);
+    assert.equal(r.me(cy).gain, 0);
+});
+
+test('an order round pays in full for the whole order and a little for each in place', () => {
+    const r = party(['Ada', 'Bo']);
+    const [ada, bo] = r.players;
+    r.ask(ORDER);
+    r.m.input(ada, { do: 'answer', n: 1, o: [1, 0, 3, 2] });
+    r.m.input(bo, { do: 'answer', n: 1, o: [1, 0, 0, 2] });      // not an order
+    r.m.input(bo, { do: 'answer', n: 1, o: [1, 0, 2, 3] });
+    assert.equal(r.view().got, 1);
+    assert.equal(r.me(ada).gain, 1000);
+    assert.equal(r.me(bo).gain, 300);
+    assert.deepEqual(r.view().correct, [1, 0, 3, 2]);
+});
+
+test('each power-up works once: half and half, double up and the shield', () => {
+    const r = party(['Ada', 'Bo']);
+    const [ada, bo] = r.players;
+    r.ask();
+    r.m.input(ada, { do: 'boost', n: 1, b: 'half' });
+    const hidden = r.me(ada).hide;
+    assert.equal(hidden.length, 1);                              // three answers: one goes
+    assert.ok(!hidden.includes(0));
+    r.answer(ada, hidden[0]);
+    assert.equal(r.me(ada).answered, false);                     // a hidden answer cannot be picked
+    r.m.input(bo, { do: 'boost', n: 1, b: 'double' });
+    r.m.input(bo, { do: 'boost', n: 1, b: 'shield' });           // one a question
+    assert.equal(r.me(bo).boost, 'double');
+    r.answer(ada, 0);
+    r.answer(bo, 0);
+    assert.equal(r.me(bo).gain, 2000);
+    assert.deepEqual(r.me(bo).boosts, ['half', 'shield']);
+
+    r.ask({ ...QUESTION, n: 2 });
+    r.m.input(ada, { do: 'boost', n: 2, b: 'shield' });
+    r.m.input(bo, { do: 'boost', n: 2, b: 'double' });           // used up
+    assert.equal(r.me(bo).boost, '');
+    r.answer(ada, 1, 2);
+    r.answer(bo, 1, 2);
+    assert.equal(r.me(ada).streak, 1);                           // shielded
+    assert.equal(r.me(bo).streak, 0);
+});
+
+test('doubling up and missing costs points, but never below nothing', () => {
+    const r = party(['Ada']);
+    const [ada] = r.players;
+    r.ask();
+    r.m.input(ada, { do: 'boost', n: 1, b: 'double' });
+    r.answer(ada, 1);
+    assert.equal(r.me(ada).score, 0);
+    assert.equal(r.me(ada).gain, 0);
+});
+
+test('power-ups can be switched off', () => {
+    const r = party(['Ada'], { boosts: false });
+    r.ask();
+    r.m.input(r.players[0], { do: 'boost', n: 1, b: 'double' });
+    assert.equal(r.me(r.players[0]).boost, '');
+});
+
+test('teams are dealt evenly, can be swapped in the lobby and score their average', () => {
+    const r = party(['Ada', 'Bo', 'Cy'], { teams: 2 });
+    const [ada, bo, cy] = r.players;
+    assert.deepEqual([ada, bo, cy].map(p => r.me(p).team), [0, 1, 0]);
+    r.m.input(cy, { do: 'team', t: 1 });
+    assert.equal(r.me(cy).team, 1);
+    r.ask();
+    r.m.input(cy, { do: 'team', t: 0 });                         // not during a game
+    assert.equal(r.me(cy).team, 1);
+    r.answer(ada, 0);
+    r.answer(bo, 0);
+    r.answer(cy, 1);
+    const teams = r.view().teams;
+    assert.deepEqual(teams.map(t => [t.t, t.score, t.size]), [[0, 1000, 1], [1, 500, 2]]);
+    r.m.input(r.h, { do: 'finish' });
+    assert.equal(r.view().teams[0].rank, 1);
+    r.m.input(r.h, { do: 'again' });
+    assert.ok(r.last(r.h.id, 'roster').players.length === 3);
+});
+
+test('the end of a game hands out awards', () => {
+    const r = party(['Ada', 'Bo']);
+    const [ada, bo] = r.players;
+    for (let n = 1; n <= 4; n++) {
+        r.ask({ ...QUESTION, n, of: 4 });
+        r.answer(ada, n <= 2 ? 1 : 0, n);                        // Ada starts badly
+        r.wait(2000);
+        r.answer(bo, n <= 2 ? 0 : 1, n);
+    }
+    r.m.input(r.h, { do: 'finish' });
+    const awards = Object.fromEntries(r.view().awards.map(a => [a.id, a]));
+    assert.equal(awards.quick.name, 'Ada');
+    assert.equal(awards.streak.name, 'Ada');
+    assert.ok(!awards.closest);
+});
+
+test('reactions reach the host only, between questions and not too often', () => {
+    const r = party(['Ada']);
+    const [ada] = r.players;
+    r.m.input(ada, { do: 'react', e: 2 });
+    r.m.input(ada, { do: 'react', e: 3 });
+    r.m.input(ada, { do: 'react', e: 99 });
+    assert.equal(r.sent.get(r.h.id).filter(x => x.kind === 'react').length, 1);
+    r.ask();
+    r.wait(1000);
+    r.m.input(ada, { do: 'react', e: 1 });
+    assert.equal(r.sent.get(r.h.id).filter(x => x.kind === 'react').length, 1);
+});
+
+test('own number and order questions are checked, saved and dealt', () => {
+    assert.equal(readNumber('1,500'), 1500);
+    assert.equal(readNumber('7,5'), 7.5);
+    assert.equal(readNumber('-3'), -3);
+    for (const bad of ['', 'ten', '1e9', null]) assert.equal(readNumber(bad), null, String(bad));
+    const raw = { title: 'Ours', questions: [
+        { q: 'Year we met?', type: 'n', c: '2015' },
+        { q: 'Oldest first.', type: 'o', a: ['Gran', 'Mum', 'Me', ''] }
+    ] };
+    const { quiz, errors } = validate(raw);
+    assert.deepEqual(errors, []);
+    assert.equal(quiz.questions[0].c, 2015);
+    assert.deepEqual(importText(exportText(quiz)).quiz, quiz);
+    const deck = buildDeck(quiz, { mix: false });
+    assert.equal(deck[0].tol, 30);
+    assert.deepEqual(deck[1].c.map(i => deck[1].a[i]), ['Gran', 'Mum', 'Me']);
+    assert.equal(validate({ title: 'x', questions: [{ q: 'How many?', type: 'n', c: 'lots' }, { q: 'Order', type: 'o', a: ['a', 'b'] }] }).errors.length, 2);
+    assert.equal(buildDeck(builtIns()[0], { extras: false }).filter(d => d.type !== 'c').length, 0);
 });

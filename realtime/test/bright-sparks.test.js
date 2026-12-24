@@ -112,3 +112,46 @@ test('with typing switched off only the built-in questions can be asked', () => 
   host.input(ASK);
   assert.equal(host.game('view').phase, 'ready');
 });
+
+test('names may use other alphabets here, but not mixed ones, and not where typing is off', () => {
+  const w = world();
+  w.host();
+  const g = w.client('Γιώργος');
+  assert.equal(g.last('welcome').name, 'Γιώργος');
+  assert.ok(w.client('ΓΙΩΡΓΟΣ').last('refused'), 'same name without accents');
+  assert.ok(w.client('Zoë').last('welcome'));
+  assert.ok(w.client('Ad\u0430').last('refused'), 'a Cyrillic a in a Latin name');
+  assert.ok(w.client('<b>').last('refused'));
+  const quiet = world({ chat: 'phrases' });
+  assert.ok(quiet.client('Γιώργος').last('refused'));
+});
+
+test('where typing is off, built-in guesses and orders still run and made-up ones do not', () => {
+  const w = world({ chat: 'phrases' });
+  const host = w.host();
+  const ada = w.client('Ada');
+  host.input({ do: 'ask', type: 'n', q: 'My age?', c: 40, n: 1, of: 2 });
+  assert.ok(host.game('rejected'));
+  host.input({ do: 'ask', type: 'o', q: 'Smallest country first.', a: ['India', 'Cyprus', 'Russia', 'Greece'], c: [1, 3, 0, 2], n: 1, of: 2 });
+  assert.equal(ada.game('view').type, 'o');
+  w.wait(3000);
+  ada.input({ do: 'answer', n: 1, o: [1, 3, 0, 2] });
+  assert.equal(ada.game('view').got, 1);
+});
+
+test('teams, power-ups and reactions work over the wire', () => {
+  const w = world();
+  const host = w.host();
+  host.input({ do: 'setup', teams: 2, boosts: true });
+  const ada = w.client('Ada'), bo = w.client('Bo', '123456', { look: 95 });
+  assert.deepEqual(host.game('roster').players.map((p) => [p.name, p.team, p.avatar]), [['Ada', 0, 0], ['Bo', 1, 95]]);
+  bo.input({ do: 'react', e: 1 });
+  assert.equal(host.game('react').name, 'Bo');
+  host.input(ASK);
+  w.wait(3000);
+  ada.input({ do: 'boost', n: 1, b: 'half' });
+  assert.equal(ada.game('me').hide.length, 2);
+  ada.input({ do: 'answer', n: 1, i: 1 });
+  bo.input({ do: 'answer', n: 1, i: 0 });
+  assert.equal(bo.game('view').teams[0].t, 0);
+});

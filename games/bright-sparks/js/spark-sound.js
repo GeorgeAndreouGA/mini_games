@@ -54,8 +54,13 @@
     wrong: [[220, 0, 0.16, 'square', 0.14], [165, 0.14, 0.26, 'square', 0.14]],
     fanfare: [[523, 0, 0.16, 'triangle', 0.2], [523, 0.14, 0.12, 'triangle', 0.18], [523, 0.26, 0.12, 'triangle', 0.18],
       [659, 0.4, 0.3, 'triangle', 0.2], [587, 0.62, 0.16, 'triangle', 0.18], [784, 0.78, 0.6, 'triangle', 0.22],
-      [392, 0.4, 0.9, 'sine', 0.14]]
+      [392, 0.4, 0.9, 'sine', 0.14]],
+    power: [[440, 0, 0.08, 'sawtooth', 0.1], [880, 0.07, 0.1, 'sawtooth', 0.09], [1760, 0.14, 0.14, 'triangle', 0.14]],
+    pop: [[988, 0, 0.05, 'sine', 0.12]],
+    drum: []
   };
+  // A roll that swells until the winner is shown.
+  for (var d = 0; d < 30; d++) sounds.drum.push([d % 2 ? 98 : 110, d * 0.1, 0.08, 'square', 0.04 + d * 0.004]);
 
   /* Two loops, both our own: a bouncy one for the lobby and a taut one while the
      fuse burns. A step is [lead, bass]; 0 is a rest. */

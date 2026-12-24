@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=1">
+    <link rel="stylesheet" href="css/style.css?v=2">
 </head>
 <body class="comic-game spark-game" data-screen="home">
     <div role="main" class="container">
@@ -79,10 +79,19 @@
                     <label><input type="radio" name="secs" value="30"><span>30</span></label>
                     <label><input type="radio" name="secs" value="60"><span>60</span></label>
                 </fieldset>
+                <fieldset id="teams-box">
+                    <legend>Teams</legend>
+                    <label><input type="radio" name="teams" value="0" checked><span>Off</span></label>
+                    <label><input type="radio" name="teams" value="2"><span>2</span></label>
+                    <label><input type="radio" name="teams" value="3"><span>3</span></label>
+                    <label><input type="radio" name="teams" value="4"><span>4</span></label>
+                </fieldset>
                 <fieldset>
                     <legend>Extras</legend>
                     <label><input type="checkbox" id="opt-mix" checked><span>Shuffle</span></label>
                     <label><input type="checkbox" id="opt-finale" checked><span>Double finale</span></label>
+                    <label><input type="checkbox" id="opt-boosts" checked><span>Power-ups</span></label>
+                    <label><input type="checkbox" id="opt-extras" checked><span>Guess &amp; order rounds</span></label>
                 </fieldset>
             </div>
             <div class="row row-main">
@@ -100,6 +109,8 @@
             <div class="row">
                 <button type="button" class="btn btn-small" id="add-question">+ Question</button>
                 <button type="button" class="btn btn-small" id="add-truefalse">+ True or false</button>
+                <button type="button" class="btn btn-small" id="add-number">+ Number guess</button>
+                <button type="button" class="btn btn-small" id="add-order">+ Put in order</button>
             </div>
             <ul class="errors" id="edit-errors" aria-live="assertive"></ul>
             <div class="row row-main">
@@ -120,6 +131,8 @@
                 <input type="text" id="join-name" class="text-input" maxlength="16" autocomplete="nickname" spellcheck="false" placeholder="2 to 16 letters or numbers">
                 <span class="field" id="look-label">Your spark</span>
                 <div class="looks" id="looks" role="radiogroup" aria-labelledby="look-label"></div>
+                <span class="field" id="hat-label">Your hat</span>
+                <div class="looks hats" id="hats" role="radiogroup" aria-labelledby="hat-label"></div>
                 <p class="errors" id="join-error" role="alert"></p>
                 <div class="row row-main">
                     <button type="button" class="btn btn-white" data-home>Back</button>
@@ -143,6 +156,7 @@
             </div>
             <p class="lobby-quiz" id="lobby-quiz"></p>
             <p class="lobby-count" id="lobby-count" role="status">Waiting for players&hellip;</p>
+            <ul class="team-tags" id="lobby-teams" aria-label="Teams"></ul>
             <ul class="chips" id="lobby-players" aria-label="Players"></ul>
             <p class="lobby-tip">Tap a name to remove that player.</p>
             <div class="row row-main">
@@ -159,6 +173,10 @@
             <p class="wait-title">You&rsquo;re in!</p>
             <p class="wait-name" id="wait-name"></p>
             <p class="wait-sub">Look for your name on the big screen.</p>
+            <div class="wait-team" id="wait-team" hidden>
+                <p id="wait-team-name" role="status"></p>
+                <div class="team-pick" id="team-pick" role="group" aria-label="Change team"></div>
+            </div>
             <div class="row row-main">
                 <button type="button" class="btn btn-white" data-leave>Leave</button>
             </div>
@@ -170,6 +188,7 @@
             <div class="play-meta">
                 <span class="pill" id="play-number"></span>
                 <span class="pill pill-double" id="play-double" hidden>Double points</span>
+                <span class="pill pill-kind" id="play-kind" hidden></span>
                 <span class="pill" id="play-score" hidden></span>
             </div>
             <div class="cue-card"><p id="play-question"></p></div>
@@ -178,7 +197,20 @@
                 <div class="fuse" id="play-fuse" role="progressbar" aria-label="Time left" aria-valuemin="0" aria-valuemax="100"><div class="fuse-burn" id="fuse-burn"><span class="fuse-spark" aria-hidden="true"></span></div></div>
             </div>
             <p class="banner" id="play-banner" role="status" aria-live="polite"></p>
+            <div class="boosts" id="boosts" role="group" aria-label="Power-ups" hidden></div>
             <div class="tiles" id="play-tiles" role="group" aria-label="Answers"></div>
+            <div class="number-box" id="number-box" hidden>
+                <p class="answer-big" id="answer-big" role="status"></p>
+                <form class="guess-form" id="guess-form" autocomplete="off" hidden>
+                    <input type="text" id="guess-input" class="text-input guess-input" inputmode="decimal" maxlength="14" aria-label="Your guess" placeholder="Your number">
+                    <button type="submit" class="btn btn-big" id="guess-go">Lock in</button>
+                </form>
+                <ol class="guess-list" id="guess-list" aria-label="Closest guesses" hidden></ol>
+            </div>
+            <div class="order-foot" id="order-foot" hidden>
+                <button type="button" class="btn btn-small btn-white" id="order-clear">Start over</button>
+                <button type="button" class="btn" id="order-go">Lock in</button>
+            </div>
             <div class="play-foot">
                 <span class="play-info" id="play-info"></span>
                 <button type="button" class="btn btn-small btn-white" id="play-quit">Quit</button>
@@ -190,6 +222,7 @@
         <section class="screen stage" id="screen-board" aria-label="Leaderboard" hidden>
             <div class="bulbs" aria-hidden="true"></div>
             <h2 class="stage-heading">Leaderboard</h2>
+            <ol class="board team-board" id="team-board" aria-label="Teams" hidden></ol>
             <ol class="board" id="board-list"></ol>
             <div class="row row-main">
                 <button type="button" class="btn btn-white" id="board-finish">End now</button>
@@ -203,13 +236,16 @@
             <h2 class="stage-heading" id="final-heading">The brightest sparks</h2>
             <p class="final-line" id="final-line"></p>
             <ol class="podium" id="podium"></ol>
-            <ol class="board board-rest" id="final-rest" start="4"></ol>
+            <ul class="awards" id="awards" aria-label="Awards" hidden></ul>
+            <ol class="board board-rest" id="final-rest"></ol>
             <div class="row row-main">
                 <button type="button" class="btn btn-white" id="final-leave">Leave</button>
                 <button type="button" class="btn btn-white" id="final-change" hidden>Another quiz</button>
                 <button type="button" class="btn btn-big" id="final-again" hidden>Play again</button>
             </div>
         </section>
+
+        <div class="react-bar" id="react-bar" role="group" aria-label="React" hidden></div>
 
         <details class="how-to-play">
             <summary>How to Play</summary>
@@ -218,6 +254,9 @@
                     <li><strong>Host:</strong> pick a quiz on a computer, tablet or TV browser. Friends scan the code or type the <strong>PIN</strong> on their own phones.</li>
                     <li><strong>Answer:</strong> read the question, then tap <strong>Bolt, Star, Moon or Heart</strong> (or press <strong>1</strong> to <strong>4</strong>) before the fuse burns out.</li>
                     <li><strong>Score:</strong> a right answer is worth 500 to 1000 points; the faster you are, the more you get. Each right answer in a row adds a streak bonus of 100, up to 500.</li>
+                    <li><strong>Other rounds:</strong> in <strong>Closest wins</strong> you type a number and the nearer you are the more you get. In <strong>Put in order</strong> you tap the four in the right order.</li>
+                    <li><strong>Power-ups:</strong> once a game each. <strong>Half</strong> removes two wrong answers, <strong>Double</strong> pays twice but costs 250 if you miss, <strong>Shield</strong> keeps your streak.</li>
+                    <li><strong>Teams:</strong> the host can split players into 2 to 4 teams. A team scores the average of its players, and you can swap teams before the start.</li>
                     <li><strong>Solo:</strong> no host or PIN needed. Your best score for each quiz is kept on the hub&rsquo;s scoreboard.</li>
                     <li><strong>Your own quizzes:</strong> write them in the quiz maker. They stay in this browser; use <strong>Save a copy</strong> to move or share one.</li>
                 </ul>
@@ -229,8 +268,8 @@
     <script src="../../js/hub-net.js?v=1"></script>
     <script src="js/spark-cursor.js?v=1"></script>
     <script src="js/spark-ambient.js?v=1"></script>
-    <script src="js/spark-sound.js?v=1"></script>
-    <script src="js/game.js?v=1"></script>
+    <script src="js/spark-sound.js?v=2"></script>
+    <script src="js/game.js?v=2"></script>
     <script src="js/spark-settings.js?v=1"></script>
 </body>
 </html>

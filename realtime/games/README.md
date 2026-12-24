@@ -6,6 +6,7 @@ One file per game, listed in `index.js`. Every field is optional except `cap`.
 |---|---|---|
 | `cap` | players in one copy of a room; more open `name~2` | 12 |
 | `reserved` | names players may not take (lower case, no spaces) | none |
+| `anyLetters` | names may use any alphabet, one per name (ignored with `CHAT=phrases`) | false |
 | `namesPerRoom` | a name is unique within its room, not across the game (players cannot `move`) | false |
 | `private` | invite-only rooms: nothing passes between players and `who` lists nobody | false |
 | `tickMs` | how often changed player states are sent out (25 or more) | 110 |

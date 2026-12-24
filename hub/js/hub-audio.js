@@ -292,6 +292,14 @@
       beepAt(587, 0.5, 'sine', 0.1, 0.22);
     },
 
+    /* ── BRIGHT SPARKS — a quiz-show ta-da ────────────────────────────── */
+    spark: function () {
+      beepAt(523, 0.1, 'triangle', 0.18);
+      beepAt(659, 0.1, 'triangle', 0.18, 0.09);
+      beepAt(1046, 0.28, 'triangle', 0.2, 0.18);
+      noiseBand(5000, 3, 0.03, 0.12, 0.18);
+    },
+
     /* ── DUEL PARTY — two quick bumps and a bell ──────────────────────── */
     duel: function () {
       beepAt(160, 0.08, 'sine', 0.26);

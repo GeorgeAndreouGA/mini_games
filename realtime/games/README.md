@@ -6,6 +6,8 @@ One file per game, listed in `index.js`. Every field is optional except `cap`.
 |---|---|---|
 | `cap` | players in one copy of a room; more open `name~2` | 12 |
 | `reserved` | names players may not take (lower case, no spaces) | none |
+| `namesPerRoom` | a name is unique within its room, not across the game (players cannot `move`) | false |
+| `private` | invite-only rooms: nothing passes between players and `who` lists nobody | false |
 | `tickMs` | how often changed player states are sent out (25 or more) | 110 |
 | `stateBytes`, `dataBytes` | largest state and message body | 512 |
 | `rates` | `{ all, state, input, msg, add }`, each `[per second, burst]` | see `lib/rooms.js` |
@@ -39,6 +41,8 @@ create(room) {
 | `room.send(id, kind, data)` | a server message to one player |
 | `room.broadcast(kind, data)` | a server message to everyone |
 | `room.share(key, value)` | set a value all clients see in `shared` |
+| `room.kick(id, message)` | remove one player and tell them why |
+| `room.chat` | the server's chat setting, `'open'` or `'phrases'` |
 | `room.now()` | server clock in ms |
 
 Server messages reach the browser as `game` events `{kind, data}`, which no

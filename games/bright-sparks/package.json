@@ -1,0 +1,17 @@
+{
+  "name": "bright-sparks-game",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "check": "node scripts/check-packs.mjs",
+    "test": "node --test test/match.test.mjs",
+    "build": "node scripts/check-packs.mjs && node scripts/build.mjs"
+  },
+  "dependencies": {
+    "qrcode-generator": "2.0.4"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  },
+  "type": "module"
+}

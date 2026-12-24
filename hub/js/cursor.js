@@ -303,6 +303,14 @@
         '<path d="M9 16 C11 9 17 8 22 13 C26 17 26 23 32 26 L26 32 C23 26 17 26 13 22 C10 20 9 18 9 16 Z" fill="#ffcf4a" stroke="#111" stroke-width="2.6" stroke-linejoin="round"/>' +
         '<circle cx="30" cy="31" r="3" fill="#ff5a2a" stroke="#111" stroke-width="2"/>' +
         '</svg>'
+    },
+
+    /* ---- Bright Sparks: a lightning bolt ---- */
+    'spark': {
+      w: 36, h: 36, hx: 4, hy: 3,
+      svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" width="36" height="36">' +
+        '<path d="M4 3 L23 12 L17 16 L32 33 L10 22 L17 18 Z" fill="#ffd23f" stroke="#111" stroke-width="2.6" stroke-linejoin="round"/>' +
+        '</svg>'
     }
   };
 
@@ -325,7 +333,8 @@
     'breach':  { chars: ['+', '\u2022', '\u00B7'],                 color: '#5a4526'           },
     'frost':   { chars: ['\u2744', '\u2022', '*'],                 color: '#1f6fb2'           },
     'crimson': { chars: ['\u2736', '\u2022', '\u2605'],            color: '#b3132b'           },
-    'duel':    { chars: ['\u2605', '\u2022', '\u2736'],            color: '#c2410c'           }
+    'duel':    { chars: ['\u2605', '\u2022', '\u2736'],            color: '#c2410c'           },
+    'spark':   { chars: ['\u2736', '\u2605', '\u2022'],            color: '#b45309'           }
   };
 
   /* ── Module State ─────────────────────────────────────────────────────── */

@@ -130,7 +130,8 @@ class Rooms {
     const name = checkName(m.name, config.reserved);
     if (!name.ok) return refuse('name_bad', name.message);
 
-    const slot = m.game + '/' + name.key;
+    // Most games keep a name unique across the whole game; some only per room.
+    const slot = config.namesPerRoom ? m.game + '/' + m.room + '/' + name.key : m.game + '/' + name.key;
     const holder = this.names.get(slot);
     if (holder) {
       // The same browser coming back after a dropped line takes its name back.
@@ -187,6 +188,7 @@ class Rooms {
     const api = {
       label: room.label,
       base: room.base,
+      chat: this.chat,
       now: () => this.now(),
       players: () => [...room.players].map((p) => this.view(p)),
       send: (id, kind, data) => {
@@ -197,6 +199,10 @@ class Rooms {
       share: (key, value) => {
         room.shared[key] = value;
         this.broadcast(room, { t: 'shared', key, value, by: 0 });
+      },
+      kick: (id, message) => {
+        const p = this.ids.get(id);
+        if (p && p.room === room) this.hangUp(p, 'kicked', String(message || 'You were removed.'));
       }
     };
     try { room.rules = room.config.create(api) || null; } catch (err) { this.report(room, 'create', err); }
@@ -239,6 +245,8 @@ class Rooms {
 
   move(player, m) {
     if (typeof m.room !== 'string' || !ROOM_RE.test(m.room) || this.over(player, 'move')) return;
+    // A name checked against one room must not be carried into another.
+    if (player.config.namesPerRoom) return;
     if (player.room && player.room.base === m.room) return;
     this.exit(player);
     player.state = cleanData(m.state, this.stateBytes(player)) || {};
@@ -310,6 +318,8 @@ class Rooms {
     }
 
     if (m.k !== 'chat' && this.rule(player.room, 'message', this.view(player), m.k, data) === true) return;
+    // In a private game players only ever hear from its rules.
+    if (player.config.private) return;
 
     const out = { t: 'msg', from: player.id, name: player.name, k: m.k, d: data, direct };
     if (direct) {
@@ -335,7 +345,8 @@ class Rooms {
   who(player, m) {
     if (this.over(player, 'who')) return;
     const list = [];
-    for (const p of this.ids.values()) {
+    // A private game never says who is playing or in which room.
+    for (const p of player.config.private ? [] : this.ids.values()) {
       if (p.game === player.game && p.room && p !== player) list.push({ id: p.id, name: p.name, room: p.room.label });
     }
     this.send(player, { t: 'who', rid: Number.isInteger(m.rid) ? m.rid : 0, list: list.slice(0, 80) });

@@ -22,6 +22,10 @@ COPY --from=breach js/map ./breach/js/map
 COPY --from=breach js/net ./breach/js/net
 COPY --from=breach package.json ./breach/
 
+# Bright Sparks' quiz rules and built-in packs, shared with its solo play
+# (compose passes the game's folder as the "sparks" build context).
+COPY --from=sparks js/match.cjs js/packs.cjs ./sparks/js/
+
 # Code is owned by root and read-only to the user that runs it.
 RUN chown -R root:root /app && \
     find /app -type d -exec chmod 0555 {} + && \

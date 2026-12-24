@@ -160,6 +160,11 @@ upstream ninth_bell_upstream {
     server ninth-bell:8080 resolve;
 }
 
+upstream bright_sparks_upstream {
+    zone bright_sparks_upstream 64k;
+    server bright-sparks:8080 resolve;
+}
+
 upstream realtime_upstream {
     zone realtime_upstream 64k;
     server realtime:8080 resolve;
@@ -443,6 +448,15 @@ server {
     location ${BASE_PATH}/games/ninth-bell/ {
         limit_req zone=assets burst=50 nodelay;
         proxy_pass http://ninth_bell_upstream/;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location ${BASE_PATH}/games/bright-sparks/ {
+        limit_req zone=assets burst=50 nodelay;
+        proxy_pass http://bright_sparks_upstream/;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;

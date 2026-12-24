@@ -62,6 +62,21 @@ function cleanChat(raw, max = 80) {
   return text;
 }
 
+/* ── Text a player wrote for others to read (not chat) ─────────────────
+   Quiz questions and the like: rude words and addresses go, numbers stay. */
+function cleanText(raw, max = 140) {
+  if (typeof raw !== 'string') return '';
+  let text = raw
+    .normalize('NFKC')
+    .replace(/[\p{Cc}\p{Cf}\p{Co}\p{Cn}]/gu, ' ')
+    .replace(/\p{M}{3,}/gu, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  text = [...text].slice(0, max).join('').trim();
+  text = text.replace(EMAIL, '[removed]').replace(LINK, '[removed]');
+  return text.split(' ').map((w) => (isRude(w) ? '★'.repeat(Math.min([...w].length, 6)) : w)).join(' ');
+}
+
 /* ── Plain data from a client (profile, presence, message body) ────────── */
 function cleanData(value, maxBytes) {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return null;
@@ -107,4 +122,4 @@ class Bucket {
   }
 }
 
-module.exports = { checkName, nameKey, cleanChat, cleanData, isRude, Bucket };
+module.exports = { checkName, nameKey, cleanChat, cleanText, cleanData, isRude, Bucket };

@@ -1,6 +1,6 @@
 # Mini Games Hub
 
-A self-hosted collection of **26 browser games** with a hub landing page, containerised with Docker and served through a hardened Nginx reverse proxy. Every game runs in its own container. Everything a player does (scores, favorites, missions, coins, settings) stays on their own device in `localStorage`: no accounts, no tracking, no database.
+A self-hosted collection of **27 browser games** with a hub landing page, containerised with Docker and served through a hardened Nginx reverse proxy. Every game runs in its own container. Everything a player does (scores, favorites, missions, coins, settings) stays on their own device in `localStorage`: no accounts, no tracking, no database.
 
 Release notes: [GitHub Releases](https://github.com/GeorgeAndreouGA/mini_games/releases) (first release: [v1.0.0](https://github.com/GeorgeAndreouGA/mini_games/releases/tag/v1.0.0)).
 
@@ -165,6 +165,18 @@ All games work with mouse or keyboard and on touch screens, and all of them have
   </tr>
 </table>
 
+### Live quiz
+
+| Game | What you do |
+|---|---|
+| **Bright Sparks** | A quiz for a whole room. One screen **hosts** and shows a 6-digit PIN and a QR code; everyone else **joins** from their own phone ([online](#online-play)), no account. Tap Bolt, Star, Moon or Heart before the fuse burns out: faster right answers score more, streaks add a bonus, and there is a leaderboard between questions and a podium at the end. Nine built-in packs (108 questions), a **quiz maker** for your own (saved on your device, with save-a-copy and import) and a **solo** mode that needs no server. Up to 60 players per game |
+
+<table>
+  <tr>
+    <td align="center"><a href="games/bright-sparks/"><img src="docs/screenshots/bright-sparks.jpg" width="270" alt="Bright Sparks: the host screen after a question, with the right answer lit and a count of how many players chose each tile"></a><br><sub><b>Bright Sparks</b></sub></td>
+  </tr>
+</table>
+
 ### Arcade upgrades: Snake, Breakout and Tetris
 
 Snake, Breakout and Tetris share one reusable **Locker** (`js/arcade-meta.js` + `css/locker.css`, copied into each game because each game builds in its own image). It gives each game:
@@ -216,12 +228,13 @@ window.HubScores && HubScores.report('sudoku', seconds, { lower: true, fmt: 'tim
 
 Online games share one small server, [`realtime/`](realtime/). There are no accounts and no database: a player types a name, it is theirs while they are online, and it is free again when they leave. Rooms live in memory and a restart empties them.
 
-- **Names** are 2 to 16 letters, numbers, spaces, `-` or `_`, unique per game ignoring case, and rude or reserved names are refused.
-- **Chat** is filtered on the server: swearing is masked, and links, email addresses and phone numbers are removed. Set `CHAT: "phrases"` on the `realtime` service in `docker-compose.yml` to allow preset phrases only. There is no private chat, and players can mute each other.
-- **Limits** cover message size and rate, players per room (a full room gets a second copy), 200 players in total, and only pages from the same host may connect.
+- **Names** are 2 to 16 letters, numbers, spaces, `-` or `_`, unique per game ignoring case (in Bright Sparks, per quiz), and rude or reserved names are refused.
+- **Chat** is filtered on the server: swearing is masked, and links, email addresses and phone numbers are removed. Set `CHAT: "phrases"` on the `realtime` service in `docker-compose.yml` to allow preset phrases only. There is no private chat, and players can mute each other. Bright Sparks has no chat at all; the text of your own questions is filtered the same way (numbers are kept), and with `CHAT: "phrases"` live games run only the built-in packs.
+- **Limits** cover message size and rate, players per room (a full room gets a second copy; a full quiz turns people away), 200 players in total, and only pages from the same host may connect.
 - **Adding a game:** add a settings file to [`realtime/games/`](realtime/games/) (room size, update rate and, for games that need them, server-side rules), load [`hub/js/hub-net.js`](hub/js/hub-net.js) from the game page and call `HubNet.connect`. The API is documented at the top of that file.
 - **Bazaar Breach** is the game whose match the server runs: rounds, bots, money, ammunition and hits are decided there, and browsers send where they are and what they did. The server uses the game's own rules (`games/bazaar-breach/js/net/host.js`), which `docker-compose.yml` passes to the server image as an extra build context (Docker Compose 2.17 or later).
 - **Ninth Bell** is matched by the server (quick match, challenges, rematches) but fought in the two browsers: each runs the same fight and sends only its button presses, and rewinds a few frames when the other's arrive late. Its rules for that are `realtime/games/ninth-bell.js`.
+- **Bright Sparks** is timed and scored by the server: the host's browser sends one question at a time, and the correct answer stays on the server until the question closes. The PIN is the room, only the browser that opened it can run it, and nobody can list games or message other players. The rules (`games/bright-sparks/js/match.cjs`) are the ones solo play runs in the browser, passed to the server image as a second build context.
 - **Local development:** `cd realtime && npm ci && PORT=8787 node server.js`, then on a `localhost` page set `window.HUB_RT_URL = 'ws://127.0.0.1:8787/ws'`. `npm test` runs the server tests.
 - **Behind your own host proxy**, `/mini-games/rt` needs the WebSocket upgrade headers, as in [`host-nginx.conf`](host-nginx.conf). Without them the games still run, but nobody sees anyone else.
 
@@ -250,7 +263,7 @@ Online games share one small server, [`realtime/`](realtime/). There are no acco
 | Fonts | [Google Fonts](https://fonts.google.com/) (Bangers, Inter) on the hub and on every game except Jet Courier, which serves Press Start 2P itself. Bazaar Breach and Ninth Bell use system fonts (Ninth Bell draws its own pixel lettering). Fonts are the only external request at runtime and the pages fall back to system fonts without them |
 | Sound and art | Generated in code (Web Audio and canvas). The only image files are the Shamble Town sprite atlases and Bazaar Breach's models, textures, skies and lightmaps |
 
-20 of the 26 games use Phaser, and 25 of them go through a Node 20 build stage: `npm ci` → `esbuild` bundle → static `dist/` artefact copied into a clean Nginx image. Porchlight Stories, Bramble Bee, Snowbell Cove and Ninth Bell draw with plain Canvas 2D and Bazaar Breach with three.js instead of Phaser. Tic-Tac-Toe ships as plain static files with no build step, and so does the hub.
+20 of the 27 games use Phaser, and 26 of them go through a Node 20 build stage: `npm ci` → `esbuild` bundle → static `dist/` artefact copied into a clean Nginx image. Porchlight Stories, Bramble Bee, Snowbell Cove and Ninth Bell draw with plain Canvas 2D, Bazaar Breach with three.js, and Bright Sparks is plain HTML and CSS (with [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator), MIT, for its join code). Tic-Tac-Toe ships as plain static files with no build step, and so does the hub.
 
 ---
 
@@ -304,7 +317,7 @@ The stack is built with a defence-in-depth approach:
 
 ```
 mini_games/
-├── docker-compose.yml          # Orchestrates the proxy, the hub, the multiplayer server and all 26 games (2048's service is `game-2048`)
+├── docker-compose.yml          # Orchestrates the proxy, the hub, the multiplayer server and all 27 games (2048's service is `game-2048`)
 ├── host-nginx.conf             # Host-level Nginx config (TLS, HSTS, proxy to Docker)
 ├── LICENSE                     # MIT
 ├── docs/
@@ -373,6 +386,7 @@ Most games also have a `<game>-sound.js` (Web Audio sound effects). Where a game
 | Bazaar Breach | `js/sim/` (match rules, bots, navigation; no rendering), `js/map/` (one file per map in `maps/`), `js/engine/` (three.js rendering, weather and sound), `js/net/` (online play), `js/landscape-guard.js`, `assets/`; `npm test` plays whole bot matches and online games |
 | Snowbell Cove | `js/data.js` (places, neighbours, things to buy), `js/sim.js` (rules, walking), `js/art-*.js` (all drawing), `js/mini.js` (the three games), `js/panels.js`, `js/entry.js`; `scripts/check-cove.mjs` walks the village and plays each game at build. Its server settings are `realtime/games/snowbell-cove.js` |
 | Ninth Bell | `js/sim/` (fight rules, moves, computer player; whole numbers only, no DOM), `js/art/` (fighters, arenas and effects drawn in code), `js/screens/`, `js/story.js`, `js/net/` (rollback and lobby); `scripts/check-game.mjs` lands every move, plays 48 matches and checks rollback at build. Its server settings are `realtime/games/ninth-bell.js` |
+| Bright Sparks | `js/match.cjs` (rules and scoring, also run by `realtime/games/bright-sparks.js`), `js/packs.cjs` (built-in questions), `js/quiz.js`, `js/session.js` (host, join, solo), `js/editor.js`; `scripts/check-packs.mjs` runs at build, `npm test` tests the rules |
 | Porchlight Stories | `js/porch-maps.js` (towns, neighbours, stories), `js/porch-data.js` (actions, items, jobs, furniture), `js/porch-sim.js` (rules), `js/porch-art.js` (isometric drawing), `js/porch-anim.js` (a jointed skeleton and one animation per activity), `js/porch-online.js` and `js/porch-together.js` (shared towns and party rounds); `scripts/check-story.mjs` plays every story and party round at build |
 
 ---
@@ -393,7 +407,7 @@ No Node.js is required on the host: the build runs inside Docker.
 git clone https://github.com/GeorgeAndreouGA/mini_games.git
 cd mini_games
 
-# 2. Build and start all services (the first build installs npm packages for 24 games, so give it a few minutes)
+# 2. Build and start all services (the first build installs npm packages for 26 games, so give it a few minutes)
 docker compose up -d --build
 
 # 3. Open the hub
@@ -513,7 +527,7 @@ The build script (`scripts/build.mjs`) uses esbuild to:
 - Bundle `js/game.js` (and Phaser) into a single IIFE, minified, targeting ES2019
 - Copy static assets (`index.html`, `css/`, non-bundled JS) into `dist/`
 
-Seven games also check their content before bundling, so a rules bug fails the image build instead of shipping: Daily Weave and Pixel Logic (`npm run check` verifies every puzzle has exactly one answer reachable by logic), Tidepool Tumble (`npm run check` runs the match-3 rules checks), Porchlight Stories (a bot finishes all three stories and fills every party round) Bramble Bee (a bot flies every course to 200 flowers), Snowbell Cove (every place can be walked, every picture draws and each mini-game plays through) and Ninth Bell (every move lands, computer matches finish and a rewound fight agrees with the original). Balance helpers that are not part of the build: `node scripts/simulate.mjs` in Pest Patrol (plays whole games with bots), `node scripts/bot.mjs` in Tidepool Tumble (plays Voyage levels) and `npm test` in Bazaar Breach (bot matches, rules and online play).
+Eight games also check their content before bundling, so a rules bug fails the image build instead of shipping: Daily Weave and Pixel Logic (`npm run check` verifies every puzzle has exactly one answer reachable by logic), Tidepool Tumble (`npm run check` runs the match-3 rules checks), Porchlight Stories (a bot finishes all three stories and fills every party round) Bramble Bee (a bot flies every course to 200 flowers), Snowbell Cove (every place can be walked, every picture draws and each mini-game plays through) Ninth Bell (every move lands, computer matches finish and a rewound fight agrees with the original) and Bright Sparks (every built-in question fits the screen, has distinct answers and appears once). Balance helpers that are not part of the build: `node scripts/simulate.mjs` in Pest Patrol (plays whole games with bots), `node scripts/bot.mjs` in Tidepool Tumble (plays Voyage levels) and `npm test` in Bazaar Breach (bot matches, rules and online play).
 
 The same build also runs for a game on its own, but the hub and the games are meant to be served from one origin. To try a game as it runs in production, build it, copy `dist/` to `<site>/games/<slug>/`, copy `hub/js/hub-scores.js` to `<site>/js/` and `hub/css/desktop-fit.css` to `<site>/css/`, and serve `<site>` with any static file server. For games without a build step (Tic-Tac-Toe, hub), serve the directory directly:
 

@@ -39,6 +39,7 @@ services:
       - bazaar-breach
       - snowbell-cove
       - ninth-bell
+      - bright-sparks
       - realtime
     user: "101:101"
     cap_drop:
@@ -625,12 +626,34 @@ services:
           cpus: "0.50"
           memory: 128M
 
+  bright-sparks:
+    build: ./games/bright-sparks
+    restart: unless-stopped
+    networks:
+      - frontend
+    user: "101:101"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx:uid=101,gid=101,mode=0700
+      - /var/run:uid=101,gid=101,mode=0700
+      - /tmp:uid=101,gid=101,mode=0700
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 128M
+
   # Shared multiplayer server: live rooms and on-the-fly usernames, nothing stored.
   realtime:
     build:
       context: ./realtime
       additional_contexts:
         breach: ./games/bazaar-breach   # its match runs on the server
+        sparks: ./games/bright-sparks   # so do the quiz rules
     restart: unless-stopped
     environment:
       CHAT: "open"            # "open" = filtered typing, "phrases" = preset phrases only

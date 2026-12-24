@@ -59,6 +59,7 @@ body[data-hover="honey"]  { background-color: #ffe7a3; }
 body[data-hover="breach"] { background-color: #e9d6b0; }
 body[data-hover="frost"]  { background-color: #d3ecff; }
 body[data-hover="crimson"] { background-color: #ffc2b8; }
+body[data-hover="spark"]   { background-color: #ffe7a3; }
 
 /* ===== Container ===== */
 .container {
@@ -760,6 +761,28 @@ body[data-hover="crimson"] { background-color: #ffc2b8; }
   0%, 100% { transform: translateX(0) rotate(0deg) scale(1); }
   35%      { transform: translateX(-7px) rotate(-12deg) scale(1); }
   55%      { transform: translateX(9px) rotate(9deg) scale(1.22); }
+}
+
+/* spark — Bright Sparks: studio teal under a marquee of bulbs + a light that pops on */
+.game-card[data-color="spark"] {
+  background:
+    radial-gradient(circle, #fff6bf 26%, #ffc400 36%, transparent 40%) 0 0 / 22px 16px repeat-x,
+    linear-gradient(165deg, #ffe27a 0%, #ffc95c 48%, #57bfd3 100%);
+}
+.game-card[data-color="spark"]:is(:hover, .is-touch-active) {
+  box-shadow: 8px 10px 0 #14495a;
+}
+.game-card[data-color="spark"]:is(:hover, .is-touch-active) .card-btn {
+  background: #14495a;
+  border-color: #14495a;
+}
+.game-card[data-color="spark"]:is(:hover, .is-touch-active) .card-emoji {
+  animation: spark-idea 1.1s ease-in-out infinite;
+}
+@keyframes spark-idea {
+  0%, 100% { transform: scale(1) rotate(0deg); filter: drop-shadow(0 0 0 rgba(255,230,0,0)); }
+  30%      { transform: scale(0.92) rotate(-8deg); }
+  55%      { transform: scale(1.2) rotate(6deg); filter: drop-shadow(0 0 14px rgba(255,230,0,1)); }
 }
 
 /* ===== Footer ===== */

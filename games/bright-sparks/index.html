@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light">
+    <title>Bright Sparks</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='28' height='28' rx='6' fill='%23123c4a' stroke='%23111' stroke-width='2.5'/%3E%3Cpath d='M18 4 7.5 18.5h7L12.5 28 24.5 13h-7.5z' fill='%23ffd23f' stroke='%23111' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css?v=1">
+</head>
+<body class="comic-game spark-game" data-screen="home">
+    <div role="main" class="container">
+        <div class="masthead">
+            <a href="../../" class="back-link">&larr; Back to Hub</a>
+            <h1 class="title">Bright Sparks</h1>
+        </div>
+
+        <p class="notice" id="notice" role="status" hidden></p>
+
+        <!-- Front door -->
+        <section class="screen" id="screen-home" aria-label="Start">
+            <p class="tagline">The live quiz for your crowd</p>
+            <button type="button" class="btn btn-resume" id="resume-host" hidden></button>
+            <div class="doors">
+                <button type="button" class="door door-host" id="go-host">
+                    <span class="door-art" aria-hidden="true">&#x1F4FA;</span>
+                    <b>Host a game</b>
+                    <span>Questions on the big screen, everyone else joins</span>
+                </button>
+                <button type="button" class="door door-join" id="go-join">
+                    <span class="door-art" aria-hidden="true">&#x1F4F1;</span>
+                    <b>Join a game</b>
+                    <span>Got a PIN? Play from your phone</span>
+                </button>
+                <button type="button" class="door door-solo" id="go-solo">
+                    <span class="door-art" aria-hidden="true">&#x26A1;</span>
+                    <b>Play solo</b>
+                    <span>Race the fuse and beat your best</span>
+                </button>
+            </div>
+            <button type="button" class="btn btn-plain" id="go-make">&#x270F;&#xFE0F; Make your own quiz</button>
+        </section>
+
+        <!-- Choose a quiz (host and solo) -->
+        <section class="screen panel" id="screen-pick" aria-labelledby="pick-heading" hidden>
+            <h2 class="heading" id="pick-heading">Pick a quiz</h2>
+            <div class="pack-grid" id="pack-list" role="group" aria-label="Built-in quizzes"></div>
+            <h3 class="subheading">Your quizzes</h3>
+            <div class="mine-list" id="mine-list"></div>
+            <div class="row">
+                <button type="button" class="btn btn-small" id="new-quiz">+ New quiz</button>
+                <button type="button" class="btn btn-small btn-white" id="import-open">Import</button>
+            </div>
+            <div class="import-box" id="import-box" hidden>
+                <label for="import-text">Paste a saved quiz, or choose its file</label>
+                <textarea id="import-text" rows="4" spellcheck="false"></textarea>
+                <input type="file" id="import-file" accept=".json,application/json,text/plain" aria-label="Quiz file">
+                <ul class="errors" id="import-errors"></ul>
+                <div class="row">
+                    <button type="button" class="btn btn-small" id="import-go">Add it</button>
+                    <button type="button" class="btn btn-small btn-white" id="import-close">Cancel</button>
+                </div>
+            </div>
+
+            <div class="options">
+                <fieldset>
+                    <legend>Questions</legend>
+                    <label><input type="radio" name="count" value="5"><span>5</span></label>
+                    <label><input type="radio" name="count" value="10" checked><span>10</span></label>
+                    <label><input type="radio" name="count" value="0"><span>All</span></label>
+                </fieldset>
+                <fieldset>
+                    <legend>Seconds each</legend>
+                    <label><input type="radio" name="secs" value="10"><span>10</span></label>
+                    <label><input type="radio" name="secs" value="20" checked><span>20</span></label>
+                    <label><input type="radio" name="secs" value="30"><span>30</span></label>
+                    <label><input type="radio" name="secs" value="60"><span>60</span></label>
+                </fieldset>
+                <fieldset>
+                    <legend>Extras</legend>
+                    <label><input type="checkbox" id="opt-mix" checked><span>Shuffle</span></label>
+                    <label><input type="checkbox" id="opt-finale" checked><span>Double finale</span></label>
+                </fieldset>
+            </div>
+            <div class="row row-main">
+                <button type="button" class="btn btn-white" data-home>Back</button>
+                <button type="button" class="btn btn-big" id="pick-go" disabled>Pick a quiz first</button>
+            </div>
+        </section>
+
+        <!-- Quiz maker -->
+        <section class="screen panel" id="screen-edit" aria-labelledby="edit-heading" hidden>
+            <h2 class="heading" id="edit-heading">Quiz maker</h2>
+            <label class="field" for="edit-title">Quiz name</label>
+            <input type="text" id="edit-title" class="text-input" maxlength="40" autocomplete="off" placeholder="Friday night with friends">
+            <ol class="edit-list" id="edit-list"></ol>
+            <div class="row">
+                <button type="button" class="btn btn-small" id="add-question">+ Question</button>
+                <button type="button" class="btn btn-small" id="add-truefalse">+ True or false</button>
+            </div>
+            <ul class="errors" id="edit-errors" aria-live="assertive"></ul>
+            <div class="row row-main">
+                <button type="button" class="btn btn-white" id="edit-cancel">Cancel</button>
+                <button type="button" class="btn btn-white" id="edit-export">Save a copy</button>
+                <button type="button" class="btn btn-white" id="edit-delete">Delete</button>
+                <button type="button" class="btn btn-big" id="edit-save">Save quiz</button>
+            </div>
+        </section>
+
+        <!-- Join with a PIN -->
+        <section class="screen panel panel-narrow" id="screen-join" aria-labelledby="join-heading" hidden>
+            <h2 class="heading" id="join-heading">Join a game</h2>
+            <form id="join-form" novalidate>
+                <label class="field" for="join-pin">Game PIN</label>
+                <input type="text" id="join-pin" class="text-input pin-input" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="000000">
+                <label class="field" for="join-name">Your name</label>
+                <input type="text" id="join-name" class="text-input" maxlength="16" autocomplete="nickname" spellcheck="false" placeholder="2 to 16 letters or numbers">
+                <span class="field" id="look-label">Your spark</span>
+                <div class="looks" id="looks" role="radiogroup" aria-labelledby="look-label"></div>
+                <p class="errors" id="join-error" role="alert"></p>
+                <div class="row row-main">
+                    <button type="button" class="btn btn-white" data-home>Back</button>
+                    <button type="submit" class="btn btn-big" id="join-go">Join</button>
+                </div>
+            </form>
+        </section>
+
+        <!-- Host lobby -->
+        <section class="screen stage" id="screen-lobby" aria-label="Waiting for players" hidden>
+            <div class="bulbs" aria-hidden="true"></div>
+            <div class="lobby-top">
+                <div class="lobby-how">
+                    <p class="lobby-label">Scan to join, or open</p>
+                    <p class="lobby-url" id="lobby-url"></p>
+                    <p class="lobby-label">and enter the game PIN</p>
+                    <p class="lobby-pin" id="lobby-pin" aria-label="Game PIN">&hellip;</p>
+                    <button type="button" class="btn btn-small btn-white" id="copy-link">Copy invite link</button>
+                </div>
+                <div class="lobby-qr" id="lobby-qr" role="img" aria-label="QR code with the invite link"></div>
+            </div>
+            <p class="lobby-quiz" id="lobby-quiz"></p>
+            <p class="lobby-count" id="lobby-count" role="status">Waiting for players&hellip;</p>
+            <ul class="chips" id="lobby-players" aria-label="Players"></ul>
+            <p class="lobby-tip">Tap a name to remove that player.</p>
+            <div class="row row-main">
+                <button type="button" class="btn btn-white" id="host-end">End game</button>
+                <button type="button" class="btn btn-white" id="host-change">Change quiz</button>
+                <button type="button" class="btn btn-big" id="host-start" disabled>Start!</button>
+            </div>
+        </section>
+
+        <!-- Player, before the first question -->
+        <section class="screen stage" id="screen-wait" aria-label="You are in" hidden>
+            <div class="bulbs" aria-hidden="true"></div>
+            <div class="wait-avatar" id="wait-avatar" aria-hidden="true"></div>
+            <p class="wait-title">You&rsquo;re in!</p>
+            <p class="wait-name" id="wait-name"></p>
+            <p class="wait-sub">Look for your name on the big screen.</p>
+            <div class="row row-main">
+                <button type="button" class="btn btn-white" data-leave>Leave</button>
+            </div>
+        </section>
+
+        <!-- The question -->
+        <section class="screen stage" id="screen-play" aria-label="Question" hidden>
+            <div class="bulbs" aria-hidden="true"></div>
+            <div class="play-meta">
+                <span class="pill" id="play-number"></span>
+                <span class="pill pill-double" id="play-double" hidden>Double points</span>
+                <span class="pill" id="play-score" hidden></span>
+            </div>
+            <div class="cue-card"><p id="play-question"></p></div>
+            <div class="fuse-row">
+                <span class="fuse-secs" id="play-secs" aria-hidden="true"></span>
+                <div class="fuse" id="play-fuse" role="progressbar" aria-label="Time left" aria-valuemin="0" aria-valuemax="100"><div class="fuse-burn" id="fuse-burn"><span class="fuse-spark" aria-hidden="true"></span></div></div>
+            </div>
+            <p class="banner" id="play-banner" role="status" aria-live="polite"></p>
+            <div class="tiles" id="play-tiles" role="group" aria-label="Answers"></div>
+            <div class="play-foot">
+                <span class="play-info" id="play-info"></span>
+                <button type="button" class="btn btn-small btn-white" id="play-quit">Quit</button>
+                <button type="button" class="btn" id="play-next" hidden></button>
+            </div>
+        </section>
+
+        <!-- Leaderboard between questions (host) -->
+        <section class="screen stage" id="screen-board" aria-label="Leaderboard" hidden>
+            <div class="bulbs" aria-hidden="true"></div>
+            <h2 class="stage-heading">Leaderboard</h2>
+            <ol class="board" id="board-list"></ol>
+            <div class="row row-main">
+                <button type="button" class="btn btn-white" id="board-finish">End now</button>
+                <button type="button" class="btn btn-big" id="board-next">Next question</button>
+            </div>
+        </section>
+
+        <!-- Podium -->
+        <section class="screen stage" id="screen-final" aria-label="Final results" hidden>
+            <div class="bulbs" aria-hidden="true"></div>
+            <h2 class="stage-heading" id="final-heading">The brightest sparks</h2>
+            <p class="final-line" id="final-line"></p>
+            <ol class="podium" id="podium"></ol>
+            <ol class="board board-rest" id="final-rest" start="4"></ol>
+            <div class="row row-main">
+                <button type="button" class="btn btn-white" id="final-leave">Leave</button>
+                <button type="button" class="btn btn-white" id="final-change" hidden>Another quiz</button>
+                <button type="button" class="btn btn-big" id="final-again" hidden>Play again</button>
+            </div>
+        </section>
+
+        <details class="how-to-play">
+            <summary>How to Play</summary>
+            <div class="how-to-play-content">
+                <ul>
+                    <li><strong>Host:</strong> pick a quiz on a computer, tablet or TV browser. Friends scan the code or type the <strong>PIN</strong> on their own phones.</li>
+                    <li><strong>Answer:</strong> read the question, then tap <strong>Bolt, Star, Moon or Heart</strong> (or press <strong>1</strong> to <strong>4</strong>) before the fuse burns out.</li>
+                    <li><strong>Score:</strong> a right answer is worth 500 to 1000 points; the faster you are, the more you get. Each right answer in a row adds a streak bonus of 100, up to 500.</li>
+                    <li><strong>Solo:</strong> no host or PIN needed. Your best score for each quiz is kept on the hub&rsquo;s scoreboard.</li>
+                    <li><strong>Your own quizzes:</strong> write them in the quiz maker. They stay in this browser; use <strong>Save a copy</strong> to move or share one.</li>
+                </ul>
+            </div>
+        </details>
+    </div>
+
+    <script src="../../js/hub-scores.js?v=2"></script>
+    <script src="../../js/hub-net.js?v=1"></script>
+    <script src="js/spark-cursor.js?v=1"></script>
+    <script src="js/spark-ambient.js?v=1"></script>
+    <script src="js/spark-sound.js?v=1"></script>
+    <script src="js/game.js?v=1"></script>
+    <script src="js/spark-settings.js?v=1"></script>
+</body>
+</html>

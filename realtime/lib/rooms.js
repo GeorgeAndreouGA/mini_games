@@ -127,7 +127,8 @@ class Rooms {
       this.send(player, { t: 'refused', code, message });
       if (player.refusals >= this.limits.refusals) this.hangUp(player, 'flood', 'Too many tries. Reload to start again.');
     };
-    const name = checkName(m.name, config.reserved);
+    // Other alphabets only where typing is on: the word filter reads English.
+    const name = checkName(m.name, config.reserved, config.anyLetters && this.chat !== 'phrases');
     if (!name.ok) return refuse('name_bad', name.message);
 
     // Most games keep a name unique across the whole game; some only per room.

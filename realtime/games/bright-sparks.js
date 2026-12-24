@@ -14,12 +14,18 @@ const { createMatch, MAX_PLAYERS } = require(path.join(GAME, 'js/match.cjs'));
 const { PACKS } = require(path.join(GAME, 'js/packs.cjs'));
 
 // Where typing is switched off (CHAT=phrases) only the built-in questions run.
-const asKey = (q, answers) => JSON.stringify([q, ...[...answers].sort()]);
-const BUILT_IN = new Set(PACKS.flatMap((pack) => pack.questions.map(([q, ...a]) => asKey(q, a))));
+const asKey = (type, q, answers) => JSON.stringify([type, q, ...[...answers].map(String).sort()]);
+const BUILT_IN = new Set(PACKS.flatMap((pack) => [
+  ...pack.questions.map(([q, ...a]) => asKey('c', q, a)),
+  ...pack.numbers.map(([q, value]) => asKey('n', q, [value])),
+  ...pack.orders.map(([q, ...a]) => asKey('o', q, a))
+]));
+const builtIn = (x) => BUILT_IN.has(asKey(x.type, x.q, x.type === 'n' ? [x.c] : x.a));
 
 module.exports = {
   cap: MAX_PLAYERS + 1,          // and the host
   namesPerRoom: true,
+  anyLetters: true,
   private: true,
   stateBytes: 2048,              // a question with its four answers
   create(room) {
@@ -29,7 +35,7 @@ module.exports = {
     }
     const match = createMatch(room, {
       clean: cleanText,
-      allowed: room.chat === 'phrases' ? (question) => BUILT_IN.has(asKey(question.q, question.a)) : null
+      allowed: room.chat === 'phrases' ? builtIn : null
     });
     return {
       join: (player) => match.join(player),

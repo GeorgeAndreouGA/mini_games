@@ -23,6 +23,18 @@ for (const pack of packs.PACKS) {
         const tf = a.includes('True') || a.includes('False');
         if (tf && a.length !== 2) problems.push(`${pack.id}: True/False needs exactly two answers: ${q}`);
     }
+    for (const [q, value, tol] of pack.numbers) {
+        total += 1;
+        if (seenQuestions.has(q)) problems.push(`${pack.id}: question repeated: ${q}`);
+        seenQuestions.add(q);
+        if (!Number.isFinite(value) || !(tol > 0)) problems.push(`${pack.id}: number question needs a value and a margin: ${q}`);
+    }
+    for (const [q, ...items] of pack.orders) {
+        total += 1;
+        if (seenQuestions.has(q)) problems.push(`${pack.id}: question repeated: ${q}`);
+        seenQuestions.add(q);
+        if (items.length !== 4 || new Set(items).size !== 4) problems.push(`${pack.id}: an order needs four different items: ${q}`);
+    }
 }
 
 for (const quiz of builtIns()) {

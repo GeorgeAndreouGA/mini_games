@@ -24,14 +24,26 @@ function isRude(word) {
 
 /* ── Names ─────────────────────────────────────────────────────────────── */
 const NAME_RE = /^[A-Za-z0-9][A-Za-z0-9 _-]{0,14}[A-Za-z0-9]$/;
+// For games that take names in any alphabet (`anyLetters`).
+const ANY_NAME_RE = /^[\p{L}\p{N}][\p{L}\p{M}\p{N} _-]{0,14}[\p{L}\p{M}\p{N}]$/u;
+// Look-alike letters from these could copy another player's name if mixed.
+const ALPHABETS = [/\p{Script=Latin}/u, /\p{Script=Greek}/u, /\p{Script=Cyrillic}/u];
 const RESERVED = ['admin', 'administrator', 'moderator', 'mod', 'server', 'system', 'staff', 'official', 'everyone', 'nobody'];
 
 // "Ada", "a_da" and "ADA" are the same person as far as taken names go.
-const nameKey = (name) => String(name).toLowerCase().replace(/[ _-]/g, '');
+// Accents and the Greek final sigma do not make a different person.
+const nameKey = (name) => String(name).normalize('NFKD').replace(/\p{M}/gu, '')
+  .toLowerCase().replace(/ς/g, 'σ').replace(/[ _-]/g, '');
 
-function checkName(raw, reserved = []) {
-  const name = typeof raw === 'string' ? raw.replace(/\s+/g, ' ').trim() : '';
-  if (!NAME_RE.test(name)) return { ok: false, message: 'Use 2 to 16 letters, numbers, spaces, - or _.' };
+function checkName(raw, reserved = [], anyLetters = false) {
+  let name = typeof raw === 'string' ? raw.replace(/\s+/g, ' ').trim() : '';
+  if (anyLetters) name = name.normalize('NFKC');
+  if (!(anyLetters ? ANY_NAME_RE : NAME_RE).test(name) || /\p{M}{3}/u.test(name)) {
+    return { ok: false, message: 'Use 2 to 16 letters, numbers, spaces, - or _.' };
+  }
+  if (ALPHABETS.filter((alphabet) => alphabet.test(name)).length > 1) {
+    return { ok: false, message: 'Please use letters from one alphabet.' };
+  }
   const key = nameKey(name);
   if (key.length < 2) return { ok: false, message: 'That name is too short.' };
   if (RESERVED.includes(key) || reserved.includes(key)) return { ok: false, message: 'That name belongs to someone in the game. Try another.' };

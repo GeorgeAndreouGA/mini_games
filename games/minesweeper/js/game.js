@@ -4,13 +4,12 @@ import Phaser from 'phaser';
     'use strict';
 
     // The board is 24×16 on wide screens and 16×24 (same cells, transposed)
-    // on portrait phones so cells stay large enough to tap.
+    // on upright ones, whichever gives the bigger cells.
     const LONG_SIDE = 24;
     const SHORT_SIDE = 16;
     const MINE_COUNT = 60;
     const MIN_CELL = 14;
-    const MAX_CELL = 56;
-    const FIT_MAX_CELL = 80;
+    const MAX_CELL = 80;
     const TOUCH_HOLD_DELAY_MS = window.matchMedia('(max-width: 640px)').matches ? 260 : 300;
     const TOUCH_CANCEL_MOVE_PX = window.matchMedia('(max-width: 640px)').matches ? 11 : 13;
     const TOUCH_CANCEL_MOVE_SQ = TOUCH_CANCEL_MOVE_PX * TOUCH_CANCEL_MOVE_PX;
@@ -27,34 +26,28 @@ import Phaser from 'phaser';
     };
 
     const stageEl = document.getElementById('game-stage');
-    const wrapperEl = document.getElementById('grid-wrapper');
-    const containerEl = wrapperEl.parentElement;
+    const playEl = document.querySelector('.stage-play');
 
-    const LANDSCAPE_MQ = window.matchMedia('(orientation: landscape) and (max-height: 500px)');
+    // The whole space between the score row and the hint.
+    function playArea() {
+        const style = getComputedStyle(playEl);
+        return {
+            w: playEl.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight),
+            h: playEl.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)
+        };
+    }
 
     function wantPortraitBoard() {
-        const vw = window.innerWidth;
-        const vh = window.innerHeight;
-        return vh > vw && vw <= 700;
+        const area = playArea();
+        return Math.min(area.w / SHORT_SIDE, area.h / LONG_SIDE) > Math.min(area.w / LONG_SIDE, area.h / SHORT_SIDE);
     }
+
     const mineCounterEl = document.getElementById('mine-counter');
     const timerEl = document.getElementById('timer');
     const overlayEl = document.getElementById('overlay');
     const overlayMsgEl = document.getElementById('overlay-message');
     const overlayTimeEl = document.getElementById('overlay-time');
     const playAgainBtn = document.getElementById('play-again-btn');
-
-    // Desktop layout (css/desktop-fit.css in the hub): the space kept for the board, or
-    // null on phones and tablets, where the board is sized as before.
-    const FIT_QUERY = '(min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 5/4)';
-    function fitBoardArea() {
-        if (!window.matchMedia(FIT_QUERY).matches) return null;
-        const style = getComputedStyle(document.querySelector('.fit-root'));
-        const column = parseFloat(String(style.gridTemplateColumns).split(' ')[1]);
-        if (!column) return null;
-        // Less the padding above and below, the drop shadow and the 4px frame.
-        return { w: column - 8, h: window.innerHeight - 2 * parseFloat(style.paddingTop) - 14 };
-    }
 
     let activeScene = null;
 
@@ -96,26 +89,8 @@ import Phaser from 'phaser';
         }
 
         computeCellSize() {
-            const border = wrapperEl.offsetWidth - wrapperEl.clientWidth || 8;
-            if (LANDSCAPE_MQ.matches) {
-                // Mirrors --side-w / --board-w in the CSS landscape block.
-                const vw = window.innerWidth;
-                const vh = window.innerHeight;
-                const sideW = Math.min(300, Math.max(220, vw * 0.3));
-                const boardW = Math.min((vh - 28) * 1.5, vw - sideW - 38) - border;
-                const boardH = vh - 28 - border;
-                const fit = Math.floor(Math.min(boardW / this.cols, boardH / this.rows));
-                return Phaser.Math.Clamp(fit, MIN_CELL, MAX_CELL);
-            }
-            const fit = fitBoardArea();
-            if (fit) {
-                const size = Math.floor(Math.min(fit.w / this.cols, fit.h / this.rows));
-                return Phaser.Math.Clamp(size, MIN_CELL, FIT_MAX_CELL);
-            }
-            const availW = containerEl.clientWidth - border;
-            const top = wrapperEl.getBoundingClientRect().top + window.scrollY;
-            const availH = window.innerHeight - top - border - 14;
-            const size = Math.floor(Math.min(availW / this.cols, availH / this.rows));
+            const area = playArea();
+            const size = Math.floor(Math.min(area.w / this.cols, area.h / this.rows));
             return Phaser.Math.Clamp(size, MIN_CELL, MAX_CELL);
         }
 
@@ -209,9 +184,19 @@ import Phaser from 'phaser';
                     this.boardLayer.add(label);
                 }
             }
+
+            // The outside edge is half off the canvas, so draw it at double width.
+            const edge = this.add.rectangle(0, 0, width, height).setOrigin(0, 0);
+            edge.setStrokeStyle(stroke * 2, 0x111111, 1);
+            this.boardLayer.add(edge);
         }
 
         relayout() {
+            const portrait = wantPortraitBoard();
+            if (portrait === (this.cols === SHORT_SIDE) && this.computeCellSize() === this.cellSize) {
+                this.scale.updateBounds(); // same size, but it may have moved
+                return;
+            }
             this.cancelTouchHold(false);
             this.applyOrientation();
             this.buildBoardVisual();
@@ -543,7 +528,7 @@ import Phaser from 'phaser';
                 return;
             }
 
-            if (pointer.pointerType === 'touch') {
+            if (pointer.wasTouch) {
                 this.beginTouchHold(pointer, gameObject, cell);
                 return;
             }
@@ -552,7 +537,7 @@ import Phaser from 'phaser';
         }
 
         onCellUp(pointer, gameObject) {
-            if (pointer.pointerType !== 'touch' || !gameObject || !gameObject.cellData) return;
+            if (!pointer.wasTouch || !gameObject || !gameObject.cellData) return;
             if (!this.touchHold || this.touchHold.pointerId !== pointer.id) return;
 
             const hold = this.touchHold;
@@ -567,7 +552,7 @@ import Phaser from 'phaser';
         }
 
         onCellOut(pointer, gameObject) {
-            if (pointer.pointerType !== 'touch' || !gameObject || !gameObject.cellData) return;
+            if (!pointer.wasTouch || !gameObject || !gameObject.cellData) return;
             if (!this.touchHold || this.touchHold.pointerId !== pointer.id) return;
             if (gameObject.cellData !== this.touchHold.cell) return;
 
@@ -575,14 +560,14 @@ import Phaser from 'phaser';
         }
 
         onPointerUp(pointer) {
-            if (pointer.pointerType !== 'touch') return;
+            if (!pointer.wasTouch) return;
             if (!this.touchHold || this.touchHold.pointerId !== pointer.id) return;
 
             this.cancelTouchHold(true);
         }
 
         onPointerMove(pointer) {
-            if (pointer.pointerType !== 'touch') return;
+            if (!pointer.wasTouch) return;
             if (!this.touchHold || this.touchHold.pointerId !== pointer.id) return;
 
             const dx = pointer.x - pointer.downX;
@@ -628,14 +613,14 @@ import Phaser from 'phaser';
         scene: [MinesweeperScene]
     });
 
-    let resizeTimer = null;
-    window.addEventListener('resize', () => {
-        clearTimeout(resizeTimer);
-        resizeTimer = setTimeout(() => {
-            if (activeScene) {
-                activeScene.relayout();
-            }
-        }, 120);
+    // The space changes with the window, full screen and the rows around it.
+    // (Not while a turned phone is showing the "turn upright" card.)
+    new ResizeObserver(() => {
+        if (activeScene && !window.__landscapeBlocked) activeScene.relayout();
+    }).observe(playEl);
+    // The board can move without changing size; measure it again before a press.
+    ['mousedown', 'touchstart'].forEach((type) => {
+        stageEl.addEventListener(type, () => game.scale.updateBounds(), { capture: true, passive: true });
     });
 
     playAgainBtn.addEventListener('click', () => {

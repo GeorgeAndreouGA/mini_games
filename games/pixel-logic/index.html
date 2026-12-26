@@ -9,61 +9,65 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=4">
-    <link rel="stylesheet" href="../../css/desktop-fit.css?v=2">
+    <link rel="stylesheet" href="css/style.css?v=5">
+    <link rel="stylesheet" href="../../css/stage.css?v=1">
 </head>
-<body class="comic-game pixel-game fit">
-    <div role="main" class="container fit-root">
-        <a href="../../" class="back-link">&larr; Back to Hub</a>
+<body class="comic-game pixel-game stage">
+    <a href="../../" class="back-link">&larr; Back to Hub</a>
+
+    <div role="main" class="container stage-root">
         <h1 class="title">Pixel Logic</h1>
 
-        <div class="picker" id="picker">
-            <div class="size-tabs" role="group" aria-label="Grid size">
-                <button class="size-tab" data-size="5">5&times;5</button>
-                <button class="size-tab" data-size="10">10&times;10</button>
-                <button class="size-tab" data-size="15">15&times;15</button>
-                <button class="picker-toggle" id="picker-toggle" aria-expanded="false" aria-controls="puzzle-list" title="Show puzzles">Puzzles &#9662;</button>
+        <div class="stage-hud">
+            <div class="picker" id="picker">
+                <div class="size-tabs" role="group" aria-label="Grid size">
+                    <button class="size-tab" data-size="5">5&times;5</button>
+                    <button class="size-tab" data-size="10">10&times;10</button>
+                    <button class="size-tab" data-size="15">15&times;15</button>
+                    <button class="picker-toggle" id="picker-toggle" aria-expanded="false" aria-controls="puzzle-list" title="Show puzzles">Puzzles &#9662;</button>
+                </div>
+                <div class="puzzle-list" id="puzzle-list" aria-label="Puzzles"></div>
             </div>
-            <div class="puzzle-list" id="puzzle-list" aria-label="Puzzles"></div>
+
+            <div class="status-bar">
+                <div class="status-item">
+                    <span class="status-label">Puzzle</span>
+                    <span class="status-value" id="puzzle-name">&mdash;</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">Time</span>
+                    <span class="status-value" id="timer">0:00</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">Mistakes</span>
+                    <span class="status-value" id="mistakes">off</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">Best</span>
+                    <span class="status-value" id="best">&mdash;</span>
+                </div>
+            </div>
+
         </div>
 
-        <div class="status-bar">
-            <div class="status-item">
-                <span class="status-label">Puzzle</span>
-                <span class="status-value" id="puzzle-name">&mdash;</span>
-            </div>
-            <div class="status-item">
-                <span class="status-label">Time</span>
-                <span class="status-value" id="timer">0:00</span>
-            </div>
-            <div class="status-item">
-                <span class="status-label">Mistakes</span>
-                <span class="status-value" id="mistakes">off</span>
-            </div>
-            <div class="status-item">
-                <span class="status-label">Best</span>
-                <span class="status-value" id="best">&mdash;</span>
+        <div class="stage-play">
+            <div class="grid-wrapper" id="grid-wrapper">
+                <div class="game-stage" id="game-stage" role="group" aria-label="Pixel Logic board"></div>
             </div>
         </div>
 
-        <div class="toolbar" id="toolbar">
-            <div class="mode-toggle" role="radiogroup" aria-label="Tool">
-                <button class="tool-btn mode-btn active" id="mode-fill" role="radio" aria-checked="true" title="Fill (F)">&#9632; Fill</button>
-                <button class="tool-btn mode-btn" id="mode-mark" role="radio" aria-checked="false" title="Mark empty (X)">&#10005; Mark</button>
+        <div class="stage-controls">
+            <div class="toolbar" id="toolbar">
+                <div class="mode-toggle" role="radiogroup" aria-label="Tool">
+                    <button class="tool-btn mode-btn active" id="mode-fill" role="radio" aria-checked="true" title="Fill (F)">&#9632; Fill</button>
+                    <button class="tool-btn mode-btn" id="mode-mark" role="radio" aria-checked="false" title="Mark empty (X)">&#10005; Mark</button>
+                </div>
+                <button class="tool-btn" id="undo-btn" title="Undo (Ctrl+Z)">&#8630; Undo</button>
+                <button class="tool-btn" id="restart-btn" title="Clear the grid">&#10227; Clear</button>
+                <button class="tool-btn" id="check-btn" aria-pressed="false" title="Count mistakes as you go">&#10003; Check: Off</button>
             </div>
-            <button class="tool-btn" id="undo-btn" title="Undo (Ctrl+Z)">&#8630; Undo</button>
-            <button class="tool-btn" id="restart-btn" title="Clear the grid">&#10227; Clear</button>
-            <button class="tool-btn" id="check-btn" aria-pressed="false" title="Count mistakes as you go">&#10003; Check: Off</button>
-        </div>
 
-        <div class="grid-wrapper fit-board fit-shrink" id="grid-wrapper">
-            <div class="game-stage" id="game-stage" role="group" aria-label="Pixel Logic board"></div>
         </div>
-
-        <p class="controls-hint">
-            <span class="desktop-hint">Click: fill &middot; Right-click: mark &middot; Drag to paint a row or column &middot; Arrows + Space/X also work</span>
-            <span class="mobile-hint">Tap: use tool &middot; Long press: mark &middot; Drag to paint a line</span>
-        </p>
 
         <details class="how-to-play">
             <summary>How to Play</summary>
@@ -76,30 +80,32 @@
                     <li>A clue fades out once its row or column matches it.</li>
                     <li><strong>Check</strong> mode counts mistakes and fixes them for you; leave it off for a pure logic challenge.</li>
                     <li>Every puzzle has exactly one answer that you can reach by logic alone, including the 🎲 random ones.</li>
+                    <li><strong>Keyboard:</strong> arrows move, <strong>Space</strong> fills, <strong>X</strong> marks, <strong>Ctrl+Z</strong> undoes.</li>
                     <li>Your progress on each puzzle is saved, so you can come back later.</li>
                 </ul>
             </div>
         </details>
+    </div>
 
-        <div class="overlay" id="overlay">
-            <div class="overlay-content">
-                <div class="overlay-message" id="overlay-message">Solved!</div>
-                <div class="overlay-picture" id="overlay-picture"></div>
-                <div class="overlay-time" id="overlay-time"></div>
-                <div class="overlay-actions">
-                    <button class="play-again-btn" id="next-btn">Next Puzzle</button>
-                    <button class="play-again-btn secondary" id="close-btn">Admire It</button>
-                </div>
+    <div class="overlay" id="overlay">
+        <div class="overlay-content">
+            <div class="overlay-message" id="overlay-message">Solved!</div>
+            <div class="overlay-picture" id="overlay-picture"></div>
+            <div class="overlay-time" id="overlay-time"></div>
+            <div class="overlay-actions">
+                <button class="play-again-btn" id="next-btn">Next Puzzle</button>
+                <button class="play-again-btn secondary" id="close-btn">Admire It</button>
             </div>
         </div>
     </div>
 
     <script src="../../js/fullscreen.js?v=1"></script>
+    <script src="../../js/stage.js?v=1" data-orient="portrait"></script>
     <script src="../../js/hub-scores.js?v=2"></script>
     <script src="js/pixel-cursor.js?v=1"></script>
     <script src="js/pixel-ambient.js?v=1"></script>
     <script src="js/pixel-sound.js?v=1"></script>
-    <script src="js/game.js?v=4"></script>
+    <script src="js/game.js?v=5"></script>
     <script src="js/pixel-settings.js?v=2"></script>
 </body>
 </html>

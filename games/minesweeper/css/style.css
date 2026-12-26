@@ -24,13 +24,7 @@ body {
     background-size: 14px 14px;
     color: var(--ink);
     font-family: 'Inter', system-ui, sans-serif;
-    min-height: 100vh;
-    display: flex;
-    justify-content: center;
-    align-items: flex-start;
-    padding: 20px;
     user-select: none;
-    position: relative;
 }
 
 body::before {
@@ -45,32 +39,13 @@ body::before {
         radial-gradient(circle at 20% 82%, rgba(232, 16, 58, 0.12), transparent 55%);
 }
 
-.container {
-    width: 100%;
-    max-width: 900px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    position: relative;
-    z-index: 1;
-}
-
 .back-link {
-    position: absolute;
-    top: 0;
-    left: 0;
     color: var(--ink);
     text-decoration: none;
     font-family: 'Bangers', 'Inter', cursive;
-    font-size: 1.05rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    padding: 0.3rem 0.8rem;
-    border-radius: var(--card-radius);
     background: var(--canary);
     border: var(--panel-border);
     box-shadow: var(--panel-shadow);
-    display: inline-block;
     transition: transform 0.12s cubic-bezier(.5, 1.8, .5, 1), box-shadow 0.12s ease;
 }
 
@@ -84,38 +59,22 @@ body::before {
     box-shadow: 2px 2px 0 var(--ink);
 }
 
-.title {
-    font-family: 'Bangers', 'Inter', cursive;
-    font-size: 2.4rem;
-    font-weight: 400;
-    margin: 0 0 20px 0;
-    color: var(--ink);
-    letter-spacing: 0.08em;
-    text-align: center;
-    text-shadow: 3px 4px 0 rgba(0, 0, 0, 0.18);
-}
-
-.status-bar {
+/* ===== Score row, board, hint (css/stage.css) ===== */
+.hud-item {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    width: 100%;
-    max-width: 700px;
-    margin-bottom: 14px;
-    padding: 12px 24px;
+    justify-content: center;
     background: #ffffff;
-    border: var(--panel-border);
-    box-shadow: var(--panel-shadow);
-    border-radius: var(--card-radius);
-    font-size: 1.2rem;
+    border: 3px solid var(--ink);
+    border-radius: 0.6rem;
+    font-size: 1.15rem;
     font-weight: 800;
     font-variant-numeric: tabular-nums;
-    gap: 32px;
 }
 
-.mine-counter + .timer {
-    padding-left: 32px;
-    border-left: 3px solid rgba(17, 17, 17, 0.18);
+body.mines-game.stage.stage .stage-hud > .hud-item {
+    min-width: 96px;
+    padding: 4px 14px;
 }
 
 .mine-counter {
@@ -126,21 +85,31 @@ body::before {
     color: var(--accent-strong);
 }
 
+/* The board has no frame: it fills the room between the score row and the hint. */
 .grid-wrapper {
+    display: flex;
+    flex: 1 1 0;
+    align-self: stretch;
+    min-height: 0;
     overflow: auto;
-    max-width: 100%;
-    border-radius: var(--card-radius);
-    border: var(--panel-border);
-    box-shadow: var(--panel-shadow);
-    background: #ffffff;
     touch-action: none;
-    -webkit-overflow-scrolling: touch;
 }
 
 .game-stage {
+    margin: auto;
     line-height: 0;
     min-width: max-content;
     min-height: max-content;
+}
+
+/* While How to Play is up, a press on the board only closes it. */
+body.hub-help-open .stage-play {
+    pointer-events: none;
+}
+
+body.stage.stage .stage-controls {
+    display: flex;
+    justify-content: center;
 }
 
 .game-stage canvas {
@@ -150,9 +119,12 @@ body::before {
 
 .mobile-hint {
     display: none;
-    margin-top: 12px;
+    padding: 0.25rem 0.8rem;
+    background: #ffffff;
+    border: 3px solid var(--ink);
+    border-radius: 999px;
     color: #333333;
-    font-size: 0.9rem;
+    font-size: 0.85rem;
     text-align: center;
     font-weight: 700;
 }
@@ -291,34 +263,6 @@ body::before {
 }
 
 @media (max-width: 600px) {
-    body {
-        padding: 8px;
-    }
-
-    .back-link {
-        position: static;
-        align-self: flex-start;
-        margin: 0 0 8px 2px;
-        font-size: 0.88rem;
-        padding: 0.22rem 0.62rem;
-        box-shadow: 3px 3px 0 var(--ink);
-    }
-
-    .title {
-        font-size: 1.7rem;
-        margin: 0 0 12px;
-    }
-
-    .status-bar {
-        font-size: 1.05rem;
-        padding: 10px 16px;
-        max-width: 100%;
-    }
-
-    .mobile-hint {
-        display: block;
-    }
-
     .overlay-content {
         padding: 30px 28px;
         margin: 0 16px;
@@ -326,10 +270,6 @@ body::before {
 
     .overlay-message {
         font-size: 1.5rem;
-    }
-
-    .how-to-play {
-        max-width: 100%;
     }
 }
 
@@ -361,59 +301,19 @@ body::before {
     }
 }
 
-@media (min-width: 700px) {
-    .container {
-        max-width: none;
+@media (max-height: 500px) {
+    .overlay-content {
+        padding: 0.9rem 1.4rem;
     }
-    .grid-wrapper {
-        max-width: calc(100vw - 40px);
-    }
-    .status-bar,
-    .how-to-play {
-        max-width: calc(100vw - 40px);
-        width: auto;
-    }
-}
 
-/* Phone landscape (and any short, wide window): board left, sized by height;
-   header, status and hint stacked on the right. Keep this block last.
-   js/game.js mirrors --side-w / --board-w when it sizes the cells. */
-@media (orientation: landscape) and (max-height: 500px) {
-    body {
-        --side-w: clamp(220px, 30vw, 300px);
-        /* 1.5 = 24 columns / 16 rows */
-        --board-w: min(calc((100dvh - 28px) * 1.5), calc(100vw - var(--side-w) - 38px));
-        min-height: 100dvh;
-        padding: 0;
+    .overlay-message {
+        font-size: 1.4rem;
+        margin-bottom: 4px;
     }
-    .container {
-        display: grid;
-        grid-template-columns: var(--board-w) minmax(0, 1fr);
-        grid-template-rows: auto auto auto 1fr;
-        grid-template-areas:
-            "board back"
-            "board title"
-            "board hud"
-            "board controls";
-        column-gap: 14px;
-        row-gap: 8px;
-        align-items: start;
-        max-width: none;
-        min-height: 100dvh;
-        padding: 8px 12px;
+
+    .overlay-time {
+        margin-bottom: 10px;
     }
-    .grid-wrapper { grid-area: board; align-self: center; justify-self: center; max-width: var(--board-w); }
-    .back-link { grid-area: back; position: static; justify-self: start; margin: 0; font-size: 0.9rem;
-                 padding: 0.2rem 0.6rem; border-width: 3px; box-shadow: 3px 3px 0 var(--ink); }
-    .title { grid-area: title; justify-self: center; font-size: 1.6rem; margin: 0; }
-    .status-bar { grid-area: hud; margin: 0; width: 100%; max-width: none; gap: 12px;
-                  padding: 8px 14px; font-size: 1.05rem; border-width: 3px; box-shadow: 3px 3px 0 var(--ink); }
-    .mine-counter + .timer { padding-left: 12px; }
-    .mobile-hint { grid-area: controls; align-self: end; margin: 0 0 6px; }
-    .how-to-play { display: none; }
-    .overlay-content { padding: 0.9rem 1.4rem; border-width: 3px; box-shadow: 4px 4px 0 var(--ink); }
-    .overlay-message { font-size: 1.4rem; margin-bottom: 4px; }
-    .overlay-time { margin-bottom: 10px; }
 }
 
 /* Text that sits directly on the animated sky. The sky cycles through night (and can
@@ -423,13 +323,4 @@ body::before {
 :root { --sky-ink: var(--ink, #111111); }
 @supports (color: oklch(from red l c h)) {
   :root { --sky-ink: oklch(from var(--sky-now, #d4eaf7) clamp(0.18, calc((0.62 - l) * 1000), 0.97) 0 0); }
-}
-.title, .mobile-hint { color: var(--sky-ink); }
-
-/* ===== Desktop: board fills the window (css/desktop-fit.css in the hub) ===== */
-body.fit {
-    --fit-ar: 1.5;
-}
-
-@media (min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 5/4) {
 }

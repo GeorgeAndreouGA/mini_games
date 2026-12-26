@@ -8,47 +8,53 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=17">
-  <link rel="stylesheet" href="../../css/desktop-fit.css?v=2">
+  <link rel="stylesheet" href="css/style.css?v=18">
+  <link rel="stylesheet" href="../../css/stage.css?v=1">
 </head>
-<body class="fit fit-root">
+<body class="ttt-game stage">
   <a href="../../" class="back-link">&larr; Back to Hub</a>
 
-  <div role="main" class="container fit-flat">
+  <div role="main" class="container stage-root">
     <h1 class="title">Tic-Tac-Toe</h1>
 
-    <!-- Grid size selector -->
-    <div class="grid-selector">
-      <button class="grid-btn active" data-grid="3">3&times;3</button>
-      <button class="grid-btn" data-grid="4">4&times;4</button>
-      <button class="grid-btn" data-grid="5">5&times;5</button>
-    </div>
-
-    <!-- Mode selector -->
-    <div class="mode-selector" id="mode-selector">
-      <button class="mode-btn active" data-mode="2p">2 Players</button>
-      <button class="mode-btn" data-mode="easy">Easy AI</button>
-      <button class="mode-btn" data-mode="medium">Medium AI</button>
-      <button class="mode-btn" data-mode="hard">Hard AI</button>
-    </div>
-
-    <p id="status" class="status">Player X's Turn</p>
-
-    <!-- Board wrapper (for explosion layer positioning) -->
-    <div class="board-wrapper fit-board">
-      <div class="board" id="board">
-        <!-- Cells generated dynamically by JS -->
+    <div class="stage-hud">
+      <!-- Grid size selector -->
+      <div class="grid-selector">
+        <button class="grid-btn active" data-grid="3">3&times;3</button>
+        <button class="grid-btn" data-grid="4">4&times;4</button>
+        <button class="grid-btn" data-grid="5">5&times;5</button>
       </div>
-      <div id="explosion-layer" class="explosion-layer"></div>
+
+      <!-- Mode selector -->
+      <div class="mode-selector" id="mode-selector">
+        <button class="mode-btn active" data-mode="2p">2 Players</button>
+        <button class="mode-btn" data-mode="easy">Easy AI</button>
+        <button class="mode-btn" data-mode="medium">Medium AI</button>
+        <button class="mode-btn" data-mode="hard">Hard AI</button>
+      </div>
+
+      <p id="status" class="status">Player X's Turn</p>
     </div>
 
-    <div class="scoreboard" id="scoreboard">
-      <span class="score-item score-x">X Wins: <strong id="score-x">0</strong></span>
-      <span class="score-item score-o">O Wins: <strong id="score-o">0</strong></span>
-      <span class="score-item score-d">Draws: <strong id="score-d">0</strong></span>
+    <div class="stage-play">
+      <!-- Board wrapper (for explosion layer positioning) -->
+      <div class="board-wrapper stage-board">
+        <div class="board" id="board">
+          <!-- Cells generated dynamically by JS -->
+        </div>
+        <div id="explosion-layer" class="explosion-layer"></div>
+      </div>
     </div>
 
-    <button class="new-game-btn" id="new-game">New Game</button>
+    <div class="stage-controls">
+      <div class="scoreboard" id="scoreboard">
+        <span class="score-item score-x">X Wins: <strong id="score-x">0</strong></span>
+        <span class="score-item score-o">O Wins: <strong id="score-o">0</strong></span>
+        <span class="score-item score-d">Draws: <strong id="score-d">0</strong></span>
+      </div>
+
+      <button class="new-game-btn" id="new-game">New Game</button>
+    </div>
 
     <!-- How to Play -->
     <details class="how-to-play">
@@ -70,6 +76,7 @@
   <div id="result-overlay" class="result-overlay hidden"></div>
 
   <script src="../../js/fullscreen.js?v=1"></script>
+  <script src="../../js/stage.js?v=1" data-orient="portrait"></script>
   <script src="../../js/hub-scores.js?v=2"></script>
   <script src="js/ttt-cursor.js"></script>
   <script src="js/ttt-ambient.js"></script>

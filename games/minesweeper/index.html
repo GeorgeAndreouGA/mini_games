@@ -9,25 +9,29 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=11">
-    <link rel="stylesheet" href="../../css/desktop-fit.css?v=2">
+    <link rel="stylesheet" href="css/style.css?v=12">
+    <link rel="stylesheet" href="../../css/stage.css?v=1">
 </head>
-<body class="comic-game mines-game fit">
-    <div role="main" class="container fit-root">
-        <a href="../../" class="back-link">&larr; Back to Hub</a>
+<body class="comic-game mines-game stage">
+    <a href="../../" class="back-link">&larr; Back to Hub</a>
+
+    <div role="main" class="container stage-root">
         <h1 class="title">Minesweeper</h1>
 
-
-        <div class="status-bar">
-            <div class="mine-counter" id="mine-counter">💣 10</div>
-            <div class="timer" id="timer">⏱ 000</div>
+        <div class="stage-hud">
+            <div class="hud-item mine-counter" id="mine-counter">💣 10</div>
+            <div class="hud-item timer" id="timer">⏱ 000</div>
         </div>
 
-        <div class="grid-wrapper fit-board fit-shrink" id="grid-wrapper">
-            <div class="game-stage" id="game-stage" role="group" aria-label="Minesweeper board"></div>
+        <div class="stage-play">
+            <div class="grid-wrapper" id="grid-wrapper">
+                <div class="game-stage" id="game-stage" role="group" aria-label="Minesweeper board"></div>
+            </div>
         </div>
 
-        <div class="mobile-hint">Tap: reveal &bull; Long press: flag</div>
+        <div class="stage-controls">
+            <div class="mobile-hint">Tap: reveal &bull; Long press: flag</div>
+        </div>
 
         <details class="how-to-play">
             <summary>How to Play</summary>
@@ -42,22 +46,23 @@
                 </ul>
             </div>
         </details>
+    </div>
 
-        <div class="overlay" id="overlay">
-            <div class="overlay-content">
-                <div class="overlay-message" id="overlay-message"></div>
-                <div class="overlay-time" id="overlay-time"></div>
-                <button class="play-again-btn" id="play-again-btn">Play Again</button>
-            </div>
+    <div class="overlay" id="overlay">
+        <div class="overlay-content">
+            <div class="overlay-message" id="overlay-message"></div>
+            <div class="overlay-time" id="overlay-time"></div>
+            <button class="play-again-btn" id="play-again-btn">Play Again</button>
         </div>
     </div>
 
     <script src="../../js/fullscreen.js?v=1"></script>
+    <script src="../../js/stage.js?v=1" data-orient="portrait"></script>
     <script src="../../js/hub-scores.js?v=2"></script>
     <script src="js/mines-cursor.js?v=1"></script>
     <script src="js/mines-ambient.js?v=1"></script>
     <script src="js/mines-sound.js?v=1"></script>
-    <script src="js/game.js?v=11"></script>
+    <script src="js/game.js?v=12"></script>
     <script src="js/mines-settings.js?v=3"></script>
 </body>
 </html>

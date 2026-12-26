@@ -162,18 +162,6 @@ import {
 
     let scene = null;
 
-    // Desktop layout (css/desktop-fit.css in the hub): the space kept for the board, or
-    // null on phones and tablets, where the board is sized as before.
-    const FIT_QUERY = '(min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 5/4)';
-    function fitBoardArea() {
-        if (!window.matchMedia(FIT_QUERY).matches) return null;
-        const style = getComputedStyle(document.querySelector('.fit-root'));
-        const column = parseFloat(String(style.gridTemplateColumns).split(' ')[1]);
-        if (!column) return null;
-        // Less the padding above and below, the drop shadow and the 4px frame.
-        return { w: column - 8, h: window.innerHeight - 2 * parseFloat(style.paddingTop) - 14 };
-    }
-
     class WeaveScene extends Phaser.Scene {
         constructor() {
             super('WeaveScene');
@@ -193,25 +181,10 @@ import {
             render();
         }
 
+        // The page sizes the board box to the largest square that fits; the
+        // cells divide it evenly.
         computeCssCell(n) {
-            const fit = fitBoardArea();
-            if (fit) return Phaser.Math.Clamp(Math.floor(Math.min(fit.w, fit.h) / n), 44, 180);
-            const vw = window.innerWidth;
-            const vh = window.innerHeight;
-            if (window.matchMedia('(orientation: landscape) and (max-height: 500px)').matches) {
-                // Phone landscape: board fills the height on the left, controls sit on the right.
-                const byH = Math.floor((vh - 24) / n);
-                const byW = Math.floor((vw * 0.52) / n);
-                return Phaser.Math.Clamp(Math.min(byH, byW), 24, 64);
-            }
-            if (vw <= 760) {
-                const byW = Math.floor(Math.min(vw - 28, 520) / n);
-                const byH = Math.floor((vh - 340) / n);
-                return Phaser.Math.Clamp(Math.min(byW, Math.max(byH, 34)), 30, 80);
-            }
-            const byH = Math.floor((vh - 285) / n);
-            const byW = Math.floor((vw - 360) / n);
-            return Phaser.Math.Clamp(Math.min(byH, byW), 44, 86);
+            return Phaser.Math.Clamp(Math.floor(boardWrapper.clientWidth / n), 24, 200);
         }
 
         makeTextures() {
@@ -319,6 +292,10 @@ import {
                 g.lineBetween(k * c, 0, k * c, size);
                 g.lineBetween(0, k * c, size, k * c);
             }
+            // The grid's own outside edge, kept whole inside the canvas.
+            const edge = 1.5 * DPR;
+            g.lineStyle(3 * DPR, COLORS.ink, 1);
+            g.strokeRect(edge, edge, size - 2 * edge, size - 2 * edge);
         }
 
         draw(violations) {
@@ -1146,13 +1123,13 @@ import {
     window.addEventListener('pagehide', saveDay);
     setInterval(refreshToday, 30000);
 
-    let resizeTimer = null;
-    window.addEventListener('resize', () => {
-        clearTimeout(resizeTimer);
-        resizeTimer = setTimeout(() => {
-            if (scene && state.daily) { scene.build(); render(); }
-        }, 120);
-    });
+    // The box changes with the window, full screen and the rows around it.
+    new ResizeObserver(() => {
+        if (scene && state.daily && scene.computeCssCell(state.n) !== scene.cssCell) {
+            scene.build();
+            render();
+        }
+    }).observe(boardWrapper);
 
     // Re-render once web fonts are in so the page text matches.
     if (document.fonts && document.fonts.ready) {

@@ -39,6 +39,7 @@ import {
     };
 
     const $ = (id) => document.getElementById(id);
+    const boardEl = document.getElementById('board-wrapper');
     const stageEl = $('game-stage');
     const timerEl = $('timer');
     const bestEl = $('best');
@@ -109,18 +110,6 @@ import {
 
     let scene = null;
 
-    // Desktop layout (css/desktop-fit.css in the hub): the space kept for the board, or
-    // null on phones and tablets, where the board is sized as before.
-    const FIT_QUERY = '(min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 5/4)';
-    function fitBoardArea() {
-        if (!window.matchMedia(FIT_QUERY).matches) return null;
-        const style = getComputedStyle(document.querySelector('.fit-root'));
-        const column = parseFloat(String(style.gridTemplateColumns).split(' ')[1]);
-        if (!column) return null;
-        // Less the padding above and below, the drop shadow and the 4px frame.
-        return { w: column - 8, h: window.innerHeight - 2 * parseFloat(style.paddingTop) - 14 };
-    }
-
     class SudokuScene extends Phaser.Scene {
         constructor() {
             super('SudokuScene');
@@ -139,26 +128,10 @@ import {
             render();
         }
 
+        // The page sizes the board box to the largest square that fits; the
+        // cells are whole pixels inside it.
         computeCssCell() {
-            const fit = fitBoardArea();
-            if (fit) return Phaser.Math.Clamp(Math.floor(Math.min(fit.w, fit.h) / 9), 40, 130);
-            const vw = window.innerWidth;
-            const vh = window.innerHeight;
-            if (window.matchMedia('(orientation: landscape) and (max-height: 500px)').matches) {
-                // Phone landscape: board fills the height on the left, controls sit on the right.
-                const byH = Math.floor((vh - 24) / 9);
-                const byW = Math.floor((vw * 0.52) / 9);
-                return Phaser.Math.Clamp(Math.min(byH, byW), 24, 56);
-            }
-            if (vw <= 760) {
-                const byW = Math.floor((Math.min(vw - 28, 520)) / 9);
-                const byH = Math.floor((vh - 330) / 9);
-                return Phaser.Math.Clamp(Math.min(byW, Math.max(byH, 34)), 30, 58);
-            }
-            // Wider than the stacked layout but still narrow (tablet portrait): leave room for the
-            // 250px side panel + gap so the controls don't spill past the right edge.
-            const byW = Math.floor((vw - 320) / 9);
-            return Phaser.Math.Clamp(Math.min(Math.floor((vh - 240) / 9), byW), 40, 66);
+            return Math.max(20, Math.floor(boardEl.clientWidth / 9));
         }
 
         build() {
@@ -228,6 +201,9 @@ import {
                 g.lineBetween(k * c, 0, k * c, size);
                 g.lineBetween(0, k * c, size, k * c);
             }
+            // The grid's own outside edge, kept whole inside the canvas.
+            const edge = 1.5 * DPR;
+            g.strokeRect(edge, edge, size - 2 * edge, size - 2 * edge);
         }
 
         draw(conflicts) {
@@ -792,13 +768,13 @@ import {
     });
     window.addEventListener('pagehide', save);
 
-    let resizeTimer = null;
-    window.addEventListener('resize', () => {
-        clearTimeout(resizeTimer);
-        resizeTimer = setTimeout(() => {
-            if (scene) { scene.build(); render(); }
-        }, 120);
-    });
+    // The box changes with the window, full screen and the rows around it.
+    new ResizeObserver(() => {
+        if (scene && scene.computeCssCell() !== scene.cssCell) {
+            scene.build();
+            render();
+        }
+    }).observe(boardEl);
 
     // Re-render once web fonts are in so canvas digits use Inter.
     if (document.fonts && document.fonts.ready) {

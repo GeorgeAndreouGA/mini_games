@@ -18,6 +18,7 @@ import { crisp } from './crisp.js';
     const overlayBtn = document.getElementById('overlayBtn');
 
     // ── Board ──
+    // The tower is played on a W x H field; the sky and ground around it fill the window.
     const W = 480;
     const H = 640;
     const BH = 26;                 // block height
@@ -110,13 +111,24 @@ import { crisp } from './crisp.js';
         };
     }
 
+    if (TOUCH_DEVICE) document.body.classList.add('has-touch');
+
+    function measure() {
+        return window.hubStage
+            ? window.hubStage.layout(W, H, { alignY: 1 })
+            : { width: W, height: H, x: 0, y: 0 };
+    }
+    let view = measure();
+
     const rand = mulberry32(4242);
-    const STARS = Array.from({ length: TOUCH_DEVICE ? 50 : 90 }, () => ({
-        x: rand() * W, y: rand() * H, r: 0.6 + rand() * 1.4, tw: rand() * Math.PI * 2
+    // Star and cloud places are fractions of the window, so they cover any shape of it.
+    const STARS = Array.from({ length: TOUCH_DEVICE ? 70 : 130 }, () => ({
+        x: rand(), y: rand(), r: 0.6 + rand() * 1.4, tw: rand() * Math.PI * 2
     }));
-    const CLOUDS = Array.from({ length: 26 }, (_, i) => ({
-        x: rand() * (W + 160) - 80,
-        wy: GROUND_Y - 60 - i * 150 - rand() * 60,
+    const CLOUD_ROWS = 26;
+    const CLOUDS = Array.from({ length: CLOUD_ROWS * 3 }, (_, i) => ({
+        x: rand(),
+        wy: GROUND_Y - 60 - (i % CLOUD_ROWS) * 150 - rand() * 60 - Math.floor(i / CLOUD_ROWS) * 47,
         s: 0.6 + rand() * 0.7,
         drift: (rand() < 0.5 ? -1 : 1) * (6 + rand() * 10)
     }));
@@ -135,6 +147,7 @@ import { crisp } from './crisp.js';
             this.g = this.add.graphics();
             this.fx = this.add.graphics();
             this.resetGame();
+            this.relayout();
             this.setOverlay(TOUCH_DEVICE ? 'Tap to start' : 'Press SPACE or click to start', 'Drop each block right on top of the tower.', false);
         }
 
@@ -149,8 +162,21 @@ import { crisp } from './crisp.js';
             this.flash = 0;
             this.overAt = 0;
             this.newBest = false;
-            this.cameras.main.scrollY = 0;
+            this.followY = 0;   // how far the camera has climbed (0 or negative)
+            this.cameras.main.setScroll(-view.x, -view.y);
             this.updateHud();
+        }
+
+        // The window changed: grow or shrink the world around the field.
+        relayout() {
+            view = measure();
+            const k = this.renderK || 1;
+            const size = this.scale.gameSize;
+            if (size.width !== view.width * k || size.height !== view.height * k) {
+                this.scale.resize(view.width * k, view.height * k);
+            }
+            this.scale.refresh();
+            this.cameras.main.setScroll(-view.x, this.followY - view.y);
         }
 
         get height() {
@@ -376,7 +402,7 @@ import { crisp } from './crisp.js';
                     d.rot += d.vr * dt;
                 }
                 const cam = this.cameras.main;
-                this.debris = this.debris.filter((d) => d.y < cam.scrollY + H + 200);
+                this.debris = this.debris.filter((d) => d.y < cam.scrollY + view.height + 200);
 
                 for (const p of this.particles) {
                     p.vy += 600 * dt;
@@ -387,19 +413,18 @@ import { crisp } from './crisp.js';
                 this.particles = this.particles.filter((p) => p.life > 0);
                 this.flash = Math.max(0, this.flash - dt * 4);
 
+                const span = view.width + 200;
                 for (const cl of CLOUDS) {
-                    cl.x += cl.drift * dt;
-                    if (cl.x > W + 100) cl.x = -100;
-                    if (cl.x < -100) cl.x = W + 100;
+                    cl.x = (cl.x + (cl.drift * dt) / span + 1) % 1;
                 }
             }
 
             // Camera follows the top of the tower.
             const topY = this.cur ? this.cur.y : this.blocks[this.blocks.length - 1].y - BH;
             const target = Math.min(0, topY - H * CAMERA_ANCHOR);
-            const cam = this.cameras.main;
             const k = noMotion() ? 1 : Math.min(1, dt * 5);
-            cam.scrollY += (target - cam.scrollY) * k;
+            this.followY += (target - this.followY) * k;
+            this.cameras.main.setScroll(-view.x, this.followY - view.y);
 
             this.draw(time);
         }
@@ -407,15 +432,15 @@ import { crisp } from './crisp.js';
         // ── Rendering ──
         draw(time) {
             const cam = this.cameras.main;
-            const alt = Math.max(0, -cam.scrollY / BH);
-            this.drawSky(alt, time, cam.scrollY);
+            const alt = Math.max(0, -this.followY / BH);
+            this.drawSky(alt, time, this.followY);
 
             const g = this.g;
             g.clear();
             this.drawGround(g);
 
             const viewTop = cam.scrollY - BH;
-            const viewBottom = cam.scrollY + H + BH;
+            const viewBottom = cam.scrollY + view.height + BH;
             const last = this.blocks.length - 1;
             for (let i = 0; i <= last; i++) {
                 const b = this.blocks[i];
@@ -451,11 +476,11 @@ import { crisp } from './crisp.js';
             const bg = this.bg;
             bg.clear();
             const sky = skyAt(alt);
-            const bands = 24;
-            const bandH = H / bands;
+            const bands = 32;
+            const bandH = view.height / bands;
             for (let i = 0; i < bands; i++) {
                 bg.fillStyle(rgbInt(mixRgb(sky.top, sky.bottom, i / (bands - 1))), 1);
-                bg.fillRect(0, Math.floor(i * bandH), W, Math.ceil(bandH) + 1);
+                bg.fillRect(0, Math.floor(i * bandH), view.width, Math.ceil(bandH) + 1);
             }
 
             // Stars fade in once you climb past the sunset.
@@ -463,10 +488,10 @@ import { crisp } from './crisp.js';
             if (starA > 0) {
                 const still = noMotion();
                 for (const s of STARS) {
-                    const y = ((s.y - scrollY * 0.08) % H + H) % H;
+                    const y = ((s.y * view.height - scrollY * 0.08) % view.height + view.height) % view.height;
                     const tw = still ? 0.8 : 0.55 + 0.45 * Math.sin(time / 600 + s.tw);
                     bg.fillStyle(WHITE, starA * tw);
-                    bg.fillCircle(s.x, y, s.r);
+                    bg.fillCircle(s.x * view.width, y, s.r);
                 }
             }
 
@@ -474,9 +499,9 @@ import { crisp } from './crisp.js';
             const cloudA = 1 - Phaser.Math.Clamp((alt - 26) / 14, 0, 1);
             if (cloudA > 0) {
                 for (const cl of CLOUDS) {
-                    const y = cl.wy - scrollY * 0.55;
-                    if (y < -60 || y > H + 60) continue;
-                    this.drawCloud(bg, cl.x, y, cl.s, 0.85 * cloudA);
+                    const y = view.y + cl.wy - scrollY * 0.55;
+                    if (y < -60 || y > view.height + 60) continue;
+                    this.drawCloud(bg, cl.x * (view.width + 200) - 100, y, cl.s, 0.85 * cloudA);
                 }
             }
         }
@@ -490,10 +515,12 @@ import { crisp } from './crisp.js';
 
         drawGround(g) {
             const top = GROUND_Y;
+            const left = -view.x - 20;
+            const right = view.width - view.x + 20;
             g.fillStyle(0x6cc46a, 1);
-            g.fillRect(-20, top + 18, W + 40, H);
+            g.fillRect(left, top + 18, right - left, view.height);
             g.lineStyle(3, INK, 1);
-            g.lineBetween(-20, top + 18, W + 40, top + 18);
+            g.lineBetween(left, top + 18, right, top + 18);
             // Pedestal
             const pw = START_W + 60;
             const px = (W - pw) / 2;
@@ -534,22 +561,23 @@ import { crisp } from './crisp.js';
         }
     }
 
-    const game = new Phaser.Game(crisp(Phaser, {
+    const sharp = crisp(Phaser, {
         type: Phaser.AUTO,
         parent: stageEl,
-        width: W,
-        height: H,
+        width: view.width,
+        height: view.height,
         backgroundColor: '#e3f5ff',
         render: { powerPreference: 'high-performance' },
         scene: [StackScene]
-    }).config);
+    });
+    StackScene.prototype.renderK = sharp.k;
+    const game = new Phaser.Game(sharp.config);
+    if (window.hubStage) window.hubStage.onResize(() => withScene((s) => s.relayout()));
 
     // ── Input ──
     function withScene(fn) {
         if (activeScene) fn(activeScene);
     }
-
-    if (TOUCH_DEVICE) document.body.classList.add('has-touch');
 
     document.addEventListener('keydown', function (e) {
         if (e.target instanceof Element && e.target.closest('input, textarea, select')) return;

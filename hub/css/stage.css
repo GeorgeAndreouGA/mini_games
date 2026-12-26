@@ -1,0 +1,293 @@
+/*
+ * Frameless layout shared by the games (loaded from each game as ../../css/stage.css,
+ * after its own stylesheet). The game is the whole screen: no card or frame around it,
+ * with the scores and buttons floating on top. Goes with ../js/stage.js.
+ *
+ *   class="stage"          on <body>
+ *   class="stage-root"     the column holding the game (it fills the window)
+ *   class="stage-hud"      the row of score boxes (.hud-item) and small buttons, at the top
+ *   class="stage-controls" touch buttons, pushed to the bottom
+ *
+ * Canvas games:  class="stage-canvas" on the canvas wrapper; it covers the window.
+ * Page games:    class="stage-play" on a box that takes the space left over, holding a
+ *                class="stage-board" sized to the largest --stage-ar (width / height)
+ *                rectangle that fits.
+ */
+body.stage.stage {
+    --stage-pad: 8px;
+    --stage-top: calc(var(--stage-pad) + env(safe-area-inset-top, 0px));
+    --stage-right: calc(var(--stage-pad) + env(safe-area-inset-right, 0px));
+    --stage-bottom: calc(var(--stage-pad) + env(safe-area-inset-bottom, 0px));
+    --stage-left: calc(var(--stage-pad) + env(safe-area-inset-left, 0px));
+    position: fixed;
+    inset: 0;
+    display: block;
+    width: auto;
+    height: auto;
+    min-height: 0;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+}
+
+body.stage.stage .stage-root {
+    position: relative;
+    z-index: 1;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+}
+
+/* The game's name and key hints give their room to the game. */
+body.stage.stage .stage-root .title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+body.stage.stage .controls-hint {
+    display: none;
+}
+
+/* ── Score row ─────────────────────────────────────────────────── */
+body.stage.stage .stage-hud {
+    position: relative;
+    z-index: 20;
+    box-sizing: border-box;
+    display: flex;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: stretch;
+    gap: 8px;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    /* Under the corner buttons on a narrow screen. */
+    padding: calc(var(--stage-top) + 48px) var(--stage-right) 4px var(--stage-left);
+    pointer-events: none;
+}
+
+body.stage.stage .stage-hud > * {
+    pointer-events: auto;
+    flex: 0 1 auto;
+}
+
+body.stage.stage .stage-hud > .hud-item {
+    min-width: 76px;
+    min-height: 0;
+    margin: 0;
+    padding: 2px 12px;
+    gap: 0;
+    border-width: 3px;
+    box-shadow: 3px 3px 0 #111;
+}
+
+/* Wide enough: the score row sits between the corner buttons. */
+@media (min-width: 700px) {
+    body.stage.stage .stage-hud {
+        padding: var(--stage-top) 164px 4px;
+        min-height: 56px;
+    }
+}
+
+/* ── Board ─────────────────────────────────────────────────────── */
+body.stage.stage .stage-canvas {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    width: auto;
+    height: auto;
+    max-width: none;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    touch-action: none;
+}
+
+body.stage.stage .stage-canvas > [id$="stage"],
+body.stage.stage .stage-canvas canvas {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+    margin: 0 !important;
+}
+
+body.stage.stage .stage-play {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    align-self: stretch;
+    min-height: 0;
+    padding: 4px var(--stage-right) var(--stage-bottom) var(--stage-left);
+    container-type: size;
+}
+
+body.stage.stage .stage-play > .stage-board {
+    flex: 0 0 auto;
+    width: min(100cqw, calc(100cqh * var(--stage-ar, 1)));
+    height: auto;
+    aspect-ratio: var(--stage-ar, 1);
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: transparent;
+}
+
+/* ── Touch buttons ─────────────────────────────────────────────── */
+body.stage.stage .stage-controls {
+    position: relative;
+    z-index: 20;
+    box-sizing: border-box;
+    flex: 0 0 auto;
+    width: 100%;
+    margin: auto 0 0;
+    padding: 6px var(--stage-right) var(--stage-bottom) var(--stage-left);
+    pointer-events: none;
+}
+
+body.stage.stage .stage-controls button {
+    pointer-events: auto;
+}
+
+/* ── Corner buttons ────────────────────────────────────────────── */
+body.stage.stage .back-link {
+    position: fixed;
+    top: var(--stage-top);
+    left: var(--stage-left);
+    z-index: 7800;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    margin: 0;
+    padding: 0;
+    font-size: 1.25rem;
+    line-height: 1;
+    border-width: 3px;
+    border-radius: 12px;
+    box-shadow: 3px 3px 0 #111;
+}
+
+body.stage.stage [id$="-settings-btn"] {
+    top: var(--stage-top) !important;
+    right: var(--stage-right) !important;
+    bottom: auto !important;
+    left: auto !important;
+    width: 40px !important;
+    height: 40px !important;
+}
+
+body.stage.stage [id$="-settings-panel"] {
+    top: calc(var(--stage-top) + 50px) !important;
+    right: var(--stage-right) !important;
+    bottom: auto !important;
+    left: auto !important;
+    box-sizing: border-box;
+    max-width: calc(100vw - 16px);
+    max-height: calc(100dvh - 70px);
+    overflow-y: auto;
+}
+
+body.stage.stage #hub-fullscreen-btn {
+    top: var(--stage-top) !important;
+    right: calc(var(--stage-right) + 48px) !important;
+    left: auto !important;
+}
+
+body.stage.stage #hub-help-btn {
+    position: fixed;
+    top: var(--stage-top);
+    right: calc(var(--stage-right) + 48px);
+    z-index: 7900;
+    box-sizing: border-box;
+    width: 40px;
+    height: 40px;
+    margin: 0;
+    padding: 0;
+    font: 800 1.2rem/1 Inter, system-ui, sans-serif;
+    color: #111;
+    background: #fff;
+    border: 3px solid #111;
+    border-radius: 50%;
+    box-shadow: 3px 3px 0 #111;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+body.stage.stage:has(#hub-fullscreen-btn) #hub-help-btn {
+    right: calc(var(--stage-right) + 96px);
+}
+
+/* ── How to Play sheet ─────────────────────────────────────────── */
+body.stage.stage > .how-to-play {
+    display: none;
+}
+
+body.stage.stage.hub-help-open > .how-to-play {
+    display: block;
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 8500;
+    box-sizing: border-box;
+    width: min(460px, calc(100vw - 24px));
+    max-width: none;
+    max-height: calc(100dvh - 32px);
+    margin: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    color: #111;
+    background: #fff;
+    border: 4px solid #111;
+    border-radius: 0.75rem;
+    box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.5);
+    user-select: text;
+}
+
+body.stage.stage > .how-to-play summary {
+    padding-right: 56px;
+}
+
+.hub-help-close {
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    width: 36px;
+    height: 36px;
+    font-size: 1.1rem;
+    color: #111;
+    background: #fff;
+    border: 2px solid #111;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+/* The start and game-over cards float on the game, which stays visible behind them. */
+body.stage.stage .stage-canvas .overlay {
+    background: rgba(255, 255, 255, 0.3);
+}

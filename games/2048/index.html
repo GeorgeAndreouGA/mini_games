@@ -9,14 +9,15 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=10">
-  <link rel="stylesheet" href="../../css/desktop-fit.css?v=2">
+  <link rel="stylesheet" href="css/style.css?v=11">
+  <link rel="stylesheet" href="../../css/stage.css?v=1">
 </head>
-<body class="comic-game g2048-game fit fit-root">
+<body class="comic-game g2048-game stage">
   <a href="../../" class="back-link">&larr; Back to Hub</a>
 
-  <div role="main" class="game-wrapper fit-flat">
+  <div role="main" class="game-wrapper stage-root">
     <h1 class="title">2048</h1>
+    <div class="stage-hud">
     <div class="score-bar">
       <span class="score-label">Score: <span id="score">0</span></span>
       <button id="new-game-btn" class="new-game-btn">New Game</button>
@@ -27,8 +28,10 @@
       <button class="diff-btn" data-size="3" id="diff-3">Small 3&times;3</button>
       <button class="diff-btn" data-size="5" id="diff-5">Big 5&times;5</button>
     </div>
+    </div>
 
-    <div id="game-container" class="game-container fit-board">
+    <div class="stage-play">
+    <div id="game-container" class="game-container stage-board">
       <div id="game-stage" class="game-stage" role="group" aria-label="2048 board"></div>
 
       <div id="overlay-gameover" class="overlay overlay-gameover hidden">
@@ -48,6 +51,8 @@
       </div>
     </div>
 
+    </div>
+
     <p class="hint" id="hint"></p>
 
     <details class="how-to-play">
@@ -65,11 +70,12 @@
   </div>
 
   <script src="../../js/fullscreen.js?v=1"></script>
+  <script src="../../js/stage.js?v=1" data-orient="portrait"></script>
   <script src="../../js/hub-scores.js?v=2"></script>
   <script src="js/g2048-cursor.js?v=1"></script>
   <script src="js/g2048-ambient.js?v=1"></script>
   <script src="js/g2048-sound.js?v=1"></script>
-  <script src="js/game.js?v=6"></script>
+  <script src="js/game.js?v=7"></script>
   <script src="js/g2048-settings.js?v=3"></script>
 </body>
 </html>

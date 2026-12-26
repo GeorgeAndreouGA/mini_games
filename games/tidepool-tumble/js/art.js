@@ -359,25 +359,16 @@ function drawSand(ctx, layers) {
 function drawBoard(ctx, size, pad, cell, cols, rows) {
     // ctx here is in a 100-unit space; draw in px instead.
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    const g = ctx.createLinearGradient(0, 0, 0, size);
-    g.addColorStop(0, '#e0f7ff'); g.addColorStop(1, '#bae6fd');
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(4, 4, size - 8, size - 8, 26) : ctx.rect(4, 4, size - 8, size - 8);
-    ctx.fill();
-    ctx.save();
-    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(pad - 6, pad - 6, cell * cols + 12, cell * rows + 12, 18) : ctx.rect(pad - 6, pad - 6, cell * cols + 12, cell * rows + 12);
-    ctx.clip();
+    // One pool per square and nothing around them, so the reef has no box.
     for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
-            ctx.fillStyle = (r + c) % 2 === 0 ? 'rgba(255,255,255,0.42)' : 'rgba(56,189,248,0.16)';
-            ctx.fillRect(pad + c * cell, pad + r * cell, cell, cell);
+            ctx.fillStyle = (r + c) % 2 === 0 ? 'rgba(240,251,255,0.9)' : 'rgba(186,230,253,0.9)';
+            const x = pad + c * cell + 2;
+            const y = pad + r * cell + 2;
+            ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, cell - 4, cell - 4, 16) : ctx.rect(x, y, cell - 4, cell - 4);
+            ctx.fill();
         }
     }
-    ctx.restore();
-    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(pad - 6, pad - 6, cell * cols + 12, cell * rows + 12, 18) : ctx.rect(pad - 6, pad - 6, cell * cols + 12, cell * rows + 12);
-    ctx.lineWidth = 5; ctx.strokeStyle = '#0284c7'; ctx.globalAlpha = 0.5; ctx.stroke(); ctx.globalAlpha = 1;
-    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(4, 4, size - 8, size - 8, 26) : ctx.rect(4, 4, size - 8, size - 8);
-    ctx.lineWidth = 5; ctx.strokeStyle = INK; ctx.stroke();
 }
 
 export const iconURL = {}; // data: URLs of each creature, for the DOM goal chips

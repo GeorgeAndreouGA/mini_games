@@ -25,15 +25,26 @@ import { createBoard, applyMove, cpuMove, isOver, edgeInfo } from './dots-logic.
     const modeBtns = Array.from(document.querySelectorAll('[data-mode]'));
     const sizeBtns = Array.from(document.querySelectorAll('[data-size]'));
 
+    // The board is S units wide; on a tall screen it is drawn taller to fill it.
     const S = 640;
-    const MARGIN = 56;
+    const MARGIN = 34;
+    const MAX_STRETCH = 1.35;
+    const playEl = document.querySelector('.stage-play');
+
+    function boardHeight() {
+        const w = playEl.clientWidth;
+        const h = playEl.clientHeight;
+        if (!w || !h) return S;
+        return Math.round(S * Math.min(MAX_STRETCH, Math.max(1, h / w)));
+    }
+
+    let H = boardHeight();
+    wrapperEl.style.setProperty('--stage-ar', String(S / H));
     const CPU_DELAY = 520;
     const LINE_ANIM = 160;
     const BOX_ANIM = 260;
 
     const INK = 0x111111;
-    const PAPER = 0xfffdf5;
-    const GRID = 0xe9e3d3;
     const PLAYER_COLORS = [0x999999, 0xe8103a, 0x2563eb];
     const PLAYER_SOFT = [0xffffff, 0xffb3c1, 0xb4c9ff];
     const PLAYER_CSS = ['#999', '#e8103a', '#2563eb'];
@@ -121,7 +132,6 @@ import { createBoard, applyMove, cpuMove, isOver, edgeInfo } from './dots-logic.
             const n = settings.size;
             this.board = createBoard(n);
             this.n = n;
-            this.cell = (S - MARGIN * 2) / n;
             this.turn = firstPlayer;
             this.over = false;
             this.hoverEdge = -1;
@@ -131,19 +141,29 @@ import { createBoard, applyMove, cpuMove, isOver, edgeInfo } from './dots-logic.
             this.lineAnims.clear();
             this.boxAnims.clear();
             this.particles = [];
-            this.edgeGeom = [];
-            for (let e = 0; e < this.board.E; e++) {
-                const { horizontal, r, c } = edgeInfo(this.board, e);
-                const x1 = MARGIN + c * this.cell;
-                const y1 = MARGIN + r * this.cell;
-                this.edgeGeom.push(horizontal
-                    ? { x1, y1, x2: x1 + this.cell, y2: y1, cx: x1 + this.cell / 2, cy: y1 }
-                    : { x1, y1, x2: x1, y2: y1 + this.cell, cx: x1, cy: y1 + this.cell / 2 });
-            }
+            this.layoutEdges();
             hideOverlay();
             this.updateHud();
             this.dirty = true;
             this.maybeCpu();
+        }
+
+        // Where the lines sit, for the current board height.
+        layoutEdges() {
+            this.cellX = (S - MARGIN * 2) / this.n;
+            this.cellY = (H - MARGIN * 2) / this.n;
+            this.cell = Math.min(this.cellX, this.cellY);
+            this.edgeGeom = [];
+            for (let e = 0; e < this.board.E; e++) {
+                const { horizontal, r, c } = edgeInfo(this.board, e);
+                const x1 = MARGIN + c * this.cellX;
+                const y1 = MARGIN + r * this.cellY;
+                this.edgeGeom.push(horizontal
+                    ? { x1, y1, x2: x1 + this.cellX, y2: y1, cx: x1 + this.cellX / 2, cy: y1 }
+                    : { x1, y1, x2: x1, y2: y1 + this.cellY, cx: x1, cy: y1 + this.cellY / 2 });
+            }
+            this.particles = [];
+            this.dirty = true;
         }
 
         humanCanMove() {
@@ -183,7 +203,7 @@ import { createBoard, applyMove, cpuMove, isOver, edgeInfo } from './dots-logic.
                 let bestD = Infinity;
                 for (const e of free) {
                     const g = this.edgeGeom[e];
-                    const d = Math.hypot(g.cx - S / 2, g.cy - S / 2);
+                    const d = Math.hypot(g.cx - S / 2, g.cy - H / 2);
                     if (d < bestD) { bestD = d; best = e; }
                 }
                 this.keyEdge = best;
@@ -300,8 +320,8 @@ import { createBoard, applyMove, cpuMove, isOver, edgeInfo } from './dots-logic.
             if (noMotion()) return;
             const r = Math.floor(b / this.n);
             const c = b % this.n;
-            const cx = MARGIN + (c + 0.5) * this.cell;
-            const cy = MARGIN + (r + 0.5) * this.cell;
+            const cx = MARGIN + (c + 0.5) * this.cellX;
+            const cy = MARGIN + (r + 0.5) * this.cellY;
             const count = TOUCH_DEVICE ? 8 : 14;
             for (let i = 0; i < count; i++) {
                 const a = (Math.PI * 2 * i) / count + Math.random() * 0.4;
@@ -350,17 +370,6 @@ import { createBoard, applyMove, cpuMove, isOver, edgeInfo } from './dots-logic.
             const still = noMotion();
             g.clear();
 
-            g.fillStyle(PAPER, 1);
-            g.fillRect(0, 0, S, S);
-
-            // Faint notebook guide lines.
-            g.lineStyle(1, GRID, 1);
-            for (let i = 0; i <= n; i++) {
-                const p = MARGIN + i * cell;
-                g.lineBetween(MARGIN - 20, p, S - MARGIN + 20, p);
-                g.lineBetween(p, MARGIN - 20, p, S - MARGIN + 20);
-            }
-
             // Claimed boxes.
             for (let i = 0; i < n * n; i++) {
                 const p = b.owner[i];
@@ -374,11 +383,12 @@ import { createBoard, applyMove, cpuMove, isOver, edgeInfo } from './dots-logic.
                 const k = still ? 1 : Phaser.Math.Easing.Back.Out(t);
                 const r = Math.floor(i / n);
                 const c = i % n;
-                const cx = MARGIN + (c + 0.5) * cell;
-                const cy = MARGIN + (r + 0.5) * cell;
-                const size = (cell - 10) * k;
+                const cx = MARGIN + (c + 0.5) * this.cellX;
+                const cy = MARGIN + (r + 0.5) * this.cellY;
+                const w = (this.cellX - 10) * k;
+                const h = (this.cellY - 10) * k;
                 g.fillStyle(PLAYER_SOFT[p], 1);
-                g.fillRoundedRect(cx - size / 2, cy - size / 2, size, size, Math.min(10, size / 4));
+                g.fillRoundedRect(cx - w / 2, cy - h / 2, w, h, Math.max(0, Math.min(10, w / 4, h / 4)));
                 // Player mark: a cross for red, a ring for blue.
                 const m = cell * 0.18 * k;
                 g.lineStyle(Math.max(3, cell * 0.07), PLAYER_COLORS[p], 1);
@@ -428,8 +438,11 @@ import { createBoard, applyMove, cpuMove, isOver, edgeInfo } from './dots-logic.
             const dotR = Math.max(6, cell * 0.075);
             for (let r = 0; r <= n; r++) {
                 for (let c = 0; c <= n; c++) {
-                    const x = MARGIN + c * cell;
-                    const y = MARGIN + r * cell;
+                    const x = MARGIN + c * this.cellX;
+                    const y = MARGIN + r * this.cellY;
+                    // A light rim keeps the dots visible on a night sky.
+                    g.fillStyle(0xffffff, 0.9);
+                    g.fillCircle(x, y, dotR + 5);
                     g.fillStyle(INK, 1);
                     g.fillCircle(x, y, dotR + 2);
                     g.fillStyle(0xffffff, 1);
@@ -463,16 +476,29 @@ import { createBoard, applyMove, cpuMove, isOver, edgeInfo } from './dots-logic.
         overlay.classList.add('hidden');
     }
 
-    new Phaser.Game(crisp(Phaser, {
+    const sharp = crisp(Phaser, {
         type: Phaser.AUTO,
         parent: stageEl,
         width: S,
-        height: S,
-        backgroundColor: '#fffdf5',
+        height: H,
+        transparent: true,
         antialias: true,
         render: { powerPreference: 'high-performance' },
         scene: [DotsScene]
-    }).config);
+    });
+    const game = new Phaser.Game(sharp.config);
+
+    // A resized window changes how tall the board can be; the game in play carries over.
+    function fitBoard() {
+        const next = boardHeight();
+        if (!game.isBooted || Math.abs(next - H) < 4) return;
+        H = next;
+        wrapperEl.style.setProperty('--stage-ar', String(S / H));
+        game.scale.resize(S * sharp.k, H * sharp.k);
+        if (activeScene) activeScene.layoutEdges();
+    }
+    if (typeof ResizeObserver === 'function') new ResizeObserver(fitBoard).observe(playEl);
+    game.events.once('ready', fitBoard);
 
     if (TOUCH_DEVICE) document.body.classList.add('has-touch');
 
@@ -484,7 +510,7 @@ import { createBoard, applyMove, cpuMove, isOver, edgeInfo } from './dots-logic.
         if (!rect.width || !rect.height) return null;
         return {
             x: ((e.clientX - rect.left) / rect.width) * S,
-            y: ((e.clientY - rect.top) / rect.height) * S
+            y: ((e.clientY - rect.top) / rect.height) * H
         };
     }
 
@@ -590,6 +616,6 @@ import { createBoard, applyMove, cpuMove, isOver, edgeInfo } from './dots-logic.
             size: activeScene.n,
             mode: settings.mode
         },
-        edgePoint: (e) => activeScene && { x: activeScene.edgeGeom[e].cx / S, y: activeScene.edgeGeom[e].cy / S }
+        edgePoint: (e) => activeScene && { x: activeScene.edgeGeom[e].cx / S, y: activeScene.edgeGeom[e].cy / H }
     };
 })();

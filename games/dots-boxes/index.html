@@ -9,15 +9,15 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=4">
-    <link rel="stylesheet" href="../../css/desktop-fit.css?v=2">
+    <link rel="stylesheet" href="css/style.css?v=5">
+    <link rel="stylesheet" href="../../css/stage.css?v=1">
 </head>
-<body class="comic-game dots-game fit">
-    <div role="main" class="container fit-root">
+<body class="comic-game dots-game stage">
+    <div role="main" class="container stage-root">
         <a href="../../" class="back-link">&larr; Back to Hub</a>
         <h1 class="title">Dots &amp; Boxes</h1>
 
-        <div class="hud">
+        <div class="hud stage-hud">
             <div class="hud-item player p1" id="p1Item">
                 <span class="hud-label" id="p1Label">You</span>
                 <span id="p1Score" class="hud-value">0</span>
@@ -32,22 +32,10 @@
             </div>
         </div>
 
-        <div class="options">
-            <div class="opt-group" role="group" aria-label="Opponent">
-                <button type="button" class="opt-btn" data-mode="easy">vs CPU Easy</button>
-                <button type="button" class="opt-btn" data-mode="hard">vs CPU Hard</button>
-                <button type="button" class="opt-btn" data-mode="2p">2 Players</button>
+        <div class="stage-play">
+            <div class="canvas-wrapper stage-board fit-board">
+                <div id="game-stage" class="game-stage" role="group" aria-label="Dots and Boxes board"></div>
             </div>
-            <div class="opt-group" role="group" aria-label="Board size">
-                <button type="button" class="opt-btn" data-size="3">3&times;3</button>
-                <button type="button" class="opt-btn" data-size="4">4&times;4</button>
-                <button type="button" class="opt-btn" data-size="5">5&times;5</button>
-            </div>
-            <button type="button" class="opt-btn new-btn" id="newGameBtn">New Game</button>
-        </div>
-
-        <div class="canvas-wrapper fit-board" data-turn="1">
-            <div id="game-stage" class="game-stage" role="group" aria-label="Dots and Boxes board"></div>
             <div id="overlay" class="overlay hidden">
                 <div class="overlay-content">
                     <p id="overlayMessage" class="overlay-message">You win!</p>
@@ -56,11 +44,23 @@
                 </div>
             </div>
         </div>
-        <p id="record" class="record"></p>
-        <p class="controls-hint">
-            <span class="desktop-hint">Click between two dots &middot; or arrow keys + ENTER &middot; N for a new game</span>
-            <span class="mobile-hint">Tap between two dots to draw a line</span>
-        </p>
+
+        <div class="stage-controls">
+            <div class="options">
+                <div class="opt-group" role="group" aria-label="Opponent">
+                    <button type="button" class="opt-btn" data-mode="easy">vs CPU Easy</button>
+                    <button type="button" class="opt-btn" data-mode="hard">vs CPU Hard</button>
+                    <button type="button" class="opt-btn" data-mode="2p">2 Players</button>
+                </div>
+                <div class="opt-group" role="group" aria-label="Board size">
+                    <button type="button" class="opt-btn" data-size="3">3&times;3</button>
+                    <button type="button" class="opt-btn" data-size="4">4&times;4</button>
+                    <button type="button" class="opt-btn" data-size="5">5&times;5</button>
+                </div>
+                <button type="button" class="opt-btn new-btn" id="newGameBtn">New Game</button>
+            </div>
+            <p id="record" class="record"></p>
+        </div>
 
         <details class="how-to-play">
             <summary>How to Play</summary>
@@ -70,16 +70,18 @@
                 <li>When every line is drawn, the player with the <strong>most boxes wins</strong>.</li>
                 <li>Careful: drawing the <strong>third side</strong> of a box hands it to your opponent.</li>
                 <li>Play against the <strong>CPU</strong> (Easy or Hard) or a friend on the same device. Pick a 3&times;3, 4&times;4 or 5&times;5 board.</li>
+                <li>Keyboard: <strong>arrow keys</strong> pick a line, <strong>Enter</strong> draws it, <strong>N</strong> starts a new game.</li>
                 <li>Tip: near the end, sometimes it pays to leave the last two boxes of a chain to your opponent so they have to open the next one for you!</li>
             </ul>
         </details>
     </div>
     <script src="../../js/fullscreen.js?v=1"></script>
+    <script src="../../js/stage.js?v=1" data-orient="portrait"></script>
     <script src="../../js/hub-scores.js?v=2"></script>
     <script src="js/dots-cursor.js?v=1"></script>
     <script src="js/dots-ambient.js?v=1"></script>
     <script src="js/dots-sound.js?v=1"></script>
-    <script src="js/game.js?v=4"></script>
+    <script src="js/game.js?v=5"></script>
     <script src="js/dots-settings.js?v=2"></script>
 </body>
 </html>

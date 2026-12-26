@@ -43,17 +43,6 @@ body::before {
         radial-gradient(circle at 18% 82%, rgba(232, 16, 58, 0.15), transparent 52%);
 }
 
-.container {
-    max-width: 980px;
-    margin: 0 auto;
-    padding: 20px 16px 40px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    position: relative;
-    z-index: 1;
-}
-
 .back-link {
     align-self: flex-start;
     color: var(--ink);
@@ -91,15 +80,6 @@ body::before {
     text-shadow: 3px 4px 0 rgba(0, 0, 0, 0.18);
 }
 
-.hud {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
-    margin-bottom: 14px;
-    width: 100%;
-    max-width: 920px;
-}
-
 .hud-item {
     display: flex;
     flex-direction: column;
@@ -135,30 +115,13 @@ body::before {
     letter-spacing: 2px;
 }
 
-.canvas-wrapper {
-    position: relative;
-    width: 100%;
-    max-width: 920px;
-    border: var(--panel-border);
-    box-shadow: var(--panel-shadow);
-    border-radius: var(--card-radius);
-    overflow: hidden;
-    background: #fffdf5;
-    touch-action: none;
-}
-
 .game-stage {
-    display: block;
-    width: 100%;
-    height: auto;
-    background: #ffffff;
     touch-action: none;
 }
 
 .game-stage canvas {
     display: block;
-    width: 100% !important;
-    height: auto !important;
+    touch-action: none;
 }
 
 .overlay {
@@ -225,27 +188,6 @@ body::before {
     box-shadow: 5px 5px 0 var(--ink);
 }
 
-.controls-hint {
-    margin-top: 14px;
-    font-size: 0.9rem;
-    font-weight: 700;
-    text-align: center;
-    background: #ffffff;
-    border: var(--panel-border);
-    box-shadow: var(--panel-shadow);
-    border-radius: 999px;
-    padding: 0.35rem 1.1rem;
-    max-width: 900px;
-}
-
-.controls-hint span {
-    color: var(--ink);
-}
-
-.mobile-hint {
-    display: none;
-}
-
 .how-to-play {
     margin-top: 20px;
     width: 100%;
@@ -303,139 +245,6 @@ body::before {
     color: var(--ink);
 }
 
-.touch-controls {
-    display: none;
-    margin-top: 16px;
-}
-
-.touch-row {
-    display: flex;
-    gap: 10px;
-    justify-content: center;
-}
-
-.touch-btn {
-    width: 78px;
-    height: 62px;
-    font-size: 24px;
-    border: 3px solid var(--ink);
-    border-radius: 12px;
-    background: #ffffff;
-    color: var(--ink);
-    cursor: pointer;
-    user-select: none;
-    touch-action: manipulation;
-    transition: transform 0.1s ease, box-shadow 0.1s ease;
-    box-shadow: 3px 3px 0 var(--ink);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    -webkit-tap-highlight-color: transparent;
-}
-
-.touch-btn-launch {
-    font-size: 20px;
-    background: var(--accent);
-}
-
-.touch-btn:active,
-.touch-btn.pressed {
-    transform: translate(2px, 2px);
-    box-shadow: 1px 1px 0 var(--ink);
-}
-
-@keyframes sol-touch-bob {
-    0%, 100% { transform: translateY(0); }
-    50%      { transform: translateY(-2px); }
-}
-
-@keyframes sol-touch-glow {
-    0%, 100% { box-shadow: 3px 3px 0 var(--ink); }
-    50%      { box-shadow: 3px 3px 0 var(--ink), 0 0 0 3px rgba(60, 207, 142, 0.24); }
-}
-
-body.has-touch .touch-controls { display: block; }
-body.has-touch .desktop-hint { display: none; }
-body.has-touch .mobile-hint { display: inline; }
-
-body.has-touch .touch-btn {
-    animation: none;
-}
-
-body.has-touch .touch-btn:active,
-body.has-touch .touch-btn.pressed {
-    animation: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    body.has-touch .touch-btn {
-        animation: none !important;
-    }
-}
-
-@media (pointer: fine) {
-    .desktop-hint { display: inline; }
-    .mobile-hint { display: none; }
-}
-
-@media (max-width: 600px) {
-    .title {
-        font-size: 2rem;
-        margin: 6px 0 12px;
-    }
-
-    .hud {
-        gap: 8px;
-    }
-
-    .hud-value {
-        font-size: 1.25rem;
-    }
-
-    .container {
-        padding: 14px 10px 20px;
-    }
-
-    .canvas-wrapper {
-        width: min(100%, calc((100dvh - 250px) * 1.5));
-    }
-
-    .controls-hint {
-        font-size: 0.82rem;
-        padding: 0.3rem 0.8rem;
-    }
-}
-
-@media (min-width: 1200px) {
-    .container {
-        max-width: 1200px;
-    }
-
-    .canvas-wrapper,
-    .hud,
-    .how-to-play {
-        max-width: 1200px;
-    }
-}
-
-@media (min-width: 700px) {
-    body {
-        --board-w: min(calc((100vh - 290px) * 1.5), calc(100vw - 40px));
-    }
-    .container {
-        max-width: none;
-        padding: 10px 16px 16px;
-    }
-    .hud,
-    .how-to-play {
-        max-width: var(--board-w);
-    }
-    .canvas-wrapper {
-        width: var(--board-w);
-        max-width: var(--board-w);
-    }
-}
-
 /* ===== Solitaire additions ===== */
 .hud-value-small {
     font-size: 1rem;
@@ -447,7 +256,6 @@ body.has-touch .touch-btn.pressed {
     flex-wrap: wrap;
     gap: 10px;
     justify-content: center;
-    margin-bottom: 14px;
     width: 100%;
 }
 
@@ -489,16 +297,8 @@ body.has-touch .touch-btn.pressed {
     background: var(--canary);
 }
 
-.canvas-wrapper {
-    background: #1f8a5b;
-}
-
-.game-stage {
-    background: #1f8a5b;
-}
-
 .overlay {
-    background: rgba(10, 50, 30, 0.55);
+    background: transparent;
 }
 
 .overlay-actions {
@@ -516,149 +316,6 @@ body.has-touch .touch-btn.pressed {
     font-weight: 700;
 }
 
-@media (min-width: 700px) {
-    body {
-        --board-w: min(calc((100vh - 330px) * 1.263), calc(100vw - 40px), 1100px);
-    }
-    .toolbar {
-        max-width: var(--board-w);
-    }
-}
-
-@media (max-width: 699px) {
-    .canvas-wrapper {
-        width: 100%;
-        max-width: 100%;
-    }
-    /* One compact row: Pause no longer wraps onto its own line. */
-    .toolbar {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 8px;
-    }
-    .tool-btn {
-        font-size: 0.95rem;
-        padding: 0.3rem 0.2rem;
-        min-height: 40px;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: clip;
-    }
-    .hud-value-small {
-        font-size: 0.85rem;
-    }
-}
-
-/* ===== Phone landscape (X1, plan's "Landscape recipe"): board left sized by height,
-   back link, title, HUD and toolbar stacked on the right. Keep this after the other @media rules. ===== */
-@media (orientation: landscape) and (max-height: 500px) {
-    body {
-        --side-w: clamp(220px, 30vw, 300px);
-        /* --board-ratio (table width / height) is set by game.js for the table that was dealt. */
-        --board-w: min(calc((100dvh - 28px) * var(--board-ratio, 1.263) + 8px), calc(100vw - var(--side-w) - 38px));
-        min-height: 100dvh;
-    }
-    .container {
-        display: grid;
-        grid-template-columns: var(--board-w) minmax(0, 1fr);
-        grid-template-rows: auto auto auto auto 1fr;
-        grid-template-areas:
-            "board back"
-            "board title"
-            "board hud"
-            "board tools"
-            "board .";
-        column-gap: 14px;
-        row-gap: 8px;
-        align-items: start;
-        max-width: none;
-        min-height: 100dvh;
-        padding: 8px 12px;
-    }
-    .canvas-wrapper {
-        grid-area: board;
-        align-self: center;
-        width: var(--board-w);
-        max-width: none;
-    }
-    .back-link {
-        grid-area: back;
-        justify-self: start;
-        font-size: 0.9rem;
-        padding: 0.2rem 0.6rem;
-        border-width: 3px;
-        box-shadow: 3px 3px 0 var(--ink);
-    }
-    .title {
-        grid-area: title;
-        justify-self: center;
-        font-size: 1.6rem;
-        margin: 0;
-    }
-    .hud {
-        grid-area: hud;
-        gap: 6px;
-        margin: 0;
-        max-width: none;
-    }
-    .hud-item {
-        min-height: 0;
-        gap: 0;
-        padding: 0.3rem 0.2rem;
-        border-width: 3px;
-        box-shadow: 3px 3px 0 var(--ink);
-    }
-    .hud-label {
-        font-size: 0.72rem;
-    }
-    .hud-value {
-        font-size: 1.05rem;
-        min-width: 0;
-        white-space: nowrap;
-    }
-    .hud-value-small {
-        font-size: 0.72rem;
-    }
-    .toolbar {
-        grid-area: tools;
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 8px;
-        margin: 0;
-        max-width: none;
-    }
-    .tool-btn {
-        font-size: 0.95rem;
-        padding: 0.3rem 0.2rem;
-        min-height: 40px;
-        white-space: nowrap;
-    }
-    .controls-hint,
-    .how-to-play {
-        display: none;
-    }
-    .overlay-content {
-        padding: 0.7rem 1rem;
-        border-width: 3px;
-        box-shadow: 4px 4px 0 var(--ink);
-    }
-    .overlay-message {
-        font-size: 1.4rem;
-        margin-bottom: 2px;
-    }
-    .overlay-subtext {
-        font-size: 0.85rem;
-        margin-bottom: 6px;
-    }
-}
-
-@media (max-width: 420px) and (orientation: portrait) {
-    .tool-btn {
-        font-size: 0.85rem;
-        letter-spacing: 0.02em;
-    }
-}
-
 /* Text that sits directly on the animated sky. The sky cycles through night (and can
    be locked to Night in Settings), so fixed dark ink became unreadable. Pick dark or
    light ink from the current sky colour (browsers without relative colours keep the
@@ -669,17 +326,67 @@ body.has-touch .touch-btn.pressed {
 }
 .title { color: var(--sky-ink); }
 
-/* ===== Desktop: board fills the window (css/desktop-fit.css in the hub) ===== */
-body.fit {
-    --fit-ar: 1.2632;
+/* ===== Frameless layout (css/stage.css in the hub) ===== */
+/* The whole screen is the card table. The sky setting still shades it. */
+body.solitaire-game.stage {
+    background-color: color-mix(in srgb, #1f8a5b 84%, var(--sky-now, #d4eaf7));
+    background-image: radial-gradient(circle, rgba(11, 90, 55, 0.45) 2.2px, transparent 2.6px);
+    background-size: 14px 14px;
 }
 
-@media (min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 5/4) {
-    .toolbar {
-        flex-wrap: wrap;
-        justify-content: center;
-        width: 100%;
-        max-width: none;
-        margin-bottom: 14px;
+body.solitaire-game.stage::before { display: none; }
+
+/* Drifting decoration would look like stray cards on the table. */
+body.solitaire-game .sol-float { display: none; }
+
+body.solitaire-game.stage.stage .stage-hud {
+    gap: 6px;
+}
+
+body.solitaire-game.stage.stage .stage-hud > .hud-item {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 170px;
+    padding: 2px 4px;
+}
+
+body.stage.stage .hud-value { font-size: 1.15rem; white-space: nowrap; }
+body.stage.stage .hud-value-small { font-size: 0.85rem; }
+
+body.stage.stage .stage-play {
+    position: relative;
+}
+
+.game-stage {
+    position: absolute;
+    inset: 2px var(--stage-right) 2px var(--stage-left);
+}
+
+/* One compact row of buttons under the table. */
+.stage-controls .toolbar {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    max-width: 560px;
+    margin: 0 auto;
+}
+
+.stage-controls .tool-btn {
+    min-height: 44px;
+    padding: 0.3rem 0.2rem;
+    font-size: 0.95rem;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+@media (max-width: 420px) {
+    .stage-controls .tool-btn {
+        font-size: 0.85rem;
+        letter-spacing: 0.02em;
     }
+}
+
+@media (max-width: 360px) {
+    .stage-controls .toolbar { gap: 6px; }
+    .stage-controls .tool-btn { font-size: 0.74rem; letter-spacing: 0; padding-left: 0; padding-right: 0; }
 }

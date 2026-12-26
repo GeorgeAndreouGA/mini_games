@@ -9,15 +9,15 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=4">
-    <link rel="stylesheet" href="../../css/desktop-fit.css?v=2">
+    <link rel="stylesheet" href="css/style.css?v=5">
+    <link rel="stylesheet" href="../../css/stage.css?v=1">
 </head>
-<body class="comic-game flow-game fit">
-    <div role="main" class="container fit-root">
+<body class="comic-game flow-game stage">
+    <div role="main" class="container stage-root">
         <a href="../../" class="back-link">&larr; Back to Hub</a>
         <h1 class="title">Flow Works</h1>
 
-        <div class="hud">
+        <div class="hud stage-hud">
             <div class="hud-item">
                 <span class="hud-label">Level</span>
                 <span id="level" class="hud-value">1</span>
@@ -44,18 +44,10 @@
             </div>
         </div>
 
-        <div class="toolbar">
-            <button id="btn-valve" class="tool-btn tool-btn-valve" type="button" title="Open the valve now (Enter)">🚰 Open valve</button>
-            <button id="btn-pause" class="icon-btn" type="button" aria-label="Pause" title="Pause (P)">⏸</button>
-            <button id="btn-music" class="icon-btn" type="button" aria-label="Toggle music" title="Toggle music">🎵</button>
-            <button id="btn-mute" class="icon-btn" type="button" aria-label="Toggle sound" title="Mute (M)">🔊</button>
-        </div>
-
-        <div class="valve-bar" aria-hidden="true"><div id="valve-fill" class="valve-fill"></div></div>
-
-        <div class="canvas-wrapper fit-board" id="canvas-wrapper">
-            <div id="game-stage" class="game-stage" role="group" aria-label="Flow Works pipe board"></div>
-
+        <div class="stage-play">
+            <div class="canvas-wrapper stage-board" id="canvas-wrapper">
+                <div id="game-stage" class="game-stage" role="group" aria-label="Flow Works pipe board"></div>
+            </div>
             <div id="overlay" class="overlay active">
                 <div class="overlay-content">
                     <p id="overlay-title" class="overlay-message">Flow Works</p>
@@ -73,10 +65,15 @@
             </div>
         </div>
 
-        <p class="controls-hint">
-            <span class="desktop-hint">Click a pipe to turn it &middot; Right-click turns back &middot; Arrows + SPACE also work &middot; ENTER opens the valve &middot; P pauses</span>
-            <span class="mobile-hint">Tap a pipe to turn it &middot; Tap 🚰 when you're ready</span>
-        </p>
+        <div class="stage-controls">
+            <div class="valve-bar" aria-hidden="true"><div id="valve-fill" class="valve-fill"></div></div>
+            <div class="toolbar">
+                <button id="btn-valve" class="tool-btn tool-btn-valve" type="button" title="Open the valve now (Enter)">🚰 Open valve</button>
+                <button id="btn-pause" class="icon-btn" type="button" aria-label="Pause" title="Pause (P)">⏸</button>
+                <button id="btn-music" class="icon-btn" type="button" aria-label="Toggle music" title="Toggle music">🎵</button>
+                <button id="btn-mute" class="icon-btn" type="button" aria-label="Toggle sound" title="Mute (M)">🔊</button>
+            </div>
+        </div>
 
         <details class="how-to-play">
             <summary>How to Play</summary>
@@ -90,18 +87,19 @@
                     <li><strong>Leaks:</strong> any open pipe end the water reaches spills and costs a 💧. Lose all three and the game ends.</li>
                     <li><strong>Stars:</strong> solve in close to the fewest possible turns to earn 3 stars.</li>
                     <li><strong>Zen mode:</strong> no countdown and no lives. Open the valve whenever you like.</li>
-                    <li>Boards grow from 5&times;5 to 8&times;8 and get more drains as you climb.</li>
+                    <li>Boards grow from 5 to 8 pipes wide (a little taller than wide on an upright phone) and get more drains as you climb.</li>
                 </ul>
             </div>
         </details>
     </div>
 
     <script src="../../js/fullscreen.js?v=1"></script>
+    <script src="../../js/stage.js?v=1" data-orient="portrait"></script>
     <script src="../../js/hub-scores.js?v=2"></script>
     <script src="js/flow-cursor.js?v=1"></script>
     <script src="js/flow-ambient.js?v=1"></script>
     <script src="js/flow-sound.js?v=1"></script>
-    <script src="js/game.js?v=2"></script>
+    <script src="js/game.js?v=3"></script>
     <script src="js/flow-settings.js?v=2"></script>
 </body>
 </html>

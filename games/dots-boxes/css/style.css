@@ -45,17 +45,6 @@ body::before {
         radial-gradient(circle at 18% 82%, rgba(232, 16, 58, 0.15), transparent 52%);
 }
 
-.container {
-    max-width: 980px;
-    margin: 0 auto;
-    padding: 20px 16px 40px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    position: relative;
-    z-index: 1;
-}
-
 .back-link {
     align-self: flex-start;
     color: var(--ink);
@@ -91,15 +80,6 @@ body::before {
     margin: 10px 0 16px;
     color: var(--ink);
     text-shadow: 3px 4px 0 rgba(0, 0, 0, 0.18);
-}
-
-.hud {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
-    margin-bottom: 14px;
-    width: 100%;
-    max-width: 920px;
 }
 
 .hud-item {
@@ -167,9 +147,8 @@ body::before {
 .options {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 8px;
     justify-content: center;
-    margin-bottom: 14px;
 }
 
 .opt-group {
@@ -231,8 +210,8 @@ body::before {
 }
 
 .record {
-    margin-top: 12px;
-    font-size: 0.9rem;
+    margin-top: 6px;
+    font-size: 0.85rem;
     font-weight: 700;
     color: var(--ink);
     text-align: center;
@@ -240,25 +219,13 @@ body::before {
 
 .canvas-wrapper {
     position: relative;
-    width: 100%;
-    max-width: 920px;
-    border: var(--panel-border);
-    box-shadow: var(--panel-shadow);
-    border-radius: var(--card-radius);
-    overflow: hidden;
-    background: #fffdf5;
     touch-action: none;
-    transition: box-shadow 0.2s ease;
 }
-
-.canvas-wrapper[data-turn="1"] { box-shadow: 6px 6px 0 var(--p1); }
-.canvas-wrapper[data-turn="2"] { box-shadow: 6px 6px 0 var(--p2); }
 
 .game-stage {
     display: block;
     width: 100%;
     height: auto;
-    background: #ffffff;
     touch-action: none;
 }
 
@@ -274,7 +241,6 @@ body::before {
     display: flex;
     justify-content: center;
     align-items: center;
-    background: rgba(255, 255, 255, 0.72);
     z-index: 10;
     transition: opacity 0.25s ease;
 }
@@ -330,27 +296,6 @@ body::before {
 .overlay-btn:hover {
     transform: translate(-2px, -2px);
     box-shadow: 5px 5px 0 var(--ink);
-}
-
-.controls-hint {
-    margin-top: 14px;
-    font-size: 0.9rem;
-    font-weight: 700;
-    text-align: center;
-    background: #ffffff;
-    border: var(--panel-border);
-    box-shadow: var(--panel-shadow);
-    border-radius: 999px;
-    padding: 0.35rem 1.1rem;
-    max-width: 900px;
-}
-
-.controls-hint span {
-    color: var(--ink);
-}
-
-.mobile-hint {
-    display: none;
 }
 
 .how-to-play {
@@ -410,80 +355,6 @@ body::before {
     color: var(--ink);
 }
 
-body.has-touch .desktop-hint { display: none; }
-body.has-touch .mobile-hint { display: inline; }
-
-@media (pointer: fine) {
-    .desktop-hint { display: inline; }
-    .mobile-hint { display: none; }
-}
-
-/* ===== Layout: square board sized to the viewport ===== */
-body {
-    --board-w: min(640px, calc(100vw - 32px), calc(100dvh - 330px));
-}
-
-.hud,
-.options,
-.how-to-play {
-    width: 100%;
-    max-width: max(var(--board-w), 560px);
-}
-
-.canvas-wrapper {
-    width: var(--board-w);
-    max-width: var(--board-w);
-    min-width: 260px;
-}
-
-@media (max-width: 600px) {
-    body {
-        --board-w: min(calc(100vw - 20px), calc(100dvh - 300px));
-    }
-
-    .title {
-        font-size: 2rem;
-        margin: 6px 0 10px;
-    }
-
-    .container {
-        padding: 14px 10px 72px;
-    }
-
-    .hud {
-        gap: 8px;
-        margin-bottom: 10px;
-    }
-
-    .hud-item {
-        min-height: 54px;
-        padding: 0.4rem 0.5rem;
-    }
-
-    .hud-value {
-        font-size: 1.25rem;
-    }
-
-    .hud-turn {
-        font-size: 1rem;
-    }
-
-    .options {
-        gap: 6px;
-        margin-bottom: 10px;
-    }
-
-    .opt-btn {
-        font-size: 0.88rem;
-        padding: 0.3rem 0.6rem;
-    }
-
-    .controls-hint {
-        font-size: 0.82rem;
-        padding: 0.3rem 0.8rem;
-    }
-}
-
 /* Touch: mode / size buttons get a 40 px+ tap target. */
 body.has-touch .opt-btn {
     min-height: 42px;
@@ -491,99 +362,10 @@ body.has-touch .opt-btn {
 
 @media (prefers-reduced-motion: reduce) {
     .hud-item.player,
-    .canvas-wrapper,
     .new-btn,
     .opt-btn {
         transition: none !important;
     }
-}
-
-/* Phone landscape (and any short, wide window): square board on the left,
-   sized by height; header, scores, options and hint stacked on the right.
-   Must stay LAST so it beats the portrait sizing rules above. */
-@media (orientation: landscape) and (max-height: 500px) {
-    body {
-        --side-w: clamp(220px, 34vw, 320px);
-        --board-w: min(calc(100dvh - 28px), calc(100vw - var(--side-w) - 38px));
-        min-height: 100dvh;
-    }
-    .container {
-        display: grid;
-        grid-template-columns: var(--board-w) minmax(0, 1fr);
-        grid-template-rows: auto auto auto auto auto 1fr;
-        grid-template-areas:
-            "board back"
-            "board title"
-            "board hud"
-            "board options"
-            "board record"
-            "board hint";
-        column-gap: 14px;
-        row-gap: 8px;
-        align-items: start;
-        max-width: none;
-        min-height: 100dvh;
-        padding: 8px 12px;
-    }
-    .canvas-wrapper {
-        grid-area: board;
-        align-self: center;
-        width: var(--board-w);
-        max-width: none;
-        min-width: 0;
-    }
-    .back-link {
-        grid-area: back;
-        justify-self: start;
-        font-size: 0.9rem;
-        padding: 0.2rem 0.6rem;
-        border-width: 3px;
-        box-shadow: 3px 3px 0 var(--ink);
-    }
-    .title { grid-area: title; justify-self: center; font-size: 1.6rem; margin: 0; }
-    .hud { grid-area: hud; gap: 6px; margin: 0; max-width: none; }
-    .hud-item {
-        min-height: 0;
-        gap: 0;
-        padding: 0.3rem 0.2rem;
-        border-width: 3px;
-        box-shadow: 3px 3px 0 var(--ink);
-    }
-    .hud-label { font-size: 0.72rem; white-space: nowrap; }
-    .hud-value { font-size: 1.05rem; min-width: 0; }
-    .hud-turn { font-size: 0.9rem; white-space: nowrap; }
-    .options {
-        grid-area: options;
-        display: flex;
-        flex-direction: column;
-        align-items: stretch;
-        gap: 6px;
-        margin: 0;
-        max-width: none;
-    }
-    .opt-group { display: flex; }
-    .opt-btn {
-        flex: 1 1 0;
-        font-size: 0.82rem;
-        padding: 0.2rem 0.3rem;
-        white-space: nowrap;
-    }
-    body.has-touch .opt-btn { min-height: 40px; }
-    .record { grid-area: record; margin: 0; font-size: 0.8rem; }
-    .controls-hint {
-        grid-area: hint;
-        align-self: end;
-        justify-self: stretch;
-        margin: 0 0 6px;
-        font-size: 0.78rem;
-        border-width: 3px;
-        box-shadow: 3px 3px 0 var(--ink);
-    }
-    body.has-touch .controls-hint,
-    .how-to-play { display: none; }
-    .overlay-content { padding: 0.7rem 1rem; border-width: 3px; box-shadow: 4px 4px 0 var(--ink); }
-    .overlay-message { font-size: 1.4rem; margin-bottom: 2px; }
-    .overlay-subtext { font-size: 0.85rem; margin-bottom: 6px; }
 }
 
 /* Text that sits directly on the animated sky. The sky cycles through night (and can
@@ -596,23 +378,33 @@ body.has-touch .opt-btn {
 }
 .title, .record { color: var(--sky-ink); }
 
-/* ===== Desktop: board fills the window (css/desktop-fit.css in the hub) ===== */
-body.fit {
-    --fit-ar: 1;
+/* ===== Frameless layout (css/stage.css in the hub) ===== */
+body.dots-game.stage.stage .stage-hud > .hud-item {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 180px;
+    padding: 4px 6px;
 }
 
-@media (min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 5/4) {
-    .container > .hud {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
+body.stage.stage .hud-value { font-size: 1.25rem; }
+body.stage.stage .hud-turn { font-size: 1rem; white-space: nowrap; }
 
-    .container > .hud > :last-child:nth-child(odd) {
-        grid-column: auto;
-    }
+/* The dots and lines sit straight on the page. */
+body.stage.stage .stage-play {
+    position: relative;
+}
 
-    .options,
-    .record {
-        width: 100%;
-        max-width: none;
-    }
+/* The result card floats on the finished board. */
+body.stage.stage .stage-play > .overlay {
+    background: transparent;
+}
+
+.options .opt-btn { white-space: nowrap; }
+
+@media (max-width: 420px) {
+    body.stage.stage .opt-btn { font-size: 0.88rem; padding-left: 0.55rem; padding-right: 0.55rem; }
+}
+
+@media (max-width: 360px) {
+    body.dots-game.stage.stage .opt-btn { font-size: 0.8rem; letter-spacing: 0.02em; padding-left: 0.4rem; padding-right: 0.4rem; }
 }

@@ -47,16 +47,6 @@ body::before {
         radial-gradient(circle at 20% 82%, rgba(255, 230, 0, 0.12), transparent 55%);
 }
 
-.container {
-    width: 100%;
-    max-width: 640px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    position: relative;
-    z-index: 1;
-}
-
 .back-link {
     position: absolute;
     top: 0;
@@ -96,14 +86,6 @@ body::before {
 }
 
 /* ===== HUD ===== */
-.hud {
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 8px;
-    margin-bottom: 12px;
-    width: 100%;
-}
-
 .hud-item {
     display: flex;
     flex-direction: column;
@@ -148,7 +130,8 @@ body::before {
     align-items: center;
     gap: 8px;
     width: 100%;
-    margin-bottom: 8px;
+    max-width: 560px;
+    margin: 0 auto;
 }
 
 .tool-btn,
@@ -197,8 +180,9 @@ body::before {
 
 .valve-bar {
     width: 100%;
+    max-width: 560px;
     height: 10px;
-    margin-bottom: 10px;
+    margin: 0 auto 10px;
     background: #ffffff;
     border: 3px solid var(--ink);
     border-radius: 999px;
@@ -219,13 +203,6 @@ body::before {
 /* ===== Board ===== */
 .canvas-wrapper {
     position: relative;
-    width: 100%;
-    aspect-ratio: 1;
-    border: var(--panel-border);
-    box-shadow: var(--panel-shadow);
-    border-radius: var(--card-radius);
-    overflow: hidden;
-    background: #fffdf5;
     touch-action: none;
 }
 
@@ -250,17 +227,15 @@ body::before {
     display: none;
     justify-content: center;
     align-items: center;
-    background: rgba(255, 255, 255, 0.82);
     z-index: 10;
 }
 
 .overlay.active { display: flex; }
 
-/* Results sit at the bottom over a light veil so the board stays readable. */
+/* Results sit at the bottom so the board stays readable. */
 .overlay.soft {
     align-items: flex-end;
     padding-bottom: 4%;
-    background: rgba(255, 255, 255, 0.25);
 }
 
 .overlay.soft .overlay-content { padding: 0.8rem 1.2rem; }
@@ -335,20 +310,6 @@ body::before {
 }
 
 /* ===== Hints & How to play ===== */
-.controls-hint {
-    margin-top: 14px;
-    font-size: 0.85rem;
-    font-weight: 700;
-    text-align: center;
-    background: #ffffff;
-    border: 3px solid var(--ink);
-    box-shadow: 4px 4px 0 var(--ink);
-    border-radius: 999px;
-    padding: 0.35rem 1.1rem;
-}
-
-.mobile-hint { display: none; }
-
 .how-to-play {
     margin-top: 18px;
     width: 100%;
@@ -403,39 +364,7 @@ body::before {
     50%      { transform: translateY(-2px); }
 }
 
-@media (max-width: 600px) {
-    body { padding: 8px 8px 72px; }
-
-    .back-link {
-        position: static;
-        align-self: flex-start;
-        margin: 0 0 8px 2px;
-        font-size: 0.88rem;
-        padding: 0.22rem 0.62rem;
-        box-shadow: 3px 3px 0 var(--ink);
-    }
-
-    .title {
-        font-size: 1.7rem;
-        margin: 0 0 10px;
-    }
-
-    .hud {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 6px;
-    }
-
-    .hud-item { min-height: 46px; padding: 0.3rem; }
-    .hud-value { font-size: 1.05rem; }
-
-    .overlay-message { font-size: 1.5rem; }
-    .overlay-content { padding: 1rem; }
-}
-
 @media (hover: none) and (pointer: coarse) {
-    .desktop-hint { display: none; }
-    .mobile-hint { display: inline; }
-
     .tool-btn-valve {
         animation: flow-touch-bob 2.4s ease-in-out infinite;
     }
@@ -450,71 +379,6 @@ body::before {
     }
 }
 
-/* ===== Phone landscape: board on the left sized by height, HUD on the right ===== */
-@media (orientation: landscape) and (max-height: 500px) {
-    body { padding: 8px; align-items: center; min-height: 100dvh; }
-
-    .container {
-        --board: min(calc(100dvh - 16px), calc(100vw - 16px - 12px - 240px));
-        max-width: none;
-        display: grid;
-        grid-template-columns: var(--board) minmax(0, 1fr);
-        grid-template-rows: auto auto auto auto 1fr;
-        grid-template-areas:
-            "board back"
-            "board title"
-            "board hud"
-            "board tools"
-            "board valve";
-        column-gap: 12px;
-        align-items: start;
-    }
-
-    .canvas-wrapper {
-        grid-area: board;
-        width: var(--board);
-        height: var(--board);
-        box-shadow: 4px 4px 0 var(--ink);
-    }
-
-    .back-link {
-        grid-area: back;
-        position: static;
-        justify-self: start;
-        margin: 0 0 6px;
-        font-size: 0.88rem;
-        padding: 0.22rem 0.62rem;
-        box-shadow: 3px 3px 0 var(--ink);
-    }
-
-    .title { grid-area: title; font-size: 1.5rem; margin: 0 0 6px; }
-
-    .hud {
-        grid-area: hud;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 6px;
-        margin-bottom: 10px;
-    }
-
-    .hud-item { min-height: 42px; padding: 0.25rem; box-shadow: 3px 3px 0 var(--ink); }
-    .hud-value { font-size: 1rem; }
-    .hud-value.drops { font-size: 0.85rem; }
-
-    .toolbar { grid-area: tools; }
-    .tool-btn { min-height: 44px; }
-    .icon-btn { min-width: 44px; min-height: 44px; }
-
-    .valve-bar { grid-area: valve; margin-bottom: 0; }
-
-    .controls-hint,
-    .how-to-play { display: none; }
-
-    .overlay-content { padding: 0.8rem 1rem; }
-    .overlay-message { font-size: 1.4rem; }
-    .overlay-subtext { font-size: 0.88rem; margin: 4px 0 10px; }
-    .overlay-btn { padding: 8px 16px; font-size: 1rem; }
-}
-
 /* Text that sits directly on the animated sky. The sky cycles through night (and can
    be locked to Night in Settings), so fixed dark ink became unreadable. Pick dark or
    light ink from the current sky colour (browsers without relative colours keep the
@@ -525,22 +389,28 @@ body::before {
 }
 .title { color: var(--sky-ink); }
 
-/* ===== Desktop: board fills the window (css/desktop-fit.css in the hub) ===== */
-body.fit {
-    --fit-ar: 1;
+/* ===== Frameless layout (css/stage.css in the hub) ===== */
+body.flow-game.stage.stage .stage-hud {
+    gap: 6px;
 }
 
-@media (min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 5/4) {
-    .container > .hud {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
+/* Six readouts: two rows of three on a phone, one row where there is room. */
+body.flow-game.stage.stage .stage-hud > .hud-item {
+    flex: 1 1 28%;
+    max-width: 140px;
+    min-width: 0;
+    padding: 2px 4px;
+}
 
-    .toolbar {
-        flex-wrap: wrap;
-        justify-content: center;
-    }
+@media (min-width: 900px) {
+    body.flow-game.stage.stage .stage-hud > .hud-item { flex: 0 1 100px; }
+}
 
-    .valve-bar {
-        margin-bottom: 14px;
-    }
+body.stage.stage .stage-play {
+    position: relative;
+}
+
+/* Menus and results float over the pipes. */
+body.stage.stage .stage-play > .overlay {
+    background: transparent;
 }

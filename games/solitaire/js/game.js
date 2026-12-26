@@ -5,8 +5,10 @@ import Phaser from 'phaser';
 
     const stageEl = document.getElementById('game-stage');
     const TOUCH_DEVICE = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
-    // Portrait table only on narrow portrait screens; a landscape phone gets the wide table.
-    const NARROW = window.innerWidth < 700 && window.innerWidth <= window.innerHeight;
+    // The table takes the shape of the room it has: upright on phones and tablets,
+    // wide in a wide PC window.
+    const ROOM = { w: stageEl.clientWidth || window.innerWidth, h: stageEl.clientHeight || window.innerHeight };
+    const NARROW = ROOM.h >= ROOM.w;
 
     const movesEl = document.getElementById('moves');
     const timeEl = document.getElementById('time');
@@ -24,14 +26,15 @@ import Phaser from 'phaser';
 
     // ── Table geometry (portrait layout on narrow screens) ──
     const W = NARROW ? 600 : 960;
-    const H = NARROW ? 900 : 760;
-    const CW = NARROW ? 76 : 110;
+    const H = NARROW ? Math.round(Math.min(1250, Math.max(760, W * ROOM.h / ROOM.w))) : 760;
+    const CW = NARROW ? 80 : 110;
     const CH = Math.round(CW * 1.4);
     const GAP = (W - 7 * CW) / 8;
     const TOP = NARROW ? 14 : 20;
     const TAB_Y = TOP + CH + (NARROW ? 18 : 26);
     const FD = Math.round(CH * 0.11);
-    const FU = Math.round(CH * 0.27);
+    // A long table fans the face-up cards further apart, so they are easier to pick up.
+    const FU = Math.round(CH * (H > 950 ? 0.34 : 0.27));
     const FU_MIN = Math.round(CH * 0.13);
     const BOTTOM = H - 10;
     const RADIUS = NARROW ? 7 : 9;
@@ -40,7 +43,6 @@ import Phaser from 'phaser';
 
     const INK = 0x111111;
     const RED = 0xe8103a;
-    const FELT = 0x1f8a5b;
     const CANARY = 0xffe600;
 
     const SUITS = ['spade', 'heart', 'diamond', 'club'];
@@ -169,13 +171,7 @@ import Phaser from 'phaser';
         makeTextures() {
             const g = this.make.graphics({}, false);
 
-            // Felt table with halftone dots and empty-slot outlines.
-            g.fillStyle(FELT, 1);
-            g.fillRect(0, 0, W, H);
-            g.fillStyle(0x0b5a37, 0.35);
-            for (let y = 0; y < H; y += 14) {
-                for (let x = (y / 14) % 2 ? 7 : 0; x < W; x += 14) g.fillCircle(x, y, 2.2);
-            }
+            // Empty-slot outlines. The felt itself is the page (css/style.css).
             const slot = (x, y) => {
                 g.fillStyle(0x0b5a37, 0.45);
                 g.fillRoundedRect(x, y, CW, CH, RADIUS);
@@ -937,25 +933,26 @@ import Phaser from 'phaser';
     });
 
     if (TOUCH_DEVICE) document.body.classList.add('has-touch');
-    // Lets the CSS size the board by height (phone landscape) for whichever table geometry was dealt.
-    document.body.style.setProperty('--board-ratio', String(W / H));
-
     function boot() {
         const game = new Phaser.Game({
             type: Phaser.AUTO,
             parent: stageEl,
             width: W,
             height: H,
-            backgroundColor: '#1f8a5b',
+            transparent: true,
             scale: {
-                mode: Phaser.Scale.WIDTH_CONTROLS_HEIGHT,
-                autoCenter: Phaser.Scale.NO_CENTER
+                mode: Phaser.Scale.FIT,
+                autoCenter: Phaser.Scale.CENTER_BOTH
             },
             input: { activePointers: 2 },
             render: { powerPreference: 'high-performance', antialias: true },
             scene: [SolitaireScene]
         });
         window.__solPhaserGame = game;
+        if (typeof ResizeObserver === 'function') {
+            new ResizeObserver(() => { if (game.isBooted) game.scale.refresh(); }).observe(stageEl);
+        }
+        game.events.once('ready', () => game.scale.refresh());
     }
 
     // Card faces are baked once, so wait (briefly) for the web fonts first.

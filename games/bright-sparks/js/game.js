@@ -45,7 +45,7 @@ const ordinal = n => {
 };
 
 function show(name) {
-    if (screen !== name) window.scrollTo(0, 0);
+    if (screen !== name) document.querySelector('.stage-root').scrollTop = 0;
     screen = name;
     document.body.dataset.screen = name;
     for (const id of SCREENS) $(`screen-${id}`).hidden = id !== name;

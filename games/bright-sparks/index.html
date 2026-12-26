@@ -9,10 +9,11 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=2">
+    <link rel="stylesheet" href="css/style.css?v=3">
+    <link rel="stylesheet" href="../../css/stage.css?v=1">
 </head>
-<body class="comic-game spark-game" data-screen="home">
-    <div role="main" class="container">
+<body class="comic-game spark-game stage" data-screen="home">
+    <div role="main" class="container stage-root">
         <div class="masthead">
             <a href="../../" class="back-link">&larr; Back to Hub</a>
             <h1 class="title">Bright Sparks</h1>
@@ -142,7 +143,7 @@
         </section>
 
         <!-- Host lobby -->
-        <section class="screen stage" id="screen-lobby" aria-label="Waiting for players" hidden>
+        <section class="screen studio" id="screen-lobby" aria-label="Waiting for players" hidden>
             <div class="bulbs" aria-hidden="true"></div>
             <div class="lobby-top">
                 <div class="lobby-how">
@@ -167,7 +168,7 @@
         </section>
 
         <!-- Player, before the first question -->
-        <section class="screen stage" id="screen-wait" aria-label="You are in" hidden>
+        <section class="screen studio" id="screen-wait" aria-label="You are in" hidden>
             <div class="bulbs" aria-hidden="true"></div>
             <div class="wait-avatar" id="wait-avatar" aria-hidden="true"></div>
             <p class="wait-title">You&rsquo;re in!</p>
@@ -183,7 +184,7 @@
         </section>
 
         <!-- The question -->
-        <section class="screen stage" id="screen-play" aria-label="Question" hidden>
+        <section class="screen studio" id="screen-play" aria-label="Question" hidden>
             <div class="bulbs" aria-hidden="true"></div>
             <div class="play-meta">
                 <span class="pill" id="play-number"></span>
@@ -219,7 +220,7 @@
         </section>
 
         <!-- Leaderboard between questions (host) -->
-        <section class="screen stage" id="screen-board" aria-label="Leaderboard" hidden>
+        <section class="screen studio" id="screen-board" aria-label="Leaderboard" hidden>
             <div class="bulbs" aria-hidden="true"></div>
             <h2 class="stage-heading">Leaderboard</h2>
             <ol class="board team-board" id="team-board" aria-label="Teams" hidden></ol>
@@ -231,7 +232,7 @@
         </section>
 
         <!-- Podium -->
-        <section class="screen stage" id="screen-final" aria-label="Final results" hidden>
+        <section class="screen studio" id="screen-final" aria-label="Final results" hidden>
             <div class="bulbs" aria-hidden="true"></div>
             <h2 class="stage-heading" id="final-heading">The brightest sparks</h2>
             <p class="final-line" id="final-line"></p>
@@ -265,12 +266,13 @@
     </div>
 
     <script src="../../js/fullscreen.js?v=1"></script>
+    <script src="../../js/stage.js?v=1" data-orient="portrait"></script>
     <script src="../../js/hub-scores.js?v=2"></script>
     <script src="../../js/hub-net.js?v=1"></script>
     <script src="js/spark-cursor.js?v=1"></script>
     <script src="js/spark-ambient.js?v=1"></script>
     <script src="js/spark-sound.js?v=2"></script>
-    <script src="js/game.js?v=2"></script>
+    <script src="js/game.js?v=3"></script>
     <script src="js/spark-settings.js?v=1"></script>
 </body>
 </html>

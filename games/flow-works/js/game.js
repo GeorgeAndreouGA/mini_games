@@ -24,7 +24,9 @@ import Phaser from 'phaser';
     const SHAPES = { straight: N | S, elbow: N | E, tee: N | E | S, cross: N | E | S | W };
     const PERIOD = { straight: 2, elbow: 4, tee: 4, cross: 1 };
 
-    const SIZE = 720; // internal canvas resolution (square, scaled to fit)
+    const SIZE = 720; // internal canvas width (scaled to fit)
+    const PAD = 12;
+    const MAX_EXTRA_ROWS = 2;
     const COLORS = {
         bg: 0xfff7e6,
         bgLive: 0xdff4ff,
@@ -56,6 +58,8 @@ import Phaser from 'phaser';
     // ── DOM ──
     const $ = (id) => document.getElementById(id);
     const el = {
+        play: document.querySelector('.stage-play'),
+        wrapper: $('canvas-wrapper'),
         stage: $('game-stage'),
         level: $('level'),
         score: $('score'),
@@ -88,16 +92,24 @@ import Phaser from 'phaser';
         return Math.min(8, 5 + Math.floor((level - 1) / 3));
     }
 
-    function buildTree(size, sr, sc) {
-        const masks = Array.from({ length: size }, () => new Array(size).fill(0));
-        const seen = Array.from({ length: size }, () => new Array(size).fill(false));
+    // A tall screen gets a few more rows than columns, so the pipes fill it.
+    function extraRows(cols) {
+        const w = el.play.clientWidth;
+        const h = el.play.clientHeight;
+        if (!w || !h) return 0;
+        return Math.max(0, Math.min(MAX_EXTRA_ROWS, Math.floor(cols * h / w - cols)));
+    }
+
+    function buildTree(rows, cols, sr, sc) {
+        const masks = Array.from({ length: rows }, () => new Array(cols).fill(0));
+        const seen = Array.from({ length: rows }, () => new Array(cols).fill(false));
         const stack = [[sr, sc]];
         seen[sr][sc] = true;
         while (stack.length) {
             const [r, c] = stack[stack.length - 1];
             const options = DIRS.filter((d) => {
                 const nr = r + d.dr, nc = c + d.dc;
-                return nr >= 0 && nc >= 0 && nr < size && nc < size && !seen[nr][nc];
+                return nr >= 0 && nc >= 0 && nr < rows && nc < cols && !seen[nr][nc];
             });
             if (!options.length) { stack.pop(); continue; }
             const d = options[Math.floor(Math.random() * options.length)];
@@ -119,23 +131,24 @@ import Phaser from 'phaser';
     }
 
     function generatePuzzle(level) {
-        const size = boardSize(level);
-        const wantMin = Math.min(2 + Math.floor((level - 1) / 2), size - 1);
+        const cols = boardSize(level);
+        const rows = cols + extraRows(cols);
+        const wantMin = Math.min(2 + Math.floor((level - 1) / 2), cols - 1);
         const wantMax = wantMin + 2;
         let best = null;
 
         for (let attempt = 0; attempt < 300; attempt++) {
             // Pump somewhere in the inner area so it can feed several directions.
-            const sr = 1 + Math.floor(Math.random() * (size - 2));
-            const sc = 1 + Math.floor(Math.random() * (size - 2));
-            const masks = buildTree(size, sr, sc);
+            const sr = 1 + Math.floor(Math.random() * (rows - 2));
+            const sc = 1 + Math.floor(Math.random() * (cols - 2));
+            const masks = buildTree(rows, cols, sr, sc);
             let leaves = 0;
-            for (let r = 0; r < size; r++) {
-                for (let c = 0; c < size; c++) {
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
                     if ((r !== sr || c !== sc) && bitCount(masks[r][c]) === 1) leaves++;
                 }
             }
-            const cand = { size, sr, sc, masks, leaves };
+            const cand = { sr, sc, masks, leaves };
             const score = leaves < wantMin ? wantMin - leaves : leaves > wantMax ? leaves - wantMax : 0;
             if (!best || score < best.score) best = Object.assign(cand, { score });
             if (score === 0) break;
@@ -144,9 +157,9 @@ import Phaser from 'phaser';
         const { sr, sc, masks } = best;
         const tiles = [];
         let par = 0;
-        for (let r = 0; r < size; r++) {
+        for (let r = 0; r < rows; r++) {
             const row = [];
-            for (let c = 0; c < size; c++) {
+            for (let c = 0; c < cols; c++) {
                 const mask = masks[r][c];
                 if (r === sr && c === sc) {
                     row.push({ r, c, kind: 'source', base: mask, rot: 0, fixed: true });
@@ -176,7 +189,7 @@ import Phaser from 'phaser';
         }
         pipes.forEach((t) => { t.startRot = t.rot; });
 
-        return { size, sr, sc, tiles, par };
+        return { rows, cols, sr, sc, tiles, par };
     }
 
     const openings = (t) => rotMask(t.base, t.rot);
@@ -184,8 +197,8 @@ import Phaser from 'phaser';
     // Walk the pipes joined to the pump. Returns the reached tiles with their
     // depth (for the water animation) and every open end the water hits.
     function traceWater(puzzle) {
-        const { size, sr, sc, tiles } = puzzle;
-        const depth = Array.from({ length: size }, () => new Array(size).fill(-1));
+        const { rows, cols, sr, sc, tiles } = puzzle;
+        const depth = Array.from({ length: rows }, () => new Array(cols).fill(-1));
         const order = [];
         const leaks = [];
         const queue = [[sr, sc]];
@@ -198,7 +211,7 @@ import Phaser from 'phaser';
             DIRS.forEach((d) => {
                 if (!(m & d.bit)) return;
                 const nr = r + d.dr, nc = c + d.dc;
-                const inside = nr >= 0 && nc >= 0 && nr < size && nc < size;
+                const inside = nr >= 0 && nc >= 0 && nr < rows && nc < cols;
                 if (!inside || !(openings(tiles[nr][nc]) & d.opp)) {
                     leaks.push({ tile: t, dir: d, depth: depth[r][c] });
                     return;
@@ -237,7 +250,6 @@ import Phaser from 'phaser';
 
         create() {
             scene = this;
-            this.cameras.main.setBackgroundColor('#fffdf5');
             if (this.input.mouse) this.input.mouse.disableContextMenu();
             this.input.on('gameobjectdown', this.onTileDown, this);
             this.input.on('gameobjectover', (p, obj) => { if (obj.tile) { this.hoverTile = obj.tile; this.drawCursor(); } });
@@ -275,7 +287,7 @@ import Phaser from 'phaser';
         startLevel() {
             this.puzzle = generatePuzzle(this.level);
             this.moves = 0;
-            const cells = this.puzzle.size * this.puzzle.size;
+            const cells = this.puzzle.rows * this.puzzle.cols;
             const ramp = Math.max(0.7, 1 - 0.025 * (this.level - 1));
             this.timeTotal = Math.round((20 + cells * 1.6) * ramp);
             this.timeLeft = this.timeTotal;
@@ -333,9 +345,12 @@ import Phaser from 'phaser';
             this.tweens.killAll();
             this.time.removeAllEvents();
 
-            const { size, tiles } = this.puzzle;
-            const pad = 12;
-            const cs = (SIZE - pad * 2) / size;
+            const { rows, cols, tiles } = this.puzzle;
+            const pad = PAD;
+            const cs = (SIZE - pad * 2) / cols;
+            const height = Math.round(pad * 2 + rows * cs);
+            if (this.scale.height !== height) this.scale.setGameSize(SIZE, height);
+            el.wrapper.style.setProperty('--stage-ar', String(SIZE / height));
             this.cs = cs;
             this.pad = pad;
             this.boardLayer = this.add.container(0, 0);
@@ -437,10 +452,10 @@ import Phaser from 'phaser';
 
         moveSel(dr, dc) {
             if (this.state !== 'play') return;
-            const size = this.puzzle.size;
+            const { rows, cols } = this.puzzle;
             if (this.sel.visible) {
-                this.sel.r = Phaser.Math.Clamp(this.sel.r + dr, 0, size - 1);
-                this.sel.c = Phaser.Math.Clamp(this.sel.c + dc, 0, size - 1);
+                this.sel.r = Phaser.Math.Clamp(this.sel.r + dr, 0, rows - 1);
+                this.sel.c = Phaser.Math.Clamp(this.sel.c + dc, 0, cols - 1);
             }
             this.sel.visible = true;
             this.drawCursor();
@@ -479,7 +494,7 @@ import Phaser from 'phaser';
 
             const { order, depth, leaks } = traceWater(this.puzzle);
             const instant = noMotion();
-            const step = instant ? 0 : Math.max(55, 140 - this.puzzle.size * 10);
+            const step = instant ? 0 : Math.max(55, 140 - this.puzzle.cols * 10);
             let maxDepth = 0;
 
             order.forEach((t) => {
@@ -912,7 +927,7 @@ import Phaser from 'phaser';
         parent: el.stage,
         width: SIZE,
         height: SIZE,
-        backgroundColor: '#fffdf5',
+        transparent: true,
         antialias: true,
         scale: {
             mode: Phaser.Scale.FIT,

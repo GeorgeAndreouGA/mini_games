@@ -47,6 +47,9 @@ import Phaser from 'phaser';
 
     let activeScene = null;
 
+    // The canvas is drawn at the screen's own resolution so big cards stay sharp.
+    const DPR = Math.min(window.devicePixelRatio || 1, 2);
+
     class MemoryScene extends Phaser.Scene {
         constructor() {
             super('MemoryScene');
@@ -63,7 +66,6 @@ import Phaser from 'phaser';
 
         create() {
             activeScene = this;
-            this.cameras.main.setBackgroundColor('#ffffff');
             this.board = this.add.container(0, 0);
             this.input.topOnly = true;
             this.input.on('pointerdown', this.onBoardPointerDown, this);
@@ -107,20 +109,27 @@ import Phaser from 'phaser';
             const cfg = DIFFICULTIES[this.currentDifficulty];
             const width = this.scale.width;
             const height = this.scale.height;
-            const margin = Math.round(width * 0.06);
-            const gap = Math.max(8, Math.round(width * 0.014));
-            const availableW = width - margin * 2;
-            const availableH = height - margin * 2;
-            const cardW = Math.floor((availableW - gap * (cfg.cols - 1)) / cfg.cols);
-            const cardH = Math.floor((availableH - gap * (cfg.rows - 1)) / cfg.rows);
-            const boardW = cardW * cfg.cols + gap * (cfg.cols - 1);
-            const boardH = cardH * cfg.rows + gap * (cfg.rows - 1);
+            // A tall screen takes more rows than columns, a wide one the other way round.
+            const tall = height >= width;
+            const short = Math.min(cfg.cols, cfg.rows);
+            const long = Math.max(cfg.cols, cfg.rows);
+            const cols = tall ? short : long;
+            const rows = tall ? long : short;
+            const gap = Math.round(Math.max(8 * DPR, Math.min(width, height) * 0.022));
+            const edge = 4 * DPR;
+            let cardW = Math.floor((width - edge * 2 - gap * (cols - 1)) / cols);
+            let cardH = Math.floor((height - edge * 2 - gap * (rows - 1)) / rows);
+            // Cards use the whole space, without turning into thin strips.
+            cardW = Math.min(cardW, Math.floor(cardH * 1.1));
+            cardH = Math.min(cardH, Math.floor(cardW * 1.45));
+            const boardW = cardW * cols + gap * (cols - 1);
+            const boardH = cardH * rows + gap * (rows - 1);
             const startX = Math.round((width - boardW) / 2 + cardW / 2);
             const startY = Math.round((height - boardH) / 2 + cardH / 2);
 
             return (index) => ({
-                x: startX + (index % cfg.cols) * (cardW + gap),
-                y: startY + Math.floor(index / cfg.cols) * (cardH + gap),
+                x: startX + (index % cols) * (cardW + gap),
+                y: startY + Math.floor(index / cols) * (cardH + gap),
                 w: cardW,
                 h: cardH
             });
@@ -178,7 +187,7 @@ import Phaser from 'phaser';
             const container = this.add.container(x, y);
 
             const back = this.add.rectangle(0, 0, w, h, 0xffffff);
-            back.setStrokeStyle(4, 0x111111, 1);
+            back.setStrokeStyle(3 * DPR, 0x111111, 1);
 
             const backText = this.add.text(0, 0, '?', {
                 fontFamily: 'Inter, sans-serif',
@@ -188,7 +197,7 @@ import Phaser from 'phaser';
             }).setOrigin(0.5, 0.5);
 
             const front = this.add.rectangle(0, 0, w, h, card.matched ? 0xe8ffe8 : 0xf3e8ff);
-            front.setStrokeStyle(4, 0x111111, 1);
+            front.setStrokeStyle(3 * DPR, 0x111111, 1);
             front.visible = showFront;
             back.visible = !showFront;
             backText.visible = !showFront;
@@ -209,7 +218,7 @@ import Phaser from 'phaser';
                 container.alpha = 1;
             } else {
                 container.alpha = 0;
-                container.y += 18;
+                container.y += 18 * DPR;
                 this.tweens.add({
                     targets: container,
                     alpha: 1,
@@ -329,18 +338,18 @@ import Phaser from 'phaser';
     }
 
     function getStageSize() {
-        const measured = Math.round((stageEl.getBoundingClientRect().width || stageEl.clientWidth || 560));
-        // The desktop layout (css/desktop-fit.css) gives a much wider frame.
-        return Math.max(220, Math.min(measured, 1200));
+        const rect = stageEl.getBoundingClientRect();
+        const side = (value) => Math.round(Math.max(200, Math.min(value || 560, 1600)) * DPR);
+        return { width: side(rect.width), height: side(rect.height) };
     }
 
     const initialSize = getStageSize();
     const game = new Phaser.Game({
         type: Phaser.AUTO,
         parent: 'game-stage',
-        width: initialSize,
-        height: initialSize,
-        backgroundColor: '#ffffff',
+        width: initialSize.width,
+        height: initialSize.height,
+        transparent: true,
         antialias: true,
         input: {
             activePointers: 3,
@@ -351,9 +360,9 @@ import Phaser from 'phaser';
 
     function resizeGame() {
         if (!game.isBooted) return;
-        const size = getStageSize();
-        if (game.scale.width === size && game.scale.height === size) return;
-        game.scale.resize(size, size);
+        const { width, height } = getStageSize();
+        if (game.scale.width === width && game.scale.height === height) return;
+        game.scale.resize(width, height);
         if (activeScene) activeScene.relayout();
     }
 
@@ -361,6 +370,8 @@ import Phaser from 'phaser';
     window.addEventListener('orientationchange', () => {
         window.setTimeout(resizeGame, 80);
     });
+    // The space for the cards also changes when the rows around it wrap.
+    if (typeof ResizeObserver === 'function') new ResizeObserver(resizeGame).observe(stageEl);
     // Phaser boots asynchronously; resizing before then throws.
     game.events.once('ready', resizeGame);
 

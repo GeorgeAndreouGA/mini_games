@@ -1,5 +1,5 @@
 import { Mini } from './base.js';
-import { view, PLAYERS, INK, WHITE, clamp, lerp, drawMascot, skyBands, playSound, motionOff } from '../common.js';
+import { view, PLAYERS, INK, WHITE, clamp, lerp, drawMascot, fullSky, playSound, motionOff } from '../common.js';
 import { Spring, hands } from '../anim.js';
 
 const STEP = 0.045;   // how far one press moves the knot (the knot wins at +/-1)
@@ -26,10 +26,11 @@ export class Tug extends Mini {
     }
 
     drawBg() {
-        const { W, H } = view;
+        const { W } = view;
         const g = this.s.bgG;
         const cx = this.cx;
-        skyBands(g, 0, 0, W, 330, 0x7dd3fc, 0xe0f2fe, 12);
+        const { left, right, bottom } = view;
+        fullSky(g, 0, 330, 0x7dd3fc, 0xe0f2fe, 12);
         // sun
         g.fillStyle(0xfde047, 1);
         g.fillCircle(W * 0.14, 150, 44);
@@ -50,19 +51,19 @@ export class Tug extends Mini {
         g.fillEllipse(W * 0.52, 372, 700, 120);
         // grass
         g.fillStyle(0x65a30d, 1);
-        g.fillRect(0, 394, W, H - 394);
+        g.fillRect(left, 394, right - left, bottom - 394);
         g.fillStyle(0x84cc16, 1);
-        g.fillRect(0, 394, W, 12);
+        g.fillRect(left, 394, right - left, 12);
         g.lineStyle(4, INK, 1);
-        g.lineBetween(0, 394, W, 394);
+        g.lineBetween(left, 394, right, 394);
         // mud pit
         g.fillStyle(MUD, 1);
-        g.fillRect(cx - 66, 394, 132, H - 394);
+        g.fillRect(cx - 66, 394, 132, bottom - 394);
         g.fillStyle(0x5a3416, 1);
         g.fillRect(cx - 66, 394, 132, 22);
         g.lineStyle(4, INK, 1);
-        g.lineBetween(cx - 66, 394, cx - 66, H);
-        g.lineBetween(cx + 66, 394, cx + 66, H);
+        g.lineBetween(cx - 66, 394, cx - 66, bottom);
+        g.lineBetween(cx + 66, 394, cx + 66, bottom);
         // goal lines + flags
         for (const p of [1, 2]) {
             const gx = cx + (p === 1 ? -SPAN : SPAN);
@@ -260,7 +261,7 @@ export class Tug extends Mini {
                 face: 'sad', feet: false, lookY: -0.2, t: clock, tears: !still && this.fall > 1.5
             });
             g.fillStyle(MUD, 1);
-            g.fillRect(cx - 62, gy + 22, 124, view.H - gy - 58);
+            g.fillRect(cx - 62, gy + 22, 124, view.bottom - gy - 58);
             g.lineStyle(4, 0x5a3416, 1);
             g.strokeEllipse(cx, gy + 22, 100 + (still ? 0 : Math.sin(this.t * 3) * 8), 14);
             g.fillStyle(0x92602f, 1);

@@ -1,5 +1,5 @@
 import { Mini } from './base.js';
-import { view, PLAYERS, INK, WHITE, clamp, lerp, rand, drawMascot, skyBands, playSound, motionOff } from '../common.js';
+import { view, PLAYERS, INK, WHITE, clamp, lerp, rand, drawMascot, fullSky, skyBands, playSound, motionOff } from '../common.js';
 import { Spring, hands } from '../anim.js';
 
 function drawHat(g, x, y, r, rot, color) {
@@ -68,11 +68,12 @@ export class SplashDraw extends Mini {
     }
 
     drawBg() {
-        const { W, H } = view;
+        const { W } = view;
         const g = this.s.bgG;
         const cx = this.cx;
-        skyBands(g, 0, 0, W, 190, 0x5b21b6, 0xdb2777, 10);
-        skyBands(g, 0, 190, W, 160, 0xdb2777, 0xfdba74, 8);
+        const { left, right, bottom } = view;
+        fullSky(g, 0, 190, 0x5b21b6, 0xdb2777, 10);
+        skyBands(g, left, 190, right - left, 160, 0xdb2777, 0xfdba74, 8);
         // sun
         g.fillStyle(0xfef08a, 1);
         g.fillCircle(cx, 356, 96);
@@ -83,22 +84,22 @@ export class SplashDraw extends Mini {
         // mesas
         g.fillStyle(0x7c2d12, 1);
         g.fillPoints([
-            { x: 0, y: 372 }, { x: 0, y: 300 }, { x: 90, y: 300 }, { x: 120, y: 270 }, { x: 230, y: 270 },
+            { x: left, y: 372 }, { x: left, y: 300 }, { x: 90, y: 300 }, { x: 120, y: 270 }, { x: 230, y: 270 },
             { x: 262, y: 310 }, { x: 330, y: 312 }, { x: 360, y: 372 }
         ], true, true);
         g.fillPoints([
             { x: W - 380, y: 372 }, { x: W - 350, y: 326 }, { x: W - 270, y: 326 }, { x: W - 240, y: 290 },
-            { x: W - 120, y: 290 }, { x: W - 92, y: 330 }, { x: W, y: 330 }, { x: W, y: 372 }
+            { x: W - 120, y: 290 }, { x: W - 92, y: 330 }, { x: right, y: 330 }, { x: right, y: 372 }
         ], true, true);
         g.fillStyle(0x9a3412, 1);
-        g.fillRect(0, 352, W, 30);
+        g.fillRect(left, 352, right - left, 30);
         // sand
         g.fillStyle(0xf8cf7c, 1);
-        g.fillRect(0, 392, W, H - 392);
+        g.fillRect(left, 392, right - left, bottom - 392);
         g.fillStyle(0xeab65a, 1);
-        for (let i = 0; i < 9; i++) g.fillRect((i * 163) % W, 432 + (i % 3) * 30, 70 + (i % 4) * 14, 6);
+        for (let i = 0; i < 9; i++) g.fillRect(left + ((i * 163) % (right - left)), 432 + (i % 3) * 30, 70 + (i % 4) * 14, 6);
         g.lineStyle(4, INK, 1);
-        g.lineBetween(0, 392, W, 392);
+        g.lineBetween(left, 392, right, 392);
         // cacti
         for (const cxp of [W * 0.07, W * 0.93]) {
             g.fillStyle(0x16a34a, 1);

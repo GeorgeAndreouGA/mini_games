@@ -31,12 +31,17 @@ export class HurdleDash extends Mini {
         this.drawBg();
     }
 
-    newLane(p) {
+    // The two lanes are the two halves of the screen.
+    laneEdges(p) {
         const half = view.W / 2;
-        const x0 = p === 1 ? 14 : half + 5;
-        const x1 = p === 1 ? half - 5 : view.W - 14;
+        const x0 = p === 1 ? view.left : half + 4;
+        const x1 = p === 1 ? half - 4 : view.right;
+        return { x0, x1, rx: x0 + (x1 - x0) * 0.25 };
+    }
+
+    newLane(p) {
         return {
-            p, x0, x1, rx: x0 + (x1 - x0) * 0.25,
+            p, ...this.laneEdges(p),
             d: 0, speed: 0, streak: 0, h: 0, vy: 0, grounded: true, lock: 0, stumble: 0,
             next: 0, hit: {}, done: false, spin: 0,
             jelly: new Spring(380, 13), endT: 0, hop: 0
@@ -44,44 +49,36 @@ export class HurdleDash extends Mini {
     }
 
     drawBg() {
-        const { H } = view;
         const g = this.s.bgG;
         const gy = this.gy;
+        const { top, bottom } = view;
         g.fillStyle(0x0f172a, 1);
-        g.fillRect(0, 0, view.W, H);
+        g.fillRect(view.left, top, view.right - view.left, bottom - top);
         for (const p of [1, 2]) {
             const L = this.lanes[p];
+            Object.assign(L, this.laneEdges(p));
             const w = L.x1 - L.x0;
-            const top = 82;
-            skyBands(g, L.x0, top, w, gy - top, p === 1 ? 0x38bdf8 : 0xfdba74, p === 1 ? 0xe0f2fe : 0xfef3c7, 12);
-            // far hills
+            const high = p === 1 ? 0x38bdf8 : 0xfdba74;
+            g.fillStyle(high, 1);
+            g.fillRect(L.x0, top, w, 83 - top);
+            skyBands(g, L.x0, 82, w, gy - 82, high, p === 1 ? 0xe0f2fe : 0xfef3c7, 12);
+            // far hills, kept inside the lane
             g.fillStyle(p === 1 ? 0x93c5fd : 0xfcd34d, 1);
-            for (let i = 0; i < 3; i++) {
-                const hx = L.x0 + w * (0.15 + i * 0.4);
-                const hw = w * 0.5;
-                g.fillEllipse(hx, gy - 8, hw, 120);
-            }
+            for (let i = 0; i < 3; i++) g.fillEllipse(L.x0 + w * (0.25 + i * 0.25), gy - 8, w * 0.5, 120);
             g.fillStyle(WHITE, 0.9);
-            g.fillEllipse(L.x0 + w * 0.3, top + 90, 90, 26);
-            g.fillEllipse(L.x0 + w * 0.7, top + 60, 70, 22);
+            g.fillEllipse(L.x0 + w * 0.3, 172, 90, 26);
+            g.fillEllipse(L.x0 + w * 0.7, 142, 70, 22);
             // track
             g.fillStyle(0xb45309, 1);
-            g.fillRect(L.x0, gy, w, 498 - gy);
+            g.fillRect(L.x0, gy, w, bottom - gy);
             g.fillStyle(0xd97706, 1);
             g.fillRect(L.x0, gy, w, 12);
             g.lineStyle(4, INK, 1);
             g.lineBetween(L.x0, gy, L.x1, gy);
         }
-        // cover hills that spill over the lane edges, then frame each lane
-        g.fillStyle(0x0f172a, 1);
-        g.fillRect(0, 0, this.lanes[1].x0, H);
-        g.fillRect(this.lanes[1].x1, 0, this.lanes[2].x0 - this.lanes[1].x1, H);
-        g.fillRect(this.lanes[2].x1, 0, view.W - this.lanes[2].x1, H);
-        for (const p of [1, 2]) {
-            const L = this.lanes[p];
-            g.lineStyle(5, PLAYERS[p].main, 1);
-            g.strokeRoundedRect(L.x0, 82, L.x1 - L.x0, 498 - 82, 10);
-        }
+        g.lineStyle(3, INK, 1);
+        g.lineBetween(view.W / 2 - 4, top, view.W / 2 - 4, bottom);
+        g.lineBetween(view.W / 2 + 4, top, view.W / 2 + 4, bottom);
     }
 
     begin() {

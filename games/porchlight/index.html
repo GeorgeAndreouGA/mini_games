@@ -9,15 +9,15 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=5">
-    <link rel="stylesheet" href="../../css/desktop-fit.css?v=2">
+    <link rel="stylesheet" href="css/style.css?v=6">
+    <link rel="stylesheet" href="../../css/stage.css?v=1">
 </head>
-<body class="comic-game porch-game fit">
-    <div role="main" class="container fit-root">
+<body class="comic-game porch-game stage">
+    <div role="main" class="container stage-root">
         <a href="../../" class="back-link">&larr; Back to Hub</a>
         <h1 class="title">Porchlight Stories</h1>
 
-        <div class="stage fit-board" id="stage">
+        <div class="porch-stage" id="stage">
             <canvas id="view" tabindex="0" role="application" aria-label="Your neighbourhood. Press Q or E to step through things you can use, then Enter."></canvas>
 
             <div class="hud" id="hud" hidden>
@@ -77,6 +77,11 @@
                 </div>
             </div>
 
+            <div class="side">
+                <div class="needs" id="needs" role="group" aria-label="Needs. Press one to look after it."></div>
+                <div class="bag" id="bag" role="group" aria-label="Bag, skills and friends"></div>
+            </div>
+
             <div class="act-card" id="actCard" role="status"></div>
             <div class="panel" id="panel" role="dialog" aria-labelledby="panelTitle" hidden>
                 <div class="panel-head">
@@ -104,10 +109,6 @@
             </div>
         </div>
 
-        <div class="side">
-            <div class="needs" id="needs" role="group" aria-label="Needs. Press one to look after it."></div>
-            <div class="bag" id="bag" role="group" aria-label="Bag, skills and friends"></div>
-        </div>
         <p id="sr" class="sr-only" role="status" aria-live="polite"></p>
 
         <p class="controls-hint">
@@ -134,12 +135,13 @@
         </details>
     </div>
     <script src="../../js/fullscreen.js?v=1"></script>
+    <script src="../../js/stage.js?v=1" data-orient="landscape"></script>
     <script src="../../js/hub-scores.js?v=2"></script>
     <script src="../../js/hub-net.js?v=1"></script>
     <script src="js/porch-cursor.js?v=2"></script>
     <script src="js/porch-ambient.js?v=2"></script>
     <script src="js/porch-sound.js?v=2"></script>
-    <script src="js/game.js?v=5"></script>
+    <script src="js/game.js?v=6"></script>
     <script src="js/porch-settings.js?v=2"></script>
 </body>
 </html>

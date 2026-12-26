@@ -33,52 +33,19 @@ button:focus-visible, input:focus-visible, canvas:focus-visible, summary:focus-v
 }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-.container {
-    position: relative;
-    z-index: 1;
-    width: min(1180px, 100%);
-    margin: 0 auto;
-    padding: 10px 12px 28px;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
-    justify-items: stretch;
-}
-
 .back-link {
-    justify-self: start;
     color: var(--ink);
     text-decoration: none;
     font-family: var(--font-head);
-    font-size: 1.05rem;
-    letter-spacing: 0.06em;
-    padding: 0.25rem 0.8rem;
-    border-radius: 0.5rem;
     background: var(--canary);
     border: var(--border);
     box-shadow: var(--shadow);
-    white-space: nowrap;
-}
-.back-link:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--ink); }
-
-.title {
-    font-family: var(--font-head);
-    font-weight: 400;
-    font-size: 2.3rem;
-    letter-spacing: 0.07em;
-    text-align: center;
-    margin-top: -46px;
-    pointer-events: none;
-    text-shadow: 3px 3px 0 rgba(0, 0, 0, 0.14);
 }
 
 /* ===== Stage ===== */
-.stage {
-    position: relative;
-    height: clamp(430px, calc(100dvh - 218px), 760px);
-    border: 4px solid var(--ink);
-    border-radius: 0.8rem;
-    box-shadow: 6px 6px 0 var(--ink);
+.porch-stage {
+    position: fixed;
+    inset: 0;
     overflow: hidden;
     background: #cdeeff;
 }
@@ -298,8 +265,8 @@ body:not(.kbd) #view:focus { outline: none; }
 .quest, .quest.closed { max-width: calc(100% - var(--mini-room, 0px)); }
 .quest.closed { min-width: min(190px, calc(100% - var(--mini-room, 0px))); }
 .hud:has(#placing:not([hidden])) :is(.quest, .queue) { display: none; }
-.stage:has(#placing:not([hidden])) .toast { bottom: auto; top: 96px; }
-.stage:has(#dialog:not([hidden])) .tools { visibility: hidden; }
+.porch-stage:has(#placing:not([hidden])) .toast { bottom: auto; top: 96px; }
+.porch-stage:has(#dialog:not([hidden])) .tools { visibility: hidden; }
 
 
 .act-card {
@@ -372,9 +339,9 @@ body:not(.kbd) #view:focus { outline: none; }
 .menu-item kbd { font: 700 0.7rem 'Inter', sans-serif; border: 1.5px solid rgba(0, 0, 0, 0.35); border-radius: 4px; padding: 0 5px; opacity: 0.7; }
 
 /* ===== Playing together ===== */
-.stage:not(.together) :is(#chatBtn, .chat-log) { display: none; }
-.stage.together :is(.speed [data-speed], #homeBtn) { display: none; }
-.stage.together .toast { bottom: 132px; }
+.porch-stage:not(.together) :is(#chatBtn, .chat-log) { display: none; }
+.porch-stage.together :is(.speed [data-speed], #homeBtn) { display: none; }
+.porch-stage.together .toast { bottom: 132px; }
 .town-hint { display: none; }
 body.in-town .desktop-hint { display: none; }
 body.in-town .town-hint { display: inline; }
@@ -495,7 +462,7 @@ body.in-town .town-hint { display: inline; }
     text-shadow: 3px 3px 0 var(--ink), -2px -2px 0 var(--ink), 2px -2px 0 var(--ink), -2px 2px 0 var(--ink);
     pointer-events: none;
 }
-.stage.paused .paused-badge { display: block; }
+.porch-stage.paused .paused-badge { display: block; }
 
 .dialog {
     position: absolute;
@@ -602,7 +569,6 @@ body.in-town .town-hint { display: inline; }
 .end-stats li { background: var(--paper); border: 2.5px solid var(--ink); border-radius: 2rem; padding: 3px 12px; font-weight: 700; font-size: 0.85rem; }
 
 /* ===== Needs ===== */
-.side { display: grid; gap: 8px; }
 .needs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
 .need {
     display: grid;
@@ -634,10 +600,7 @@ body:not(.playing) .side { display: none; }
 .bag span { background: var(--paper); border: 2px solid var(--ink); border-radius: 2rem; padding: 1px 10px; font-size: 0.78rem; font-weight: 700; }
 
 /* ===== Help ===== */
-.controls-hint { text-align: center; font-size: 0.8rem; font-weight: 700; color: var(--sky-ink, var(--ink)); }
-.mobile-hint { display: none; }
 .how-to-play {
-    justify-self: center;
     width: min(640px, 100%);
     background: #fff;
     border: var(--border);
@@ -648,82 +611,75 @@ body:not(.playing) .side { display: none; }
 .how-to-play summary { font-family: var(--font-head); letter-spacing: 0.06em; font-size: 1.1rem; cursor: pointer; }
 .how-to-play ul { padding: 0.4rem 0 0.2rem 1.1rem; display: grid; gap: 5px; font-size: 0.85rem; line-height: 1.45; }
 
+.mobile-hint { display: none; }
 @media (pointer: coarse) {
     .mobile-hint { display: inline; }
     .desktop-hint, .menu-item kbd { display: none; }
 }
 
-/* ===== Phones in portrait and narrow windows ===== */
-@media (max-width: 640px) {
-    .container { padding: 8px 8px 24px; gap: 8px; }
-    .title { font-size: 1.55rem; margin-top: 0; }
-    .back-link { font-size: 0.95rem; }
-    .stage { height: clamp(380px, calc(100dvh - 232px), 640px); }
-    .status-card { font-size: 0.74rem; gap: 5px; padding: 3px 6px; }
-    #minimap { width: 128px; height: 68px; top: 50px; }
-    .hud:has(#minimap:not([hidden])) { --mini-room: 136px; }
-    .tools button { width: 34px; height: 34px; }
-    .queue { right: 50px !important; }
-    .placing { right: 50px; }
-    #mood { font-size: 1.1rem; }
-    .speed button { min-width: 29px; height: 32px; padding: 0 2px; }
-    .needs { gap: 5px; }
-    .need { grid-template-columns: 1fr; grid-template-areas: "icon" "name" "bar"; justify-items: center; padding: 3px 4px 6px; }
-    .need-name { font-size: 0.72rem; }
-    .need-bar { justify-self: stretch; }
-    .maps { grid-template-columns: 1fr; max-width: 340px; }
-    .creator { flex-direction: column; align-items: center; gap: 10px; }
-    .preview { width: 120px; height: 150px; }
-    .creator-right { width: 100%; }
-    .opt-label { width: 62px; }
-    .opt.trait { width: calc(50% - 3px); }
-    .dialog { flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
-    .dialog canvas { width: 56px; height: 56px; }
-    .dialog-body { flex: 1 1 calc(100% - 72px); }
-    .dialog-body p { font-size: 0.88rem; }
+/* ===== Full window (hub css/stage.css) =====
+   The town is the whole screen. The clock and speed sit between the corner buttons,
+   the need bars run along the bottom and everything else stacks above them. */
+body.porch-game.stage .porch-stage { --above: calc(var(--stage-bottom) + 50px); }
+.hud { padding: var(--stage-top) var(--stage-right) var(--stage-bottom) var(--stage-left); gap: 6px; }
+.hud-bar { padding: 0 144px 0 48px; min-height: 40px; align-items: center; }
+#minimap { top: calc(var(--stage-top) + 48px); right: var(--stage-right); }
+.hud .tools { right: var(--stage-right); bottom: var(--stage-bottom); gap: 4px; }
+.hud .queue { left: var(--stage-left); right: calc(var(--stage-right) + 48px) !important; bottom: var(--above); }
+.placing { left: var(--stage-left); right: calc(var(--stage-right) + 48px); bottom: var(--above); }
+.chat-log { left: var(--stage-left); right: calc(var(--stage-right) + 48px); bottom: calc(var(--above) + 40px); }
+.chat-bar { left: var(--stage-left); right: calc(var(--stage-right) + 48px); bottom: var(--above); }
+.porch-stage .toast { bottom: calc(var(--above) + 42px); }
+.porch-stage.together .toast { bottom: calc(var(--above) + 84px); }
+.porch-stage:has(#placing:not([hidden])) .toast { bottom: auto; top: 104px; }
+.panel { max-height: calc(100% - 112px); }
+.action-menu { max-height: calc(100% - 66px); }
+.overlay { padding: calc(var(--stage-top) + 46px) 14px var(--stage-bottom); }
+
+.side {
+    position: absolute;
+    z-index: 2;
+    left: var(--stage-left);
+    right: calc(var(--stage-right) + 46px);
+    bottom: var(--stage-bottom);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    pointer-events: none;
+}
+.side .needs { width: min(600px, 100%); gap: 6px; pointer-events: auto; }
+.side .need { padding: 2px 8px 5px; box-shadow: 2px 2px 0 var(--ink); }
+.side .need-name { font-size: 0.82rem; }
+.side .need-bar { height: 8px; }
+.side .bag { min-height: 0; }
+
+/* Room for the bag, skills and friends above the need bars. */
+@media (min-height: 600px) {
+    body.porch-game.stage .porch-stage { --above: calc(var(--stage-bottom) + 80px); }
+}
+@media (max-height: 599px) {
+    .side .bag { display: none; }
 }
 
-@media (max-width: 380px) {
-    #minimap { width: 96px; height: 51px; }
-    .hud:has(#minimap:not([hidden])) { --mini-room: 102px; }
-}
-
-/* ===== Phones on their side (and any short, wide window) ===== */
-@media (orientation: landscape) and (max-height: 520px) {
-    .container {
-        width: 100%;
-        max-width: none;
-        padding: 6px 8px 20px;
-        grid-template-columns: minmax(0, 1fr) 112px;
-        gap: 8px;
-    }
-    .back-link { font-size: 0.85rem; padding: 0.1rem 0.6rem; grid-column: 1 / -1; }
-    .title { display: none; }
-    .stage { height: calc(100dvh - 52px); min-height: 280px; grid-column: 1; }
-    body:not(.playing) .container { grid-template-columns: minmax(0, 1fr); }
-    .side { grid-column: 2; grid-row: 2; align-content: start; }
-    .needs { grid-template-columns: 1fr; gap: 6px; }
-    .need { padding: 3px 7px 5px; box-shadow: 2px 2px 0 var(--ink); }
-    .need-name { font-size: 0.82rem; }
-    .need-bar { height: 8px; }
-    .bag { display: none; }
-    .controls-hint, .how-to-play { grid-column: 1 / -1; }
-    .hud { gap: 5px; padding: 6px; }
-    .quest { width: min(250px, 50%); }
-    #minimap { width: 122px; height: 65px; top: 46px; right: 50px; }
-    .hud:has(#minimap:not([hidden])) { --mini-room: 176px; }
-    .tools { gap: 3px; bottom: 6px; }
+/* ===== Short screens (phones on their side) ===== */
+@media (max-height: 520px) {
+    .hud { gap: 5px; }
+    .status-card { font-size: 0.82rem; gap: 8px; padding: 3px 8px; }
+    .speed button { min-width: 32px; height: 32px; }
+    .quest { width: min(250px, 42%); }
+    .quest ul { font-size: 0.76rem; }
+    #minimap { width: 112px; height: 60px; }
+    .hud:has(#minimap:not([hidden])) { --mini-room: 120px; }
+    .hud .tools { gap: 3px; }
     .tools button { width: 34px; height: 30px; }
-    .queue { bottom: 6px; }
     .row { padding: 4px 0; }
-    body.porch-game #porch-settings-btn { width: 34px; height: 34px; top: 3px; right: 8px; }
     .opt.trait span { display: none; }
     .trait-note { display: block; }
-    .quest ul { font-size: 0.76rem; }
     .dialog { padding: 6px 10px; bottom: 6px; }
     .dialog canvas { width: 54px; height: 54px; }
     .dialog-body p { font-size: 0.85rem; }
-    .overlay { padding: 8px; }
+    .overlay { padding: calc(var(--stage-top) + 42px) 8px var(--stage-bottom); }
     .maps { gap: 8px; }
     .map-tag { display: none; }
     .lede { font-size: 0.82rem; }
@@ -739,29 +695,23 @@ body:not(.playing) .side { display: none; }
     .map-card, .toast { transition: none; }
 }
 
-/* Text sitting straight on the day/night sky flips to stay readable. */
-.title, .controls-hint {
-    color: var(--ink);
-    color: oklch(from var(--sky-now, #ffe9d2) clamp(0.22, (0.62 - l) * 1000, 0.98) 0 h);
-}
-
-/* ===== Desktop: board fills the window (css/desktop-fit.css in the hub) ===== */
-/* The map view adapts to any shape, so it takes all the width there is. */
-body.fit {
-    --fit-ar: 1.9;
-}
-
-@media (min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 5/4) {
-    .stage.fit-board {
-        height: var(--fit-board-h);
-    }
-
-    .container > .side {
-        margin-bottom: 14px;
-    }
-
-    .container > .side .needs {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 6px;
-    }
+/* The smallest sideways phones: fit the town menu and the creator without scrolling far. */
+@media (max-height: 420px) {
+    .overlay-card { gap: 5px; }
+    .overlay .logo { font-size: 1.5rem; }
+    .overlay .logo.small { font-size: 1.2rem; padding: 0 140px 0 44px; }
+    .overlay .lede { display: none; }
+    .together-card { padding: 3px 14px; }
+    .together-card strong { font-size: 1.1rem; }
+    .together-card span { font-size: 0.72rem; }
+    .map-card { padding: 5px 6px; gap: 2px; }
+    .map-card canvas { max-height: 92px; object-fit: contain; }
+    .map-card strong { font-size: 1.1rem; }
+    .map-card .stars { font-size: 0.95rem; }
+    .creator-right { gap: 3px; }
+    .opt { min-height: 24px; padding: 1px 9px; }
+    .opt.swatch { width: 26px; height: 26px; }
+    .trait-note { display: none; }
+    .actions { margin-top: 0; }
+    .actions .primary, .actions .ghost { padding: 3px 14px; font-size: 1rem; }
 }

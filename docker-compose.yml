@@ -40,6 +40,7 @@ services:
       - snowbell-cove
       - ninth-bell
       - bright-sparks
+      - byte-bench
       - realtime
     user: "101:101"
     cap_drop:
@@ -628,6 +629,27 @@ services:
 
   bright-sparks:
     build: ./games/bright-sparks
+    restart: unless-stopped
+    networks:
+      - frontend
+    user: "101:101"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx:uid=101,gid=101,mode=0700
+      - /var/run:uid=101,gid=101,mode=0700
+      - /tmp:uid=101,gid=101,mode=0700
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 128M
+
+  byte-bench:
+    build: ./games/byte-bench
     restart: unless-stopped
     networks:
       - frontend

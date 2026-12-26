@@ -311,6 +311,16 @@
       svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" width="36" height="36">' +
         '<path d="M4 3 L23 12 L17 16 L32 33 L10 22 L17 18 Z" fill="#ffd23f" stroke="#111" stroke-width="2.6" stroke-linejoin="round"/>' +
         '</svg>'
+    },
+
+    /* ---- Byte Bench: a screwdriver ---- */
+    'circuit': {
+      w: 36, h: 36, hx: 3, hy: 3,
+      svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" width="36" height="36">' +
+        '<path d="M4 4 L18 18" stroke="#111" stroke-width="6" stroke-linecap="round"/>' +
+        '<path d="M4 4 L18 18" stroke="#cfd6de" stroke-width="2.4" stroke-linecap="round"/>' +
+        '<path d="M14 20 L20 14 L32 26 C34 29 29 34 26 32 Z" fill="#f08c3d" stroke="#111" stroke-width="2.4" stroke-linejoin="round"/>' +
+        '</svg>'
     }
   };
 
@@ -334,7 +344,8 @@
     'frost':   { chars: ['\u2744', '\u2022', '*'],                 color: '#1f6fb2'           },
     'crimson': { chars: ['\u2736', '\u2022', '\u2605'],            color: '#b3132b'           },
     'duel':    { chars: ['\u2605', '\u2022', '\u2736'],            color: '#c2410c'           },
-    'spark':   { chars: ['\u2736', '\u2605', '\u2022'],            color: '#b45309'           }
+    'spark':   { chars: ['\u2736', '\u2605', '\u2022'],            color: '#b45309'           },
+    'circuit': { chars: ['\u25AA', '\u25CF', '\u2014'],            color: '#0f7a4d'           }
   };
 
   /* ── Module State ─────────────────────────────────────────────────────── */

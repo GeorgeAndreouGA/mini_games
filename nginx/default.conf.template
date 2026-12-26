@@ -145,6 +145,11 @@ upstream bramble_bee_upstream {
     server bramble-bee:8080 resolve;
 }
 
+upstream byte_bench_upstream {
+    zone byte_bench_upstream 64k;
+    server byte-bench:8080 resolve;
+}
+
 upstream bazaar_breach_upstream {
     zone bazaar_breach_upstream 64k;
     server bazaar-breach:8080 resolve;
@@ -421,6 +426,15 @@ server {
     location ${BASE_PATH}/games/bramble-bee/ {
         limit_req zone=assets burst=50 nodelay;
         proxy_pass http://bramble_bee_upstream/;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location ${BASE_PATH}/games/byte-bench/ {
+        limit_req zone=assets burst=50 nodelay;
+        proxy_pass http://byte_bench_upstream/;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;

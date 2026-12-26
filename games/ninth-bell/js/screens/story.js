@@ -5,6 +5,7 @@ import { LOOKS } from '../art/looks.js';
 import { panel, title } from '../ui/ui.js';
 import { standee, backdrop } from './common.js';
 import { CHAPTERS } from '../story.js';
+import { edges } from '../view.js';
 
 export function createStoryMap(app) {
   let t = 0;
@@ -78,9 +79,9 @@ export function createScene(app, { lines, stage, left, right, variants = [0, 0],
       if (rightWho) standee(g, rightWho, rx, 196, t + 20, { face: -1, variant: rightWho === right ? variants[1] : 0, alpha: who && who !== rightWho ? 0.55 : 1 });
       // cinema bars
       g.fillStyle = '#07040c';
-      g.fillRect(0, 0, W, 16);
-      if (heading) text(g, heading, W / 2, 5, { align: 'center', color: '#ffcf4a' });
-      app.ui.zone('next', 0, 16, W, app.H - 16, advance, { first: true });
+      g.fillRect(0, edges.top, W, 16);
+      if (heading) text(g, heading, W / 2, edges.top + 5, { align: 'center', color: '#ffcf4a' });
+      app.ui.zone('next', 0, 16, W, edges.bottom - 16, advance, { first: true });
       const bx = 8, bw = W - 16, by = 198, bh = 66;
       panel(g, bx, by, bw, bh, '#120a1e', who ? LOOKS[who].color : '#e8d8a8');
       let tx = bx + 10, tw = bw - 20;
@@ -107,7 +108,7 @@ export function createScene(app, { lines, stage, left, right, variants = [0, 0],
         else text(g, part, bx + bw / 2 - (row.length * 6 - 1) / 2, by + 16 + n * 12, { color: '#ffe8b8' });
       });
       if (shown >= line.length && (t >> 4) % 2) text(g, '↓', bx + bw / 2, by + bh - 11, { align: 'center', color: '#ffcf4a' });
-      app.ui.button(g, 'skip', W - 54, 2, 50, 12, 'SKIP >', done);
+      app.ui.button(g, 'skip', W - 92, edges.top + 2, 50, 12, 'SKIP >', done);
     },
     back() { done(); }
   };

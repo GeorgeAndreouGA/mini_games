@@ -8,6 +8,7 @@ import { stageName } from '../art/stages.js';
 import { panel, title, banner, paragraph } from '../ui/ui.js';
 import { standee, backdrop } from './common.js';
 import { LEVEL_IDS } from './select.js';
+import { edges } from '../view.js';
 
 export function createVersus(app, { chars, names, stage, heading, ms = 2600, variants = [0, 0], onDone }) {
   let t = 0, finished = false;
@@ -44,7 +45,7 @@ export function createVersus(app, { chars, names, stage, heading, ms = 2600, var
       }
       if (t > 14) banner(g, W, 'VS', 98 - (t < 20 ? 6 : 0), t < 20 ? 9 : 7);
       text(g, heading || stageName(stage), W / 2, 14, { align: 'center', scale: 2, color: '#ffe8b8' });
-      app.ui.zone('skip', 0, 0, W, app.H, () => { if (t > 30 && ms < 3000) done(); }, { first: true });
+      app.ui.zone('skip', 0, edges.top, W, edges.bottom - edges.top, () => { if (t > 30 && ms < 3000) done(); }, { first: true });
     },
     back() {}
   };

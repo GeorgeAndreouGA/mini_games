@@ -4,6 +4,7 @@ import { text } from '../art/font.js';
 import { STAGE_IDS } from '../art/stages.js';
 import { FIGHTER_IDS } from '../sim/moves.js';
 
+import { edges } from '../view.js';
 export function createTitle(app) {
   let demo = null, t = 0, n = Math.floor(Math.random() * 56);
 
@@ -40,7 +41,7 @@ export function createTitle(app) {
       const W = app.W;
       demo.draw(g);
       g.fillStyle = 'rgba(10,5,20,0.42)';
-      g.fillRect(0, 0, W, app.H);
+      g.fillRect(0, edges.top, W, edges.bottom - edges.top);
       const bob = Math.round(Math.sin(t / 40) * 2);
       bellIcon(g, W / 2, 18 + bob, t);
       text(g, 'NINTH BELL', W / 2, 40 + bob, { align: 'center', scale: 6, color: ['#fff6c8', '#ffe27a', '#ffb02e', '#ff6a2f', '#c8242a'], outline: '#1c0612', shadow: '#000000' });
@@ -51,7 +52,7 @@ export function createTitle(app) {
         const col = Math.floor(i / 4), row = i % 4;
         app.ui.button(g, id, col ? W - edge - bw : edge, 134 + row * 26, bw, 21, label, () => { app.audio.sfx('ok'); run(); }, { first: i === 0 });
       });
-      if (app.save.wins > 0) text(g, `WINS ${app.save.wins}`, W / 2, app.H - 14, { align: 'center', color: '#c8b8d8' });
+      if (app.save.wins > 0) text(g, `WINS ${app.save.wins}`, W / 2, edges.bottom - 14, { align: 'center', color: '#c8b8d8' });
     },
     back() {}
   };

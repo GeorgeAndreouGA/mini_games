@@ -11,6 +11,8 @@ import { createOnlineScreen } from './screens/online.js';
 import { CHAPTERS, PROLOGUE, ENDINGS, ARCADE_LAST } from './story.js';
 import { LOOKS } from './art/looks.js';
 import { STAGE_IDS } from './art/stages.js';
+import { edges } from './view.js';
+import { STAGE_W } from './sim/consts.js';
 
 const H = 270;
 const view = document.getElementById('view');
@@ -223,19 +225,28 @@ function startOnline(session, variants, opts) {
 /* ── the screen ────────────────────────────────────────────────────────── */
 let scale = 1;
 function resize() {
-  const vw = window.innerWidth, vh = window.innerHeight;
-  app.W = Math.max(440, Math.min(600, Math.round(H * vw / Math.max(1, vh))));
-  scale = Math.min(vw / app.W, vh / H);
+  const vw = window.innerWidth, vh = Math.max(1, window.innerHeight);
+  // The picture is as wide as the window; a narrow window gets more sky and floor instead.
+  let W = Math.round(H * vw / vh), BH = H;
+  if (W < 440) { W = 440; BH = Math.round(W * vh / vw); }
+  // Only a very wide window is left with bars at its sides.
+  const wide = W > STAGE_W;
+  app.W = Math.min(W, STAGE_W);
+  edges.top = -Math.floor((BH - H) / 2);
+  edges.bottom = BH + edges.top;
+  scale = Math.min(vw / app.W, vh / BH);
   const m = Math.max(1, Math.min(6, Math.ceil(scale * (window.devicePixelRatio || 1) - 0.01)));
   buffer.width = app.W;
-  buffer.height = H;
+  buffer.height = BH;
   view.width = app.W * m;
-  view.height = H * m;
-  view.style.width = Math.floor(app.W * scale) + 'px';
-  view.style.height = Math.floor(H * scale) + 'px';
+  view.height = BH * m;
+  view.style.width = (wide ? Math.floor(app.W * scale) : vw) + 'px';
+  view.style.height = (wide ? Math.floor(BH * scale) : vh) + 'px';
   g.imageSmoothingEnabled = false;
   screenG.imageSmoothingEnabled = false;
   document.documentElement.style.setProperty('--px', scale + 'px');
+  // The lobby's name box sits 108 units down the drawing.
+  document.documentElement.style.setProperty('--form-top', Math.round((108 - edges.top) * scale) + 'px');
 }
 window.addEventListener('resize', resize);
 if (window.visualViewport) window.visualViewport.addEventListener('resize', resize);
@@ -243,7 +254,7 @@ resize();
 
 const point = (e) => {
   const r = view.getBoundingClientRect();
-  return [((e.clientX - r.left) / r.width) * app.W, ((e.clientY - r.top) / r.height) * H];
+  return [((e.clientX - r.left) / r.width) * app.W, ((e.clientY - r.top) / r.height) * buffer.height + edges.top];
 };
 view.addEventListener('pointerdown', (e) => {
   e.preventDefault();
@@ -275,6 +286,7 @@ function menus() {
 
 function frame() {
   g.save();
+  g.translate(0, -edges.top);
   ui.begin();
   app.screen.draw(g);
   ui.end();

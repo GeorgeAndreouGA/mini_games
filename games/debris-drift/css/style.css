@@ -137,14 +137,6 @@ body::before {
     font-size: 1.2rem;
 }
 
-.top-bar {
-    align-self: stretch;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-}
-
 .icon-btn {
     width: 46px;
     height: 40px;
@@ -176,28 +168,14 @@ body::before {
 
 .canvas-wrapper {
     position: relative;
-    width: 100%;
-    max-width: 920px;
-    border: var(--panel-border);
-    box-shadow: var(--panel-shadow);
-    border-radius: var(--card-radius);
     overflow: hidden;
     background: var(--space);
-    touch-action: none;
 }
 
 .game-stage {
     display: block;
-    width: 100%;
-    height: auto;
     background: var(--space);
     touch-action: none;
-}
-
-.game-stage canvas {
-    display: block;
-    width: 100% !important;
-    height: auto !important;
 }
 
 .overlay {
@@ -417,225 +395,9 @@ body.has-touch .touch-btn.pressed {
     .mobile-hint { display: none; }
 }
 
-@media (max-width: 600px) {
-    .title {
-        font-size: 2rem;
-        margin: 6px 0 12px;
-    }
-
-    .hud {
-        gap: 8px;
-    }
-
-    .hud-value {
-        font-size: 1.1rem;
-        min-width: 0;
-    }
-
-    .hud-item {
-        padding: 0.4rem 0.3rem;
-        min-height: 54px;
-    }
-
-    .touch-btn {
-        width: 68px;
-    }
-
-    .container {
-        padding: 14px 10px 20px;
-    }
-
-    .canvas-wrapper {
-        width: min(100%, calc((100dvh - 250px) * 1.5));
-    }
-
-    .controls-hint {
-        font-size: 0.82rem;
-        padding: 0.3rem 0.8rem;
-    }
-}
-
-@media (min-width: 1200px) {
-    .container {
-        max-width: 1200px;
-    }
-
-    .canvas-wrapper,
-    .hud,
-    .how-to-play {
-        max-width: 1200px;
-    }
-}
-
-@media (min-width: 700px) {
-    body {
-        --board-w: min(calc((100vh - 290px) * 1.5), calc(100vw - 40px));
-    }
-    .container {
-        max-width: none;
-        padding: 10px 16px 16px;
-    }
-    .hud,
-    .how-to-play {
-        max-width: var(--board-w);
-    }
-    .canvas-wrapper {
-        width: var(--board-w);
-        max-width: var(--board-w);
-    }
-}
-
 .overlay-message,
 .overlay-subtext {
     overflow-wrap: break-word;
-}
-
-/* Phone landscape (and any short, wide window): board left, sized by height;
-   top bar, title, HUD and controls stacked on the right. Must stay last. */
-@media (orientation: landscape) and (max-height: 500px) {
-    body {
-        --side-w: clamp(220px, 30vw, 300px);
-        /* 1.5 = arena width / height (780x520 touch, 900x600 desktop) */
-        --board-w: min(calc((100dvh - 28px) * 1.5), calc(100vw - var(--side-w) - 38px));
-        min-height: 100dvh;
-    }
-
-    .container {
-        display: grid;
-        grid-template-columns: var(--board-w) minmax(0, 1fr);
-        grid-template-rows: auto auto auto 1fr;
-        grid-template-areas:
-            "board top"
-            "board title"
-            "board hud"
-            "board controls";
-        column-gap: 14px;
-        row-gap: 8px;
-        align-items: start;
-        max-width: none;
-        min-height: 100dvh;
-        padding: 8px 12px;
-    }
-
-    .top-bar {
-        grid-area: top;
-        gap: 6px;
-    }
-
-    .canvas-wrapper {
-        grid-area: board;
-        align-self: center;
-        width: var(--board-w);
-        max-width: none;
-    }
-
-    .back-link {
-        font-size: 0.85rem;
-        white-space: nowrap;
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        padding: 0.2rem 0.5rem;
-        border-width: 3px;
-        box-shadow: 3px 3px 0 var(--ink);
-    }
-
-    .icon-btn {
-        flex-shrink: 0;
-        width: 44px;
-        height: 36px;
-        border-width: 3px;
-        box-shadow: 3px 3px 0 var(--ink);
-    }
-
-    .title {
-        grid-area: title;
-        justify-self: center;
-        font-size: 1.6rem;
-        margin: 0;
-    }
-
-    .hud {
-        grid-area: hud;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 6px;
-        margin: 0;
-        max-width: none;
-    }
-
-    .hud-item {
-        min-height: 0;
-        gap: 0;
-        padding: 0.25rem 0.2rem;
-        border-width: 3px;
-        box-shadow: 3px 3px 0 var(--ink);
-    }
-
-    .hud-label {
-        font-size: 0.72rem;
-    }
-
-    .hud-value {
-        font-size: 1.05rem;
-        min-width: 0;
-    }
-
-    .hud-value.ships {
-        font-size: 0.9rem;
-        letter-spacing: 0;
-        white-space: nowrap;
-    }
-
-    .touch-controls,
-    .controls-hint {
-        grid-area: controls;
-        align-self: end;
-        justify-self: stretch;
-        margin: 0 0 6px;
-    }
-
-    .touch-row {
-        gap: 8px;
-    }
-
-    .touch-btn {
-        flex: 1 1 0;
-        width: auto;
-        max-width: 90px;
-        height: 58px;
-    }
-
-    .touch-btn-fire {
-        margin-left: 4px;
-    }
-
-    .controls-hint {
-        font-size: 0.78rem;
-        padding: 0.3rem 0.7rem;
-        border-radius: 1rem;
-        box-shadow: 3px 3px 0 var(--ink);
-    }
-
-    body.has-touch .controls-hint,
-    .how-to-play {
-        display: none;
-    }
-
-    .overlay-content {
-        padding: 0.7rem 1rem;
-        border-width: 3px;
-        box-shadow: 4px 4px 0 var(--ink);
-    }
-
-    .overlay-message {
-        font-size: 1.4rem;
-        margin-bottom: 2px;
-    }
-
-    .overlay-subtext {
-        font-size: 0.85rem;
-        margin-bottom: 6px;
-    }
 }
 
 /* Text that sits directly on the animated sky. The sky cycles through night (and can
@@ -648,7 +410,58 @@ body.has-touch .touch-btn.pressed {
 }
 .title { color: var(--sky-ink); }
 
-/* ===== Desktop: board fills the window (css/desktop-fit.css in the hub) ===== */
-body.fit {
-    --fit-ar: 1.5;
+/* ===== Full window (hub css/stage.css): the arena is the whole screen ===== */
+body.stage .hud-item {
+    background: rgba(255, 255, 255, 0.82);
+}
+
+body.stage .hud-label {
+    font-size: 0.68rem;
+}
+
+body.stage .hud-value {
+    font-size: 1.05rem;
+    min-width: 0;
+}
+
+body.stage .ships {
+    font-size: 0.85rem;
+    white-space: nowrap;
+}
+
+body.stage .stage-hud .icon-btn {
+    align-self: center;
+    width: 40px;
+    height: 36px;
+    border-width: 3px;
+    box-shadow: 3px 3px 0 var(--ink);
+}
+
+/* Room for the score row between the corner buttons, even on a small phone. */
+@media (min-width: 600px) {
+    body.comic-game.debris-game.stage .stage-hud {
+        flex-wrap: nowrap;
+        padding: var(--stage-top) 152px 4px 56px;
+        min-height: 56px;
+    }
+}
+
+/* Steering in the bottom-left corner, fire in the bottom-right. */
+body.stage .touch-row {
+    justify-content: flex-start;
+}
+
+body.stage .touch-btn {
+    width: 60px;
+    height: 54px;
+    opacity: 0.72;
+}
+
+body.stage .touch-btn-fire {
+    width: 72px;
+    margin-left: auto;
+}
+
+body.comic-game.debris-game.stage .stage-canvas .overlay {
+    background: rgba(11, 16, 38, 0.45);
 }

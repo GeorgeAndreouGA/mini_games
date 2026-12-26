@@ -60,6 +60,7 @@ body[data-hover="breach"] { background-color: #e9d6b0; }
 body[data-hover="frost"]  { background-color: #d3ecff; }
 body[data-hover="crimson"] { background-color: #ffc2b8; }
 body[data-hover="spark"]   { background-color: #ffe7a3; }
+body[data-hover="circuit"] { background-color: #c6f0d6; }
 
 /* ===== Container ===== */
 .container {
@@ -783,6 +784,30 @@ body[data-hover="spark"]   { background-color: #ffe7a3; }
   0%, 100% { transform: scale(1) rotate(0deg); filter: drop-shadow(0 0 0 rgba(255,230,0,0)); }
   30%      { transform: scale(0.92) rotate(-8deg); }
   55%      { transform: scale(1.2) rotate(6deg); filter: drop-shadow(0 0 14px rgba(255,230,0,1)); }
+}
+
+/* circuit — Byte Bench: a green board with copper traces + a screen that boots */
+.game-card[data-color="circuit"] {
+  background:
+    radial-gradient(circle, #c9772c 3px, transparent 4px) 6px 6px / 34px 34px,
+    linear-gradient(90deg, transparent 22px, rgba(201, 119, 44, 0.35) 22px 24px, transparent 24px) 0 0 / 34px 34px,
+    linear-gradient(165deg, #e2fbe9 0%, #a9ebc2 52%, #5cc78d 100%);
+}
+.game-card[data-color="circuit"]:is(:hover, .is-touch-active) {
+  box-shadow: 8px 10px 0 #0f4a33;
+}
+.game-card[data-color="circuit"]:is(:hover, .is-touch-active) .card-btn {
+  background: #0f4a33;
+  border-color: #0f4a33;
+}
+.game-card[data-color="circuit"]:is(:hover, .is-touch-active) .card-emoji {
+  animation: circuit-boot 1.4s steps(1, end) infinite;
+}
+@keyframes circuit-boot {
+  0%        { filter: brightness(0.35); transform: scale(0.96); }
+  18%       { filter: brightness(1.3); transform: scale(1.14); }
+  26%       { filter: brightness(0.6); }
+  34%, 100% { filter: brightness(1.05) drop-shadow(0 0 10px rgba(56, 201, 131, 0.95)); transform: scale(1.14); }
 }
 
 /* ===== Footer ===== */

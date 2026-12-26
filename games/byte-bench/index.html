@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="color-scheme" content="dark">
+    <meta name="theme-color" content="#101722">
+    <title>Byte Bench</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231c2736'/%3E%3Crect x='9' y='9' width='14' height='14' rx='2' fill='%23ee8a3c'/%3E%3Cpath d='M12 4v5M16 4v5M20 4v5M12 23v5M16 23v5M20 23v5M4 12h5M4 16h5M4 20h5M23 12h5M23 16h5M23 20h5' stroke='%2335c27e' stroke-width='2'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;700&family=VT323&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css?v=1">
+</head>
+<body class="at-title">
+    <div id="app">
+        <header id="hud">
+            <a class="brand" href="../../" aria-label="Back to Hub">&#8249; Hub</a>
+            <div class="stats career-only">
+                <span id="s-day">Day 1</span>
+                <span id="s-cash" title="Cash">$600</span>
+                <span class="level" title="Level and experience"><b id="s-level">Lv 1</b><i><em id="s-xp"></em></i></span>
+                <span id="s-stars" title="Average review">&#9733; new</span>
+            </div>
+            <div class="stats free-only"><span>Free build</span></div>
+            <nav id="nav" aria-label="Shop menu">
+                <button type="button" data-window="inbox" class="career-only">Inbox <b class="badge" hidden></b></button>
+                <button type="button" data-window="jobs" class="career-only">Jobs <b class="badge" hidden></b></button>
+                <button type="button" data-window="shop" class="career-only">Shop</button>
+                <button type="button" data-window="storage" class="career-only">Shelf <b class="badge" hidden></b></button>
+                <button type="button" data-window="upgrades" class="career-only">Upgrades</button>
+                <button type="button" id="saved-btn" class="free-only">Saved builds</button>
+                <button type="button" data-window="book">Parts book</button>
+            </nav>
+            <button type="button" id="end-day" class="career-only">End day</button>
+            <button type="button" id="gear" aria-label="Settings">&#9881;</button>
+        </header>
+
+        <main id="stage-wrap">
+            <canvas id="view" aria-label="Your workbench with the computer on it. Use the build list to work without the 3D view."></canvas>
+            <div id="views" role="group" aria-label="Camera">
+                <button type="button" data-view="side">Side</button>
+                <button type="button" data-view="front">Front</button>
+                <button type="button" data-view="back">Ports</button>
+                <button type="button" data-view="top">Top</button>
+                <button type="button" data-zoom="0.82" aria-label="Zoom in">+</button>
+                <button type="button" data-zoom="1.22" aria-label="Zoom out">&minus;</button>
+            </div>
+            <p id="hint" role="status" hidden></p>
+            <div id="tools" role="toolbar" aria-label="Bench tools"></div>
+        </main>
+
+        <aside id="side" aria-label="Job and build details"></aside>
+    </div>
+
+    <section id="title" aria-labelledby="title-name">
+        <a class="back-link" href="../../">&larr; Back to Hub</a>
+        <div class="title-card">
+            <h1 id="title-name">Byte <br>Bench</h1>
+            <p>Gus retired and left you the repair shop on Harbour Street. Build, fix and upgrade PCs, part by part.</p>
+            <div class="title-actions">
+                <button type="button" id="continue" class="primary" hidden>Continue career</button>
+                <button type="button" id="new-career" class="primary">New career</button>
+                <button type="button" id="free-build">Free build</button>
+            </div>
+            <div class="title-links">
+                <button type="button" id="title-help">How to play</button>
+                <button type="button" id="title-settings">Settings</button>
+            </div>
+        </div>
+    </section>
+
+    <div id="window" role="dialog" aria-modal="true" aria-labelledby="window-title" hidden>
+        <div class="window-card">
+            <header><h2 id="window-title"></h2><button type="button" class="window-close" aria-label="Close">&times;</button></header>
+            <div class="window-body"></div>
+        </div>
+    </div>
+
+    <div id="monitor" role="dialog" aria-modal="true" aria-label="Screen of the PC on the bench" hidden>
+        <div class="bezel">
+            <header>
+                <span class="screen-title">Screen</span>
+                <button type="button" id="monitor-back">Back to the bench</button>
+                <button type="button" id="monitor-off">Shut down</button>
+            </header>
+            <div class="screen-body"></div>
+        </div>
+    </div>
+
+    <div id="toasts" role="status" aria-live="polite"></div>
+    <p id="nogl" hidden>Byte Bench needs WebGL, which this browser has turned off. <a href="../../">Back to Hub</a></p>
+
+    <script src="../../js/hub-scores.js"></script>
+    <script src="js/game.js?v=1"></script>
+</body>
+</html>

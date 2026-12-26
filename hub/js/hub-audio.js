@@ -292,6 +292,12 @@
       beepAt(587, 0.5, 'sine', 0.1, 0.22);
     },
 
+    /* ── BYTE BENCH — the one short beep of a PC that starts ──────────── */
+    circuit: function () {
+      noiseBand(2400, 4, 0.05, 0.05, 0.0);
+      beepAt(988, 0.14, 'square', 0.12, 0.07);
+    },
+
     /* ── BRIGHT SPARKS — a quiz-show ta-da ────────────────────────────── */
     spark: function () {
       beepAt(523, 0.1, 'triangle', 0.18);

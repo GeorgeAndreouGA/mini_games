@@ -20,60 +20,18 @@
 
 body {
     font-family: 'Inter', system-ui, sans-serif;
-    background-color: var(--sky-now, var(--newsprint));
-    background-image: radial-gradient(circle, rgba(0, 0, 0, 0.12) 28%, transparent 28%);
-    background-size: 14px 14px;
+    background-color: #1b1f4b;
     color: var(--ink);
-    min-height: 100vh;
-    overflow-x: hidden;
     -webkit-tap-highlight-color: transparent;
     user-select: none;
-    position: relative;
-}
-
-body::before {
-    content: '';
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 0;
-    background:
-        radial-gradient(circle at 12% 18%, rgba(244, 114, 182, 0.20), transparent 48%),
-        radial-gradient(circle at 84% 22%, rgba(255, 230, 0, 0.16), transparent 50%),
-        radial-gradient(circle at 18% 82%, rgba(232, 16, 58, 0.15), transparent 52%);
-}
-
-.container {
-    max-width: 980px;
-    margin: 0 auto;
-    padding: 20px 16px 40px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    position: relative;
-    z-index: 1;
 }
 
 .back-link {
-    align-self: flex-start;
     color: var(--ink);
     text-decoration: none;
     font-family: 'Bangers', 'Inter', cursive;
-    font-weight: 700;
-    font-size: 1.05rem;
-    letter-spacing: 0.06em;
-    padding: 0.3rem 0.8rem;
-    border-radius: var(--card-radius);
     background: var(--canary);
     border: var(--panel-border);
-    box-shadow: var(--panel-shadow);
-    display: inline-block;
-    transition: transform 0.12s cubic-bezier(.5, 1.8, .5, 1), box-shadow 0.12s ease;
-}
-
-.back-link:hover {
-    transform: translate(-2px, -2px);
-    box-shadow: 8px 8px 0 var(--ink);
 }
 
 .back-link:active {
@@ -81,52 +39,29 @@ body::before {
     box-shadow: 2px 2px 0 var(--ink);
 }
 
-.title {
-    font-family: 'Bangers', 'Inter', cursive;
-    font-size: 2.7rem;
-    font-weight: 400;
-    letter-spacing: 0.08em;
-    margin: 10px 0 16px;
-    color: var(--ink);
-    text-shadow: 3px 4px 0 rgba(0, 0, 0, 0.18);
-}
-
-.hud {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
-    margin-bottom: 14px;
-    width: 100%;
-    max-width: 520px;
-}
-
 .hud-item {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 4px;
-    padding: 0.55rem 0.85rem;
     background: #ffffff;
     border: var(--panel-border);
-    box-shadow: var(--panel-shadow);
     border-radius: var(--card-radius);
-    min-height: 64px;
 }
 
 .hud-label {
     font-family: 'Bangers', 'Inter', cursive;
-    font-size: 0.85rem;
+    font-size: 0.72rem;
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--ink);
 }
 
 .hud-value {
-    font-size: 1.5rem;
+    font-size: 1.15rem;
     font-weight: 800;
     color: var(--ink);
-    min-width: 60px;
+    min-width: 56px;
     text-align: center;
 }
 
@@ -135,30 +70,9 @@ body::before {
     letter-spacing: 2px;
 }
 
-.canvas-wrapper {
-    position: relative;
-    width: 100%;
-    max-width: 520px;
-    border: var(--panel-border);
-    box-shadow: var(--panel-shadow);
-    border-radius: var(--card-radius);
-    overflow: hidden;
-    background: #1b1f4b;
-    touch-action: none;
-}
-
+/* The play field and the space around it cover the whole window. */
 .game-stage {
-    display: block;
-    width: 100%;
-    height: auto;
-    background: #1b1f4b;
     touch-action: none;
-}
-
-.game-stage canvas {
-    display: block;
-    width: 100% !important;
-    height: auto !important;
 }
 
 .overlay {
@@ -170,6 +84,10 @@ body::before {
     background: rgba(17, 20, 56, 0.55);
     z-index: 10;
     transition: opacity 0.25s ease;
+}
+
+body.orbit-game.stage.stage .stage-canvas .overlay {
+    background: rgba(17, 20, 56, 0.45);
 }
 
 .overlay.hidden {
@@ -223,27 +141,6 @@ body::before {
 .overlay-btn:hover {
     transform: translate(-2px, -2px);
     box-shadow: 5px 5px 0 var(--ink);
-}
-
-.controls-hint {
-    margin-top: 14px;
-    font-size: 0.9rem;
-    font-weight: 700;
-    text-align: center;
-    background: #ffffff;
-    border: var(--panel-border);
-    box-shadow: var(--panel-shadow);
-    border-radius: 999px;
-    padding: 0.35rem 1.1rem;
-    max-width: 900px;
-}
-
-.controls-hint span {
-    color: var(--ink);
-}
-
-.mobile-hint {
-    display: none;
 }
 
 .how-to-play {
@@ -305,7 +202,6 @@ body::before {
 
 .touch-controls {
     display: none;
-    margin-top: 16px;
 }
 
 .touch-row {
@@ -351,166 +247,9 @@ body::before {
     box-shadow: 1px 1px 0 var(--ink);
 }
 
-@keyframes orbit-touch-bob {
-    0%, 100% { transform: translateY(0); }
-    50%      { transform: translateY(-2px); }
-}
-
-@keyframes orbit-touch-glow {
-    0%, 100% { box-shadow: 3px 3px 0 var(--ink); }
-    50%      { box-shadow: 3px 3px 0 var(--ink), 0 0 0 3px rgba(244, 114, 182, 0.28); }
-}
-
 body.has-touch .touch-controls { display: block; }
-body.has-touch .desktop-hint { display: none; }
-body.has-touch .mobile-hint { display: inline; }
 
-body.has-touch .touch-btn {
-    animation: none;
-}
-
-body.has-touch .touch-btn:active,
-body.has-touch .touch-btn.pressed {
-    animation: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    body.has-touch .touch-btn {
-        animation: none !important;
-    }
-}
-
-@media (pointer: fine) {
-    .desktop-hint { display: inline; }
-    .mobile-hint { display: none; }
-}
-
-@media (max-width: 600px) {
-    .title {
-        font-size: 2rem;
-        margin: 6px 0 12px;
-    }
-
-    .hud {
-        gap: 8px;
-    }
-
-    .hud-value {
-        font-size: 1.25rem;
-    }
-
-    .container {
-        padding: 14px 10px 20px;
-    }
-
-    /* Leave room for the header, HUD, hint pill and the HOP/pause row so the
-       touch controls stay on screen without scrolling. */
-    .canvas-wrapper {
-        width: min(100%, calc((100dvh - 340px) * 0.6667));
-    }
-
-    .controls-hint {
-        font-size: 0.82rem;
-        padding: 0.3rem 0.8rem;
-        margin-top: 10px;
-    }
-
-    .touch-controls {
-        margin-top: 10px;
-    }
-}
-
-@media (min-width: 700px) {
-    body {
-        --board-w: min(calc((100vh - 250px) * 0.6667), calc(100vw - 40px));
-    }
-    .container {
-        max-width: none;
-        padding: 10px 16px 16px;
-    }
-    .hud {
-        max-width: max(var(--board-w), 420px);
-    }
-    .how-to-play {
-        max-width: max(var(--board-w), 520px);
-    }
-    .canvas-wrapper {
-        width: var(--board-w);
-        max-width: var(--board-w);
-    }
-    /* Tablets and touch laptops also show the HOP/pause row under the board. */
-    body.has-touch {
-        --board-w: min(calc((100vh - 340px) * 0.6667), calc(100vw - 40px));
-    }
-}
-
-/* Phone landscape (and any short, wide window): board left, sized by height;
-   header, HUD and controls stacked on the right. Must stay the last block.
-   Board ratio is 2:3 (width / height = 0.6667). */
-@media (orientation: landscape) and (max-height: 500px) {
-    body,
-    body.has-touch {
-        --side-w: clamp(220px, 30vw, 300px);
-        --board-w: min(calc((100dvh - 28px) * 0.6667), calc(100vw - var(--side-w) - 38px));
-        min-height: 100dvh;
-    }
-    .container {
-        display: grid;
-        grid-template-columns: var(--board-w) minmax(0, 420px);
-        grid-template-rows: auto auto auto 1fr;
-        grid-template-areas:
-            "board back"
-            "board title"
-            "board hud"
-            "board controls";
-        column-gap: 14px;
-        row-gap: 8px;
-        align-items: start;
-        justify-content: center;
-        max-width: none;
-        min-height: 100dvh;
-        padding: 8px 12px;
-    }
-    .canvas-wrapper { grid-area: board; align-self: center; width: var(--board-w); max-width: none; }
-    .back-link { grid-area: back; justify-self: start; font-size: 0.9rem; padding: 0.2rem 0.6rem;
-                 border-width: 3px; box-shadow: 3px 3px 0 var(--ink); }
-    .title { grid-area: title; justify-self: center; font-size: 1.6rem; margin: 0; }
-    .hud { grid-area: hud; gap: 6px; margin: 0; max-width: none; }
-    .hud-item { min-height: 0; gap: 0; padding: 0.3rem 0.2rem; border-width: 3px; box-shadow: 3px 3px 0 var(--ink); }
-    .hud-label { font-size: 0.72rem; }
-    .hud-value { font-size: 1.05rem; min-width: 0; }
-    .touch-controls,
-    .controls-hint { grid-area: controls; align-self: end; justify-self: stretch; margin: 0 0 6px; }
-    .touch-row { gap: 8px; }
-    .touch-btn { flex: 1 1 0; width: auto; max-width: 90px; height: 58px; }
-    .touch-btn-launch { max-width: 150px; flex-grow: 2; }
-    body.has-touch .controls-hint,
-    .how-to-play { display: none; }
-    .overlay-content { padding: 0.7rem 1rem; border-width: 3px; box-shadow: 4px 4px 0 var(--ink); max-width: 92%; }
-    .overlay-message { font-size: 1.3rem; margin-bottom: 2px; }
-    .overlay-subtext { font-size: 0.8rem; margin-bottom: 6px; }
-}
-
-/* Text that sits directly on the animated sky. The sky cycles through night (and can
-   be locked to Night in Settings), so fixed dark ink became unreadable. Pick dark or
-   light ink from the current sky colour (browsers without relative colours keep the
-   old dark ink). */
-:root { --sky-ink: var(--ink, #111111); }
-@supports (color: oklch(from red l c h)) {
-  :root { --sky-ink: oklch(from var(--sky-now, #d4eaf7) clamp(0.18, calc((0.62 - l) * 1000), 0.97) 0 0); }
-}
-.title { color: var(--sky-ink); }
-
-/* ===== Desktop: board fills the window (css/desktop-fit.css in the hub) ===== */
-body.fit {
-    --fit-ar: 0.6667;
-}
-
-/* Tablet held upright: size the tall board so the controls stay on the first screen. */
-@media (orientation: portrait) and (min-width: 600px) and (min-height: 900px) {
-    body.fit .fit-board.fit-board {
-        max-width: calc((100dvh - 400px) * var(--fit-ar));
-        margin-left: auto;
-        margin-right: auto;
-    }
+/* Settings opens downwards from the top corner. */
+body.stage.stage #orbit-settings-panel {
+    transform-origin: top right;
 }

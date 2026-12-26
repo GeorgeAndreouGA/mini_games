@@ -10,73 +10,38 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/locker.css?v=1">
-    <link rel="stylesheet" href="css/style.css?v=14">
-    <link rel="stylesheet" href="../../css/desktop-fit.css?v=2">
+    <link rel="stylesheet" href="css/style.css?v=15">
+    <link rel="stylesheet" href="../../css/stage.css?v=1">
 </head>
-<body class="comic-game tetris-game fit fit-root">
-    <a href="../../" class="back-link">&larr; Back to Hub</a>
-    <h1 class="title">Tetris</h1>
+<body class="comic-game tetris-game stage">
+    <div role="main" class="game-wrapper stage-root">
+        <a href="../../" class="back-link">&larr; Back to Hub</a>
+        <h1 class="title">Tetris</h1>
 
-
-    <div role="main" class="game-wrapper fit-flat">
-        <div class="game-container fit-flat">
-            <div class="game-area fit-board">
-                <div id="game-stage" class="game-stage" role="group" aria-label="Tetris board"></div>
-
-                <div id="start-overlay" class="overlay">
-                    <div class="overlay-content">
-                        <h2>Tetris</h2>
-                        <p id="start-hint">Press <strong>SPACE</strong> or click to start</p>
-                        <p id="start-best" class="overlay-best"></p>
-                        <ul class="mini-missions" data-lk="missions-mini"></ul>
-                        <button type="button" class="lk-open" data-locker-open>&#9733; Missions &amp; Shop</button>
-                    </div>
-                </div>
-
-                <div id="pause-overlay" class="overlay hidden">
-                    <div class="overlay-content">
-                        <h2>Paused</h2>
-                        <p id="pause-hint">Press <strong>P</strong> or <strong>SPACE</strong> to resume</p>
-                        <ul class="mini-missions" data-lk="missions-mini"></ul>
-                        <button type="button" class="lk-open" data-locker-open>&#9733; Missions &amp; Shop</button>
-                    </div>
-                </div>
-
-                <div id="gameover-overlay" class="overlay hidden">
-                    <div class="overlay-content">
-                        <h2>Game Over!</h2>
-                        <p>Score: <span id="final-score">0</span></p>
-                        <p>Level: <span id="final-level">1</span></p>
-                        <p>Lines: <span id="final-lines">0</span></p>
-                        <p id="final-best" class="overlay-best"></p>
-                        <p id="run-reward" class="run-reward"></p>
-                        <ul class="mini-missions" data-lk="missions-mini"></ul>
-                        <button id="play-again-btn">Play Again</button>
-                        <button type="button" class="lk-open" data-locker-open>&#9733; Missions &amp; Shop</button>
-                    </div>
-                </div>
-            </div>
-
-            <div class="info-panel">
+        <!-- Upright: one row above the well. Wide windows: a column on each side of it. -->
+        <div class="info-panel stage-hud">
+            <div class="hud-left">
                 <div class="info-box hold-box" title="Hold the piece (C or Shift)">
                     <h3>Hold</h3>
                     <canvas id="hold-piece" width="120" height="64"></canvas>
-                </div>
-                <div class="info-box next-box">
-                    <h3>Next</h3>
-                    <canvas id="next-piece" width="120" height="192"></canvas>
                 </div>
                 <div class="info-box score-box">
                     <h3>Score</h3>
                     <p id="score">0</p>
                 </div>
-                <div class="info-box half-box">
+                <div class="info-box">
                     <h3>Level</h3>
                     <p id="level">1</p>
                 </div>
-                <div class="info-box half-box">
+                <div class="info-box">
                     <h3>Lines</h3>
                     <p id="lines">0</p>
+                </div>
+            </div>
+            <div class="hud-right">
+                <div class="info-box next-box">
+                    <h3>Next</h3>
+                    <canvas id="next-piece" width="120" height="192"></canvas>
                 </div>
                 <button type="button" class="lk-open side-locker" data-locker-open>
                     <span>&#9733; Missions &amp; Shop</span>
@@ -85,16 +50,53 @@
             </div>
         </div>
 
-        <div id="touch-controls" class="touch-controls">
-            <div class="touch-row">
-                <button class="touch-btn" id="btn-left">&larr;</button>
-                <button class="touch-btn" id="btn-rotate">&#x21bb;</button>
-                <button class="touch-btn" id="btn-right">&rarr;</button>
-                <button class="touch-btn hold-btn" id="btn-hold">Hold</button>
+        <div class="stage-play">
+            <div class="game-area fit-board stage-board">
+                <div id="game-stage" class="game-stage" role="group" aria-label="Tetris board"></div>
             </div>
+        </div>
+
+        <div id="touch-controls" class="touch-controls stage-controls">
             <div class="touch-row">
-                <button class="touch-btn wide" id="btn-soft-drop">&#x25BC; Drop</button>
-                <button class="touch-btn wide" id="btn-hard-drop">&#x2B07; Hard</button>
+                <button class="touch-btn" id="btn-left" type="button" aria-label="Move left">&larr;</button>
+                <button class="touch-btn" id="btn-right" type="button" aria-label="Move right">&rarr;</button>
+                <button class="touch-btn hold-btn" id="btn-hold" type="button">Hold</button>
+                <button class="touch-btn" id="btn-soft-drop" type="button" aria-label="Soft drop">&#x25BC;<small>Soft</small></button>
+                <button class="touch-btn" id="btn-hard-drop" type="button" aria-label="Hard drop">&#x2913;<small>Drop</small></button>
+                <button class="touch-btn rotate-btn" id="btn-rotate" type="button" aria-label="Rotate">&#x21bb;</button>
+            </div>
+        </div>
+
+        <div id="start-overlay" class="overlay">
+            <div class="overlay-content">
+                <h2>Tetris</h2>
+                <p id="start-hint">Press <strong>SPACE</strong> or click to start</p>
+                <p id="start-best" class="overlay-best"></p>
+                <ul class="mini-missions" data-lk="missions-mini"></ul>
+                <button type="button" class="lk-open" data-locker-open>&#9733; Missions &amp; Shop</button>
+            </div>
+        </div>
+
+        <div id="pause-overlay" class="overlay hidden">
+            <div class="overlay-content">
+                <h2>Paused</h2>
+                <p id="pause-hint">Press <strong>P</strong> or <strong>SPACE</strong> to resume</p>
+                <ul class="mini-missions" data-lk="missions-mini"></ul>
+                <button type="button" class="lk-open" data-locker-open>&#9733; Missions &amp; Shop</button>
+            </div>
+        </div>
+
+        <div id="gameover-overlay" class="overlay hidden">
+            <div class="overlay-content">
+                <h2>Game Over!</h2>
+                <p>Score: <span id="final-score">0</span></p>
+                <p>Level: <span id="final-level">1</span></p>
+                <p>Lines: <span id="final-lines">0</span></p>
+                <p id="final-best" class="overlay-best"></p>
+                <p id="run-reward" class="run-reward"></p>
+                <ul class="mini-missions" data-lk="missions-mini"></ul>
+                <button id="play-again-btn">Play Again</button>
+                <button type="button" class="lk-open" data-locker-open>&#9733; Missions &amp; Shop</button>
             </div>
         </div>
     </div>
@@ -121,11 +123,12 @@
     </details>
 
     <script src="../../js/fullscreen.js?v=1"></script>
+    <script src="../../js/stage.js?v=1" data-orient="portrait"></script>
     <script src="../../js/hub-scores.js?v=2"></script>
     <script src="js/tetris-cursor.js?v=1"></script>
-    <script src="js/tetris-ambient.js?v=1"></script>
+    <script src="js/tetris-ambient.js?v=2"></script>
     <script src="js/tetris-sound.js?v=2"></script>
-    <script src="js/game.js?v=10"></script>
-    <script src="js/tetris-settings.js?v=4"></script>
+    <script src="js/game.js?v=11"></script>
+    <script src="js/tetris-settings.js?v=5"></script>
 </body>
 </html>

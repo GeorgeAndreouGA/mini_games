@@ -6,22 +6,22 @@ import { samplePath, strokeBody, strokeSoft, drawBulge, drawHead } from "./snake
   "use strict";
 
   const coarsePointer = window.matchMedia("(hover: none), (pointer: coarse)").matches;
-  // Short landscape phones (e.g. 844x390) count as narrow too, so they get the phone grid
+  // Short landscape windows (e.g. 844x390) count as narrow too, so they get the phone rules
   const narrowViewport = window.matchMedia("(max-width: 760px), (orientation: landscape) and (max-height: 500px)").matches;
-  const portraitViewport = window.innerHeight >= window.innerWidth;
   const hasTouchInput = ("ontouchstart" in window) || navigator.maxTouchPoints > 0 || coarsePointer;
+  // The devices stage.js holds upright; a PC fills whatever shape its window has.
+  const handheld = navigator.maxTouchPoints > 0 && window.matchMedia("(pointer: coarse)").matches;
 
   /* ── Difficulty presets ──────────────────────────────────── */
+  // cols x rows is the first board drawn and the name of the best-score slot;
+  // the board itself is then sized to fill the screen (fitGrid).
   const HARD = { cols: 36, rows: 20, baseInterval: 100, speedStep: 1, bombs: 5, bombInterval: 3 };
-  const MOBILE_HARD_PORTRAIT = { cols: 16, rows: 20, baseInterval: 104, speedStep: 1, bombs: 4, bombInterval: 4 };
-  const MOBILE_HARD_LANDSCAPE = { cols: 24, rows: 14, baseInterval: 102, speedStep: 1, bombs: 4, bombInterval: 4 };
-  const ACTIVE = hasTouchInput && narrowViewport
-    ? (portraitViewport ? MOBILE_HARD_PORTRAIT : MOBILE_HARD_LANDSCAPE)
-    : HARD;
+  const MOBILE_HARD = { cols: 16, rows: 20, baseInterval: 104, speedStep: 1, bombs: 4, bombInterval: 4 };
+  const ACTIVE = hasTouchInput && narrowViewport ? MOBILE_HARD : HARD;
 
   /* ── Config ──────────────────────────────────────────────── */
-  const COLS          = ACTIVE.cols;
-  const ROWS          = ACTIVE.rows;
+  let   COLS          = ACTIVE.cols;
+  let   ROWS          = ACTIVE.rows;
   const BASE_INTERVAL = ACTIVE.baseInterval;
   const SPEED_STEP    = ACTIVE.speedStep;
   const MAX_BOMBS     = ACTIVE.bombs;
@@ -56,10 +56,12 @@ import { samplePath, strokeBody, strokeSoft, drawBulge, drawHead } from "./snake
     RIGHT: { x:  1, y:  0 },
   };
 
-  const BASE_WIDTH  = COLS * 30;
-  const BASE_HEIGHT = ROWS * 30;
+  let   BASE_WIDTH  = COLS * 30;
+  let   BASE_HEIGHT = ROWS * 30;
   const SNAKE_TEXTURE_KEY = "snake-board-texture";
-  const SCORE_KEY = `snake:bestScore:hard:${COLS}x${ROWS}`;
+  const SCORE_KEY = `snake:bestScore:hard:${ACTIVE.cols}x${ACTIVE.rows}`;
+  // Phones had a second, sideways board; its best still counts.
+  const OLD_SCORE_KEY = ACTIVE === MOBILE_HARD ? "snake:bestScore:hard:24x14" : null;
   const MOBILE_PERF_MODE = hasTouchInput;
 
   /* ── DOM refs ────────────────────────────────────────────── */
@@ -82,6 +84,8 @@ import { samplePath, strokeBody, strokeSoft, drawBulge, drawHead } from "./snake
   let canvas = null;
   let ctx = null;
   let boardTexture = null;
+  let boardImage = null;
+  let gameScale = null;
   let runtimeReady = false;
   let hasBooted = false;
 
@@ -408,7 +412,7 @@ import { samplePath, strokeBody, strokeSoft, drawBulge, drawHead } from "./snake
       w / 2, h / 2, Math.max(w, h) * 0.75
     );
     vig.addColorStop(0, "#1e6b24");
-    vig.addColorStop(1, "#0a2e0e");
+    vig.addColorStop(1, "#17571d"); // lighter than the page, so the walls show
 
     bgVignette = vig;
     bgVignetteW = w;
@@ -741,8 +745,8 @@ import { samplePath, strokeBody, strokeSoft, drawBulge, drawHead } from "./snake
 
   /* ── Persistent best score (3d) ─────────────────────────── */
   function loadBestScore() {
-    const saved = localStorage.getItem(SCORE_KEY);
-    bestScore = saved ? (parseInt(saved, 10) || 0) : 0;
+    const read = (key) => (key && parseInt(localStorage.getItem(key), 10)) || 0;
+    bestScore = Math.max(read(SCORE_KEY), read(OLD_SCORE_KEY));
     if (bestScoreEl) bestScoreEl.textContent = bestScore;
   }
 
@@ -1122,15 +1126,10 @@ import { samplePath, strokeBody, strokeSoft, drawBulge, drawHead } from "./snake
       ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
     }
 
-    ctx.lineWidth = 1;
-    ctx.strokeStyle = "rgba(255,255,255,0.12)";
-    ctx.beginPath();
-    ctx.moveTo(1, h - 1); ctx.lineTo(1, 1); ctx.lineTo(w - 1, 1);
-    ctx.stroke();
-    ctx.strokeStyle = "rgba(0,0,0,0.35)";
-    ctx.beginPath();
-    ctx.moveTo(w - 1, 1); ctx.lineTo(w - 1, h - 1); ctx.lineTo(1, h - 1);
-    ctx.stroke();
+    // the walls
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = "rgba(190,255,150,0.34)";
+    ctx.strokeRect(1.5, 1.5, w - 3, h - 3);
 
     // ── 1d: Food ───────────────────────────────────────────────
     if (food) {
@@ -1442,7 +1441,7 @@ import { samplePath, strokeBody, strokeSoft, drawBulge, drawHead } from "./snake
 
     const cx = canvas.width  / 2;
     const cy = canvas.height / 2;
-    const fs = Math.round(canvas.width * 0.24);
+    const fs = Math.round(Math.min(canvas.width * 0.24, canvas.height * 0.18));
 
     // Comic starburst background
     ctx.save();
@@ -1507,6 +1506,7 @@ import { samplePath, strokeBody, strokeSoft, drawBulge, drawHead } from "./snake
   function startCountdown() {
     if (!runtimeReady || !canvas || !ctx) return;
 
+    regrid();
     initGame();
     meta.startRun();
     overlayStart.classList.add("hidden");
@@ -1690,7 +1690,7 @@ import { samplePath, strokeBody, strokeSoft, drawBulge, drawHead } from "./snake
   }
 
   function isGameArea(el) {
-    return el && el.closest(".canvas-wrapper, .touch-controls");
+    return el && el.closest(".stage-play, .touch-controls");
   }
 
   function isInteractive(el) {
@@ -1837,33 +1837,55 @@ import { samplePath, strokeBody, strokeSoft, drawBulge, drawHead } from "./snake
   window.addEventListener("blur", autoPause);
   window.addEventListener("pagehide", autoPause);
 
-  /* ── Fit the board so header, board and D-pad share one screen ── */
-  const containerEl = document.querySelector(".game-container");
-  const wrapperEl   = document.querySelector(".canvas-wrapper");
-  const touchCtlEl  = document.getElementById("touch-controls");
-  function fitBoard() {
-    if (!containerEl || !wrapperEl) return;
-    const root = document.documentElement;
-    // Everything stacked above/below the board that must stay on screen:
-    // header, combo bar and (on touch) the D-pad. Measure it as the height
-    // of that stack minus the board itself, so wrapping headers are handled.
-    const showsPad = touchCtlEl && getComputedStyle(touchCtlEl).display !== "none";
-    const lastEl   = showsPad ? touchCtlEl : wrapperEl;
-    const top      = containerEl.getBoundingClientRect().top + window.scrollY;
-    const bottom   = lastEl.getBoundingClientRect().bottom + window.scrollY;
-    const chrome   = (bottom - top) - wrapperEl.getBoundingClientRect().height;
-    const padBottom = parseFloat(getComputedStyle(document.body).paddingBottom) || 0;
-    const shadow    = 6; // drop shadow under the last panel
-    const avail     = Math.max(120, window.innerHeight - top - chrome - padBottom - shadow);
-    root.style.setProperty("--board-avail-h", avail + "px");
+  /* ── Fill the screen: the board is as many cells as fit ──── */
+  const playEl  = document.querySelector(".stage-play");
+  const boardEl = document.querySelector(".canvas-wrapper");
+
+  // Sizes the grid to the space between the score row and the buttons.
+  // Returns true when the number of cells changed.
+  function regrid() {
+    if (!runtimeReady || !playEl) return false;
+    // never size a board for a phone or tablet that is turned sideways
+    if (handheld && window.innerWidth > window.innerHeight) return false;
+    const style = getComputedStyle(playEl);
+    const w = playEl.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    const h = playEl.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+    if (!(w > 0 && h > 0)) return false;
+
+    // Cell size in screen pixels: 16 across a phone, 22 across a tablet, about 22 down a PC.
+    let cell = handheld
+      ? w / (Math.min(window.innerWidth, window.innerHeight) < 600 ? 16 : 22)
+      : Math.max(26, h / 22);
+    cell = Math.min(cell, w / 14, h / 14);
+    const cols = Math.ceil(w / cell - 0.01);
+    cell = w / cols; // whole cells from one side of the screen to the other
+    const rows = Math.floor(h / cell + 0.01);
+
+    boardEl.style.setProperty("--stage-ar", String(cols / rows));
+    if (cols === COLS && rows === ROWS) return false;
+
+    COLS = cols;
+    ROWS = rows;
+    BASE_WIDTH  = COLS * 30;
+    BASE_HEIGHT = ROWS * 30;
+    boardTexture.setSize(BASE_WIDTH, BASE_HEIGHT);
+    canvas = boardTexture.canvas;
+    ctx = boardTexture.context;
+    boardImage.setSizeToFrame();
+    gameScale.resize(BASE_WIDTH, BASE_HEIGHT);
+    return true;
   }
+
+  // A run keeps its board: a change of window size only rescales it until the next one.
   function onResize() {
-    fitBoard();
-    resizeCanvas();
+    if ((gameState === "idle" || gameState === "countdown") && regrid()) {
+      initGame();
+      resizeCanvas();
+    }
   }
   window.addEventListener("resize", onResize);
-  window.addEventListener("orientationchange", () => setTimeout(onResize, 150));
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitBoard);
+  window.addEventListener("landscape-guard", () => requestAnimationFrame(onResize));
+  if (window.ResizeObserver && playEl) new ResizeObserver(onResize).observe(playEl);
 
   /* ── Locker (missions, perks, skins) ─────────────────────── */
   // The board is drawn by hand, so it must be redrawn when a skin or trail changes
@@ -1885,9 +1907,9 @@ import { samplePath, strokeBody, strokeSoft, drawBulge, drawHead } from "./snake
   }
 
   function bootSnakeRuntime() {
-    document.documentElement.style.setProperty('--grid-aspect', (COLS / ROWS).toString());
-    fitBoard();
     gameState = "idle";
+    boardEl.style.setProperty("--stage-ar", String(COLS / ROWS));
+    regrid();
     loadBestScore();
     initGame();
     resizeCanvas();
@@ -1906,7 +1928,8 @@ import { samplePath, strokeBody, strokeSoft, drawBulge, drawHead } from "./snake
       canvas = boardTexture.canvas;
       ctx = boardTexture.context;
 
-      this.add.image(0, 0, SNAKE_TEXTURE_KEY).setOrigin(0, 0);
+      boardImage = this.add.image(0, 0, SNAKE_TEXTURE_KEY).setOrigin(0, 0);
+      gameScale = this.scale;
 
       runtimeReady = true;
 

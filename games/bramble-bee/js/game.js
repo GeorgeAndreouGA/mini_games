@@ -1,7 +1,7 @@
 // Bramble Bee: screens, input and drawing. The rules live in bee-sim.js.
-import { Flight, H, JAR, centreAt } from './bee-sim.js';
+import { Flight, H, GROUND, JAR, centreAt } from './bee-sim.js';
 import {
-    environment, phaseName, drawSky, drawHills, drawGround, drawGate, drawPollen,
+    environment, phaseName, setView, drawSky, drawHills, drawGround, drawGate, drawPollen,
     drawBee, drawBubble, drawDizzy, INK
 } from './bee-art.js';
 
@@ -27,6 +27,7 @@ import {
     const TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
     const OS_REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const BEST_KEY = 'bee:best';
+    const MIN_W = 400;              // least width of meadow shown, to see flowers coming
     const DT = 1 / 120;
     const RANKS = [[0, 'Sleepy bee'], [5, 'Busy bee'], [15, 'Forager'], [30, 'Scout'], [50, 'Queen’s favourite']];
 
@@ -41,7 +42,10 @@ import {
     let bestBefore = best;
     let state = 'ready';            // ready → playing ⇄ paused → over
     let flight = new Flight(seed());
-    let W = 480;                    // world width that fits the board
+    let W = 480;                    // world width that fits the window
+    let oy = 0;                     // world units of sky above the meadow
+    let ceiling = 0;                // highest the bee may climb: just under the score row
+    let tall = H;                   // world units the window is high
     let beeX = 130;
     let scale = 1;
     let time = 0;                   // seconds of animation
@@ -79,10 +83,27 @@ import {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         canvas.width = Math.round(cw * dpr);
         canvas.height = Math.round(ch * dpr);
-        scale = canvas.height / H;
+        // The meadow down to the grass fits between the score row and the buttons;
+        // sky and soil carry on to the edges of the window.
+        const stage = window.hubStage;
+        const fit = stage ? stage.layout(MIN_W, GROUND + 6, { alignY: 0.7 }) : null;
+        const unit = fit ? fit.scale : ch / H;      // CSS pixels per world unit
+        scale = unit * dpr;
         W = canvas.width / scale;
+        tall = canvas.height / scale;
+        oy = fit ? fit.y : 0;
+        // the drawn bee reaches a little above its hit circle
+        ceiling = fit ? Math.min(0, stage.insets().top / unit - oy + 8) : 0;
+        setView(-oy, tall - oy);
         beeX = Math.max(96, Math.min(240, W * 0.28));
+        fitFlight();
         render();
+    }
+
+    function fitFlight() {
+        flight.ceiling = ceiling;
+        flight.ahead = Math.max(flight.ahead, W);
+        flight.spawn();
     }
 
     /* ── Screens ────────────────────────────────────────────────────── */
@@ -105,6 +126,7 @@ import {
         clearTimeout(overTimer);
         state = 'ready';
         flight = new Flight(seed());
+        fitFlight();
         particles = [];
         texts = [];
         squash = squashV = drag = dragV = joy = 0;
@@ -360,7 +382,7 @@ import {
     function render() {
         const still = noMotion();
         const env = environment(phase);
-        ctx.setTransform(scale, 0, 0, scale, 0, 0);
+        ctx.setTransform(scale, 0, 0, scale, 0, oy * scale);
         if (shake > 0 && !still) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
 
         drawSky(ctx, W, env, scroll, time, still);
@@ -434,7 +456,7 @@ import {
         }
         if (flash > 0 && !still) {
             ctx.fillStyle = 'rgba(255,255,255,' + flash + ')';
-            ctx.fillRect(-20, -20, W + 40, H + 40);
+            ctx.fillRect(-20, -oy - 20, W + 40, tall + 40);
         }
     }
 
@@ -545,6 +567,8 @@ import {
     if (TOUCH) document.body.classList.add('has-touch');
     if (window.ResizeObserver) new ResizeObserver(resize).observe(wrapper);
     else window.addEventListener('resize', resize);
+    // the score row or buttons changing size moves the meadow too
+    if (window.hubStage) window.hubStage.onResize(resize);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);
 
     resize();
@@ -554,7 +578,7 @@ import {
     window.__bee = {
         get state() { return state; },
         get flight() { return flight; },
-        get view() { return { W, beeX }; },
+        get view() { return { W, beeX, oy, ceiling, tall }; },
         action,
         pause,
         /** Jump to a later time of day (used for screenshots). */

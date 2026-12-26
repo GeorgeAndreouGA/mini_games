@@ -9,31 +9,33 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/locker.css?v=1">
-  <link rel="stylesheet" href="css/style.css?v=26">
+  <link rel="stylesheet" href="css/style.css?v=27">
+  <link rel="stylesheet" href="../../css/stage.css?v=1">
 </head>
-<body>
-  <div class="game-container">
-    <header class="game-header">
-      <a href="../../" class="back-link">&larr; Back to Hub</a>
-      <div class="score-area">
-        <span class="score-label">Score: <span id="score">0</span></span>
-        <span class="score-label best">Best: <span id="best-score">0</span></span>
-        <button id="btn-music" class="icon-btn" aria-label="Toggle music" title="Toggle music">🎵</button>
-        <button id="btn-mute"  class="icon-btn" aria-label="Toggle mute"  title="Mute (M)">🔊</button>
+<body class="stage snake-game">
+  <div class="game-container stage-root">
+    <a href="../../" class="back-link">&larr; Back to Hub</a>
+
+    <header class="game-header stage-hud">
+      <div class="hud-item"><span class="hud-label">Score</span><span id="score">0</span></div>
+      <div class="hud-item best"><span class="hud-label">Best</span><span id="best-score">0</span></div>
+      <button id="btn-music" class="icon-btn" aria-label="Toggle music" title="Toggle music">🎵</button>
+      <button id="btn-mute"  class="icon-btn" aria-label="Toggle mute"  title="Mute (M)">🔊</button>
+
+      <!-- Combo meter bar (3b / 4) -->
+      <div id="combo-bar-wrap" class="combo-bar-wrap hidden">
+        <div class="combo-bar-track">
+          <div id="combo-bar-fill" class="combo-bar-fill"></div>
+        </div>
+        <span id="combo-label" class="combo-label">x1 COMBO</span>
       </div>
     </header>
 
-    <!-- Combo meter bar (3b / 4) -->
-    <div id="combo-bar-wrap" class="combo-bar-wrap hidden">
-      <div class="combo-bar-track">
-        <div id="combo-bar-fill" class="combo-bar-fill"></div>
+    <!-- The field fills the space between the score row and the buttons. -->
+    <div class="stage-play">
+      <div class="canvas-wrapper stage-board">
+        <div id="game-stage" class="game-stage" role="group" aria-label="Snake board"></div>
       </div>
-      <span id="combo-label" class="combo-label">x1 COMBO</span>
-    </div>
-
-
-    <div class="canvas-wrapper">
-      <div id="game-stage" class="game-stage" role="group" aria-label="Snake board"></div>
 
       <div id="overlay-start" class="overlay">
         <div class="overlay-content">
@@ -67,17 +69,16 @@
       </div>
     </div>
 
-    <p class="controls-hint desktop-hint">Arrow keys or WASD to move &bull; SPACE to pause &bull; M to mute</p>
-    <p class="controls-hint mobile-hint">Swipe or use buttons &bull; Tap canvas to pause</p>
-
-    <div class="touch-controls" id="touch-controls">
-      <div class="touch-row">
-        <button class="touch-btn" id="btn-up" aria-label="Up">&#9650;</button>
-      </div>
-      <div class="touch-row">
-        <button class="touch-btn" id="btn-left" aria-label="Left">&#9664;</button>
-        <button class="touch-btn" id="btn-down" aria-label="Down">&#9660;</button>
-        <button class="touch-btn" id="btn-right" aria-label="Right">&#9654;</button>
+    <div class="stage-controls">
+      <div class="touch-controls" id="touch-controls">
+        <div class="touch-row">
+          <button class="touch-btn" id="btn-up" aria-label="Up">&#9650;</button>
+        </div>
+        <div class="touch-row">
+          <button class="touch-btn" id="btn-left" aria-label="Left">&#9664;</button>
+          <button class="touch-btn" id="btn-down" aria-label="Down">&#9660;</button>
+          <button class="touch-btn" id="btn-right" aria-label="Right">&#9654;</button>
+        </div>
       </div>
     </div>
 
@@ -87,8 +88,8 @@
         <p><strong>Objective:</strong> Eat the red food to grow your snake. Avoid hitting the walls or your own tail.</p>
         <p><strong>Controls:</strong></p>
         <ul>
-          <li><strong>Desktop:</strong> Arrow keys or WASD to change direction. SPACE to pause/resume.</li>
-          <li><strong>Mobile:</strong> Swipe in any direction to turn. Tap to pause/resume.</li>
+          <li><strong>Desktop:</strong> Arrow keys or WASD to change direction. SPACE to pause/resume, M to mute.</li>
+          <li><strong>Phones and tablets:</strong> Swipe or use the arrow buttons to turn. Tap the field to pause/resume. Snake is played upright.</li>
         </ul>
         <p><strong>Scoring:</strong> Each food eaten is worth 10 points. Eat quickly in a row for combo multipliers (up to x5)!</p>
         <p><strong>Speed:</strong> The snake gets faster as you eat more food.</p>
@@ -105,10 +106,10 @@
   </div>
 
   <script src="../../js/fullscreen.js?v=1"></script>
+  <script src="../../js/stage.js?v=1" data-orient="portrait"></script>
   <script src="../../js/hub-scores.js?v=2"></script>
   <script src="js/snake-cursor.js?v=15"></script>
-  <script src="js/snake-ambient.js?v=15"></script>
-  <script src="js/game.js?v=22"></script>
-  <script src="js/snake-settings.js?v=19"></script>
+  <script src="js/game.js?v=23"></script>
+  <script src="js/snake-settings.js?v=20"></script>
 </body>
 </html>

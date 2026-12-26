@@ -78,6 +78,8 @@ export class Flight {
     reset(seed) {
         this.rand = mulberry32(seed);
         this.phase = 'flying';      // flying → falling → done
+        this.ceiling = 0;           // highest the bee can climb (above 0 on tall screens)
+        this.ahead = SPAWN_AHEAD;   // how far ahead gates exist (more on very wide screens)
         this.t = 0;
         this.y = START_Y;
         this.vy = 0;
@@ -103,7 +105,7 @@ export class Flight {
     spawn() {
         const last = this.gates[this.gates.length - 1];
         let x = last ? last.x + SPACING : FIRST_X;
-        while (!this.gates.length || this.gates[this.gates.length - 1].x < SPAWN_AHEAD) {
+        while (!this.gates.length || this.gates[this.gates.length - 1].x < this.ahead) {
             this.gates.push(this.makeGate(x));
             x += SPACING;
         }
@@ -180,8 +182,8 @@ export class Flight {
         this.t += dt;
         this.vy = Math.min(MAX_FALL, this.vy + GRAVITY * dt);
         this.y += this.vy * dt;
-        if (this.y < BEE_R) {
-            this.y = BEE_R;
+        if (this.y < this.ceiling + BEE_R) {
+            this.y = this.ceiling + BEE_R;
             this.vy = 0;
         }
 

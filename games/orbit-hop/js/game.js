@@ -16,6 +16,7 @@ import { Astronaut } from './astro.js';
     const overlaySub = document.getElementById('overlaySubtext');
     const overlayBtn = document.getElementById('overlayBtn');
 
+    // The climb is played on a W x H field; the space around it fills the window.
     const W = 480;
     const H = 720;
 
@@ -75,6 +76,22 @@ import { Astronaut } from './astro.js';
         return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     }
 
+    if (TOUCH_DEVICE) document.body.classList.add('has-touch');
+
+    // The window in game units, with the field at (x, y) inside it, clear of the
+    // score row and buttons.
+    function measure() {
+        return window.hubStage
+            ? window.hubStage.layout(W, H, { alignY: 1 })
+            : { width: W, height: H, x: 0, y: 0 };
+    }
+    let view = measure();
+    // The window's edges in field coordinates.
+    const viewLeft = () => -view.x;
+    const viewRight = () => view.width - view.x;
+    const viewTop = () => -view.y;
+    const viewBottom = () => view.height - view.y;
+
     let activeScene = null;
 
     class OrbitScene extends Phaser.Scene {
@@ -87,11 +104,13 @@ import { Astronaut } from './astro.js';
         create() {
             activeScene = this;
             this.g = this.add.graphics();
+            // Star places are fractions of the window, so they cover any shape of it.
             this.stars = [];
-            for (let i = 0; i < 80; i++) {
+            const starCount = Math.min(200, Math.round(80 * (view.width * view.height) / (W * H)));
+            for (let i = 0; i < starCount; i++) {
                 this.stars.push({
-                    x: Math.random() * W,
-                    y: Math.random() * H,
+                    x: Math.random(),
+                    y: Math.random(),
                     r: Math.random() < 0.15 ? 2 : 1.1,
                     f: Math.random() < 0.5 ? 0.15 : 0.35,
                     tw: Math.random() * Math.PI * 2
@@ -100,11 +119,25 @@ import { Astronaut } from './astro.js';
             this.floaters = [];
             this.clock = 0;
             this.resetGame();
+            this.relayout();
             bestEl.textContent = this.best;
             showOverlay(TOUCH_DEVICE ? 'Tap to start' : 'Press SPACE or click to start', 'Hop from planet to planet. Don\'t drift into the void!', false);
         }
 
         /* ---------- setup ---------- */
+
+        // The window changed: grow or shrink the world around the field.
+        relayout() {
+            view = measure();
+            const k = this.renderK || 1;
+            const size = this.scale.gameSize;
+            if (size.width !== view.width * k || size.height !== view.height * k) {
+                this.scale.resize(view.width * k, view.height * k);
+            }
+            this.scale.refresh();
+            this.cameras.main.setScroll(-view.x, -view.y);
+            this.ensurePlanets();
+        }
 
         resetGame() {
             this.state = 'ready';
@@ -220,13 +253,13 @@ import { Astronaut } from './astro.js';
 
         ensurePlanets() {
             let last = this.planets[this.planets.length - 1];
-            while (last.y > this.camY - H * 0.6) {
+            while (last.y > this.camY + viewTop() - H * 0.6) {
                 last = this.makePlanet(last);
                 this.planets.push(last);
             }
-            const cutoff = this.camY + H + 260;
+            const cutoff = this.camY + viewBottom() + 260;
             this.planets = this.planets.filter((p) => p.y - p.r < cutoff || p === this.player.planet);
-            this.dust = this.dust.filter((d) => d.y < cutoff && !(d.taken && d.y > this.camY + H));
+            this.dust = this.dust.filter((d) => d.y < cutoff && !(d.taken && d.y > this.camY + viewBottom()));
         }
 
         placeOnPlanet() {
@@ -489,7 +522,8 @@ import { Astronaut } from './astro.js';
                     pl.tumble += 6 * dt * pl.facing;
                     this.collectDust();
                     const sy = pl.y - this.camY;
-                    if (pl.x < -PLAYER_R * 2 || pl.x > W + PLAYER_R * 2 || sy > H + 30 || this.flightTime > MAX_FLIGHT) {
+                    // Lost once out of sight at the sides, or below the field.
+                    if (pl.x < viewLeft() - PLAYER_R * 2 || pl.x > viewRight() + PLAYER_R * 2 || sy > H + 30 || this.flightTime > MAX_FLIGHT) {
                         this.gameOver('Lost in space!');
                         return;
                     }
@@ -545,7 +579,7 @@ import { Astronaut } from './astro.js';
                     const fromLeft = Math.random() < 0.5;
                     const y = this.player.y - rand(70, H * 0.45);
                     this.comets.push({
-                        x: fromLeft ? -40 : W + 40,
+                        x: fromLeft ? viewLeft() - 40 : viewRight() + 40,
                         y,
                         vx: (fromLeft ? 1 : -1) * rand(330, 420 + d * 160),
                         vy: rand(-30, 30),
@@ -573,7 +607,7 @@ import { Astronaut } from './astro.js';
                     return;
                 }
             }
-            this.comets = this.comets.filter((c) => c.warn > 0 || (c.x > -80 && c.x < W + 80));
+            this.comets = this.comets.filter((c) => c.warn > 0 || (c.x > viewLeft() - 80 && c.x < viewRight() + 80));
         }
 
         updateParticles(dt) {
@@ -611,17 +645,17 @@ import { Astronaut } from './astro.js';
 
             // starfield with parallax
             for (const s of this.stars) {
-                const y = (((s.y - this.camY * s.f) % H) + H) % H;
+                const y = (((s.y * view.height - this.camY * s.f) % view.height) + view.height) % view.height;
                 const a = still ? 0.7 : 0.45 + 0.35 * Math.sin(this.clock * 2 + s.tw);
                 g.fillStyle(WHITE, a);
-                g.fillCircle(s.x, y, s.r);
+                g.fillCircle(viewLeft() + s.x * view.width, viewTop() + y, s.r);
             }
 
             // dust
             for (const d of this.dust) {
                 if (d.taken) continue;
                 const y = d.y - cy;
-                if (y < -20 || y > H + 20) continue;
+                if (y < viewTop() - 20 || y > viewBottom() + 20) continue;
                 const pulse = still ? 1 : 1 + 0.18 * Math.sin(this.clock * 5 + d.ph);
                 this.drawSpark(g, d.x - cx, y, DUST_R * pulse, still ? 0 : this.clock * 1.5 + d.ph);
             }
@@ -629,7 +663,7 @@ import { Astronaut } from './astro.js';
             // planets
             for (const p of this.planets) {
                 const y = p.y - cy;
-                if (y < -p.r - 40 || y > H + p.r + 40) continue;
+                if (y < viewTop() - p.r - 40 || y > viewBottom() + p.r + 40) continue;
                 this.drawPlanet(g, p, p.x - cx, y);
             }
 
@@ -651,7 +685,7 @@ import { Astronaut } from './astro.js';
                 const y = c.y - cy;
                 if (c.warn > 0) {
                     const blink = still || Math.floor(c.warn * 8) % 2 === 0;
-                    if (blink) this.drawWarning(g, c.vx > 0 ? 18 : W - 18, y);
+                    if (blink) this.drawWarning(g, c.vx > 0 ? viewLeft() + 18 : viewRight() - 18, y);
                     continue;
                 }
                 for (let i = 0; i < c.trail.length; i++) {
@@ -764,15 +798,19 @@ import { Astronaut } from './astro.js';
         }
 
         drawVoid(g, top, cx) {
+            // Only once it has risen into the field, not while it waits under the buttons.
             if (top > H + 10) return;
             const still = motionOff();
             const pts = [];
             const step = 16;
-            for (let x = -step; x <= W + step; x += step) {
+            const from = viewLeft() - step;
+            const to = viewRight() + step;
+            for (let x = from; x <= to + step; x += step) {
                 const wave = still ? 0 : Math.sin(x * 0.04 + this.clock * 3) * 5 + Math.sin(x * 0.11 - this.clock * 2) * 3;
                 pts.push({ x: x - cx, y: top + wave });
             }
-            const fill = pts.concat([{ x: W + step, y: H + 20 }, { x: -step, y: H + 20 }]);
+            const bottom = viewBottom() + 20;
+            const fill = pts.concat([{ x: pts[pts.length - 1].x, y: bottom }, { x: pts[0].x, y: bottom }]);
             g.fillStyle(VOID_FILL, 0.88);
             g.fillPoints(fill, true);
             g.lineStyle(4, VOID_EDGE, 1);
@@ -793,21 +831,22 @@ import { Astronaut } from './astro.js';
         overlay.classList.add('hidden');
     }
 
-    const game = new Phaser.Game(crisp(Phaser, {
+    const sharp = crisp(Phaser, {
         type: Phaser.AUTO,
         parent: stageEl,
-        width: W,
-        height: H,
+        width: view.width,
+        height: view.height,
         backgroundColor: '#1b1f4b',
         render: { powerPreference: 'high-performance' },
         scene: [OrbitScene]
-    }).config);
+    });
+    OrbitScene.prototype.renderK = sharp.k;
+    const game = new Phaser.Game(sharp.config);
+    if (window.hubStage) window.hubStage.onResize(() => withScene((s) => s.relayout()));
 
     function withScene(fn) {
         if (activeScene) fn(activeScene);
     }
-
-    if (TOUCH_DEVICE) document.body.classList.add('has-touch');
 
     function isInteractiveTarget(target) {
         if (!target || !(target instanceof Element)) return false;

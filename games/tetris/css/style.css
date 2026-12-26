@@ -16,8 +16,6 @@
     --accent: #60a5fa;
     --accent-strong: #1d4ed8;
     --accent-soft: #dbeafe;
-    --tetris-board-aspect: 10 / 20;
-    --tetris-board-aspect-num: 0.5;
 
     /* Locker (css/locker.css) colours */
     --lk-ink: var(--ink);
@@ -29,19 +27,10 @@
 }
 
 body {
-    background-color: var(--sky-now, var(--newsprint));
-    background-image: radial-gradient(circle, rgba(0, 0, 0, 0.12) 28%, transparent 28%);
-    background-size: 14px 14px;
     color: var(--ink);
     font-family: 'Inter', system-ui, sans-serif;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    overflow-x: hidden;
     touch-action: manipulation;
     -webkit-touch-callout: none;
-    position: relative;
 }
 
 body::before {
@@ -53,32 +42,16 @@ body::before {
     background:
         radial-gradient(circle at 12% 18%, rgba(96, 165, 250, 0.2), transparent 50%),
         radial-gradient(circle at 82% 16%, rgba(255, 230, 0, 0.12), transparent 55%),
-        radial-gradient(circle at 18% 82%, rgba(34, 211, 238, 0.12), transparent 55%);
+        radial-gradient(circle at 18% 82%, rgba(34, 211, 238, 0.12), transparent 55%),
+        linear-gradient(var(--well-top, #111111), var(--well-bottom, #111111));
 }
 
 .back-link {
-    position: absolute;
-    top: 16px;
-    left: 20px;
     color: var(--ink);
     text-decoration: none;
     font-family: 'Bangers', 'Inter', cursive;
-    font-size: 1.05rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    z-index: 10;
-    padding: 0.3rem 0.8rem;
-    border-radius: var(--card-radius);
     background: var(--canary);
     border: var(--panel-border);
-    box-shadow: var(--panel-shadow);
-    display: inline-block;
-    transition: transform 0.12s cubic-bezier(.5, 1.8, .5, 1), box-shadow 0.12s ease;
-}
-
-.back-link:hover {
-    transform: translate(-2px, -2px);
-    box-shadow: 8px 8px 0 var(--ink);
 }
 
 .back-link:active {
@@ -86,54 +59,16 @@ body::before {
     box-shadow: 2px 2px 0 var(--ink);
 }
 
-.title {
-    margin-top: 18px;
-    margin-bottom: 10px;
-    font-family: 'Bangers', 'Inter', cursive;
-    font-size: 2.2rem;
-    font-weight: 400;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--ink);
-    text-shadow: 3px 4px 0 rgba(0, 0, 0, 0.18);
-    text-align: center;
-}
-
-.game-wrapper {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    max-width: 960px;
-    width: 100%;
-    padding: 0 16px;
-    position: relative;
-    z-index: 1;
-}
-
-.game-container {
-    display: flex;
-    gap: 24px;
-    align-items: flex-start;
-    justify-content: center;
-}
-
-.game-area {
-    position: relative;
-    flex-shrink: 0;
-    touch-action: none;
+/* ===== Full screen: the theme colours cover the window and the well has no frame ===== */
+/* The gradient sits on body::before: the page box itself has no height to paint it on. */
+body.tetris-game {
+    background-color: var(--well-top, #111111);
 }
 
 .game-stage {
-    display: block;
-    border: var(--panel-border);
-    box-shadow: var(--panel-shadow);
-    border-radius: var(--card-radius);
-    background: #ffffff;
-    width: min(calc(min(75vh, 640px) * var(--tetris-board-aspect-num)), 90vw);
-    height: auto;
-    aspect-ratio: var(--tetris-board-aspect);
+    width: 100%;
+    height: 100%;
     touch-action: none;
-    overflow: hidden;
 }
 
 .game-stage canvas {
@@ -142,15 +77,20 @@ body::before {
     height: 100% !important;
 }
 
+body.stage.stage .stage-play {
+    --stage-ar: 0.5;
+    touch-action: none;
+}
+
 .overlay {
-    position: absolute;
+    position: fixed;
     inset: 0;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(255, 255, 255, 0.85);
-    border-radius: var(--card-radius);
-    z-index: 5;
+    padding: 12px;
+    background: rgba(8, 10, 24, 0.45);
+    z-index: 30;
 }
 
 .overlay.hidden {
@@ -158,7 +98,9 @@ body::before {
 }
 
 .overlay-content {
-    max-width: calc(100% - 16px);
+    max-width: min(360px, 100%);
+    max-height: 100%;
+    overflow-y: auto;
     text-align: center;
     background: #ffffff;
     border: var(--panel-border);
@@ -204,53 +146,52 @@ body::before {
     box-shadow: 5px 5px 0 var(--ink);
 }
 
-.info-panel {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-    min-width: 176px;
-    align-content: start;
+/* ===== Score row ===== */
+body.tetris-game.stage.stage .stage-hud {
+    gap: 5px;
 }
 
-.info-panel > .info-box,
-.info-panel > .side-locker {
-    grid-column: span 2;
-}
-
-.info-panel > .half-box {
-    grid-column: span 1;
+.hud-left,
+.hud-right {
+    display: contents;
 }
 
 .info-box {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    min-width: 46px;
     background: #ffffff;
-    border: var(--panel-border);
+    border: 3px solid var(--ink);
     border-radius: var(--card-radius);
-    box-shadow: var(--panel-shadow);
-    padding: 12px 14px;
+    box-shadow: 3px 3px 0 var(--ink);
+    padding: 2px 6px;
     text-align: center;
 }
 
 .info-box h3 {
     font-family: 'Bangers', 'Inter', cursive;
-    font-size: 0.9rem;
+    font-size: 0.7rem;
     letter-spacing: 0.1em;
     color: var(--ink);
-    margin-bottom: 6px;
 }
 
 .info-box p {
-    font-size: 1.4rem;
+    font-size: 1.05rem;
     font-weight: 800;
     color: var(--ink);
     font-variant-numeric: tabular-nums;
 }
 
+.score-box {
+    min-width: 76px;
+}
+
 #next-piece,
 #hold-piece {
     display: block;
-    margin: 0 auto;
-    background: transparent;
-    width: 120px;
+    width: 54px;
     height: auto;
 }
 
@@ -258,14 +199,25 @@ body::before {
     cursor: pointer;
 }
 
-/* Locker button in the side panel (desktop) */
+/* Small phones: the whole row on one line, so the well keeps its height. */
+@media (orientation: portrait) and (max-width: 400px) {
+    #next-piece,
+    #hold-piece { width: 44px; }
+    .info-box { min-width: 40px; padding: 2px 4px; }
+    .score-box { min-width: 68px; }
+}
+
+/* Locker button beside the well (wide windows) */
 .side-locker {
-    display: flex;
+    display: none;
     flex-direction: column;
     align-items: center;
     gap: 2px;
-    padding: 8px 10px 9px;
+    padding: 8px 4px 9px;
     width: 100%;
+    white-space: normal;
+    font-size: 1rem;
+    line-height: 1.15;
 }
 
 .side-locker small {
@@ -302,87 +254,66 @@ body::before {
     color: #a16207;
 }
 
-/* Hold button sits beside the arrows */
-.touch-btn.hold-btn {
-    font-size: 15px;
-    font-weight: 800;
-    font-family: 'Inter', system-ui, sans-serif;
-    background: var(--canary);
+/* ===== Touch buttons: one row under the well ===== */
+body.stage .touch-controls {
+    display: none;
 }
 
-.touch-controls {
-    display: none;
-    flex-direction: column;
-    gap: 10px;
-    align-items: center;
-    margin-top: 16px;
-    padding: 0 10px 20px;
-    width: 100%;
-    max-width: 400px;
+body.stage.has-touch .touch-controls {
+    display: block;
 }
 
 .touch-row {
     display: flex;
-    gap: 10px;
+    gap: 6px;
     justify-content: center;
+    max-width: 480px;
+    margin: 0 auto;
 }
 
 .touch-btn {
-    width: 72px;
-    height: 60px;
+    flex: 1 1 0;
+    min-width: 0;
+    height: 58px;
+    padding: 0;
     font-size: 24px;
+    line-height: 1;
     border: 3px solid var(--ink);
     border-radius: 12px;
     background: #ffffff;
     color: var(--ink);
     cursor: pointer;
     user-select: none;
-    touch-action: manipulation;
+    touch-action: none;
     transition: transform 0.1s ease, box-shadow 0.1s ease;
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
     box-shadow: 3px 3px 0 var(--ink);
 }
 
-.touch-btn.wide {
-    width: 120px;
-    font-size: 18px;
+.touch-btn small {
+    margin-top: 3px;
+    font: 800 10px/1 'Inter', system-ui, sans-serif;
+    text-transform: uppercase;
+}
+
+.touch-btn.hold-btn {
+    font-size: 13px;
+    font-weight: 800;
+    font-family: 'Inter', system-ui, sans-serif;
+    background: var(--canary);
+}
+
+.touch-btn.rotate-btn {
+    background: var(--accent);
 }
 
 .touch-btn:active,
 .touch-btn.pressed {
     transform: translate(2px, 2px);
     box-shadow: 1px 1px 0 var(--ink);
-}
-
-@keyframes tetris-touch-bob {
-    0%, 100% { transform: translateY(0); }
-    50%      { transform: translateY(-2px); }
-}
-
-@keyframes tetris-touch-glow {
-    0%, 100% { box-shadow: 3px 3px 0 var(--ink); }
-    50%      { box-shadow: 3px 3px 0 var(--ink), 0 0 0 3px rgba(96, 165, 250, 0.24); }
-}
-
-body.has-touch .touch-controls {
-    display: flex;
-}
-
-body.has-touch .touch-btn {
-    animation: tetris-touch-bob 2.2s ease-in-out infinite, tetris-touch-glow 2.9s ease-in-out infinite;
-}
-
-body.has-touch .touch-btn:active,
-body.has-touch .touch-btn.pressed {
-    animation: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    body.has-touch .touch-btn {
-        animation: none !important;
-    }
 }
 
 .how-to-play {
@@ -448,416 +379,51 @@ body.has-touch .touch-btn.pressed {
     color: var(--accent-strong);
 }
 
-@media (max-width: 600px) {
-
-    .game-wrapper {
-        padding: 0 6px;
+/* ===== Wide windows (PCs): hold and score left of the well, next and Locker right ===== */
+@media (orientation: landscape) {
+    body.tetris-game.stage {
+        /* The well is as tall as the window allows and half as wide. */
+        --well-half: calc((100dvh - var(--stage-bottom) - 4px) / 4);
     }
 
-    .back-link {
-        font-size: 0.88rem;
-        padding: 0.22rem 0.62rem;
-        box-shadow: 3px 3px 0 var(--ink);
+    body.tetris-game.stage.has-touch {
+        --well-half: calc((100dvh - var(--stage-bottom) - 80px) / 4);
     }
 
-    body.has-touch .back-link {
-        position: fixed;
-        top: calc(env(safe-area-inset-top, 0px) + 0.5rem);
-        left: 0.8rem;
-        margin: 0;
-        align-self: auto;
-        z-index: 7900;
-    }
-
-    body.has-touch {
-        overflow-x: hidden;
-        padding-bottom: 135px;
-    }
-
-    .title {
-        font-size: 1.6rem;
-        margin-top: 0;
-        margin-bottom: 4px;
-    }
-
-    body.has-touch .title {
-        margin-top: 3.2rem;
-    }
-
-    .game-container {
-        flex-direction: column;
-        align-items: center;
-        gap: 8px;
-    }
-
-    .game-area { order: 2; }
-    .info-panel { order: 1; }
-
-    .game-wrapper { order: 1; }
-    /* Below the board: on phones the well needs the height. */
-    .how-to-play { order: 2; margin-top: 12px; margin-bottom: 8px; }
-
-    .info-panel {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 0.8fr) minmax(0, 0.8fr);
-        align-items: stretch;
-        min-width: auto;
-        width: 100%;
-        gap: 6px;
-    }
-
-    .info-panel > .info-box,
-    .info-panel > .half-box {
-        grid-column: auto;
-    }
-
-    .side-locker { display: none; }
-
-    .info-box {
-        flex: 1;
-        min-width: 0;
-        padding: 4px 6px;
-    }
-
-    .info-box.hold-box {
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        align-items: center;
-        padding: 4px 4px;
-    }
-
-    .info-box h3 {
-        font-size: 9px;
-        letter-spacing: 1px;
-        margin-bottom: 2px;
-    }
-
-    .info-box.next-box {
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        align-items: center;
-        padding: 4px 6px;
-    }
-
-    .info-box p {
-        font-size: 16px;
-    }
-
-    #next-piece,
-    #hold-piece {
-        width: 54px;
-        height: auto;
-    }
-
-    .game-stage {
-        width: min(calc(100vw - 14px), calc((100vh - 320px) * var(--tetris-board-aspect-num)));
-        width: min(calc(100vw - 14px), calc((100dvh - 320px) * var(--tetris-board-aspect-num)));
-        max-width: none;
-        height: auto;
-        aspect-ratio: var(--tetris-board-aspect);
-    }
-
-    .overlay-content {
-        padding: 0.8rem 0.9rem;
-    }
-
-    .overlay-content h2 {
-        font-size: 1.5rem;
-        margin-bottom: 8px;
-    }
-
-    .how-to-play {
-        width: calc(100vw - 32px);
-    }
-
-    .how-to-play summary {
-        padding: 6px 12px;
-        font-size: 13px;
-    }
-
-    body.has-touch .touch-controls {
-        position: fixed;
-        bottom: 0;
-        left: 0;
-        right: 0;
-        background: #ffffff;
-        border-top: 3px solid var(--ink);
-        padding: 6px 10px 10px;
-        z-index: 100;
-        max-width: 100%;
-        margin: 0;
-        gap: 6px;
-    }
-
-    .touch-btn {
-        width: 66px;
-        height: 52px;
-        font-size: 22px;
-    }
-
-    .touch-btn.wide {
-        width: 110px;
-        font-size: 17px;
-    }
-
-    .touch-btn.hold-btn {
-        font-size: 14px;
-    }
-
-    .overlay-content .lk-open {
-        margin-top: 8px;
-        padding: 4px 12px;
-        font-size: 0.95rem;
-    }
-
-    .overlay-content .mini-missions {
-        margin: 6px auto 4px;
-        padding: 5px 7px;
-        gap: 3px;
-    }
-
-    .overlay-content .mini-missions li {
-        font-size: 0.6rem;
-        gap: 6px;
-    }
-}
-
-/* ── Desktop: fullscreen board ──────────────────────────────── */
-@media (min-width: 700px) {
-    /* 10×20 well: height from the window, width = height / 2.
-       180px = title + collapsed How to Play. */
-    .game-stage {
-        width: calc(min(calc(100vh - 190px), 860px) * var(--tetris-board-aspect-num));
-        height: auto;
-        max-width: none;
-        max-height: none;
-    }
-    .game-wrapper {
-        max-width: calc(100vw - 40px);
-    }
-}
-
-/* ── Phone landscape (and any short, wide window) ─────────────
-   Board on the left, sized by height; title, stats and touch
-   controls stacked on the right. Must stay the LAST block. */
-@media (orientation: landscape) and (max-height: 500px) {
-    body {
-        /* 0.5 = board width / height (10×20 well) */
-        --board-w: min(calc((100dvh - 28px) * var(--tetris-board-aspect-num)), calc(100vw - 260px));
-        display: grid;
-        grid-template-columns: var(--board-w) minmax(0, 440px);
-        grid-template-rows: auto auto auto 1fr;
-        grid-template-areas:
-            "board back"
-            "board title"
-            "board info"
-            "board controls";
-        column-gap: 20px;
-        row-gap: 8px;
-        align-items: start;
-        justify-content: center;
-        min-height: 100dvh;
-        height: 100dvh;
-        padding: 8px 12px;
-        padding-bottom: 8px;
-        overflow: hidden;
-    }
-    body.has-touch { padding-bottom: 8px; }
-
-    .game-wrapper,
-    .game-container { display: contents; }
-
-    .game-area { grid-area: board; align-self: center; order: 0; }
-    .game-stage {
-        width: var(--board-w);
-        height: auto;
-        max-width: none;
-        max-height: none;
-        border-width: 3px;
-        box-shadow: 4px 4px 0 var(--ink);
-    }
-
-    .back-link,
-    body.has-touch .back-link {
-        position: static;
-        grid-area: back;
-        justify-self: start;
-        font-size: 0.9rem;
-        padding: 0.2rem 0.6rem;
-        border-width: 3px;
-        box-shadow: 3px 3px 0 var(--ink);
-    }
-    .title,
-    body.has-touch .title {
-        grid-area: title;
-        justify-self: center;
-        font-size: 1.6rem;
-        margin: 0;
-    }
-
-    .info-panel {
-        grid-area: info;
-        order: 0;
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 0.8fr) minmax(0, 0.8fr);
-        align-items: stretch;
-        min-width: 0;
-        width: 100%;
-        max-width: 420px;
-        justify-self: center;
-        gap: 6px;
-    }
-    .info-box {
-        min-width: 0;
-        padding: 4px 6px;
-        border-width: 3px;
-        box-shadow: 3px 3px 0 var(--ink);
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        align-items: center;
-    }
-    .info-box h3 { font-size: 0.72rem; margin-bottom: 2px; }
-    .info-box p { font-size: 1.05rem; }
-    .info-panel > .info-box,
-    .info-panel > .half-box { grid-column: auto; }
-    .side-locker { display: none; }
-    #next-piece,
-    #hold-piece { width: 48px; height: auto; }
-
-    .touch-controls,
-    body.has-touch .touch-controls {
-        grid-area: controls;
-        position: static;
-        align-self: end;
-        justify-self: center;
-        width: 100%;
-        max-width: 420px;
-        margin: 0 0 6px;
+    body.stage.stage .stage-hud {
+        position: absolute;
+        inset: 0;
+        display: block;
+        min-height: 0;
         padding: 0;
-        background: none;
-        border: none;
-        gap: 8px;
     }
-    .touch-row { gap: 8px; width: 100%; }
-    .touch-btn,
-    .touch-btn.wide { flex: 1 1 0; width: auto; max-width: 110px; height: 54px; font-size: 20px; }
-    .touch-btn.wide { max-width: 170px; font-size: 16px; }
-    .touch-btn.hold-btn { font-size: 14px; }
 
-    .how-to-play { display: none; }
+    .hud-left,
+    .hud-right {
+        position: absolute;
+        top: 68px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        width: min(170px, calc(50vw - var(--well-half) - 28px));
+    }
 
-    .overlay-content { padding: 0.6rem 0.7rem; border-width: 3px; box-shadow: 3px 3px 0 var(--ink); }
-    .overlay-content h2 { font-size: 1.3rem; margin-bottom: 4px; }
-    .overlay-content p { font-size: 0.8rem; margin-bottom: 4px; }
-    #play-again-btn { margin-top: 6px; padding: 0.4rem 0.9rem; font-size: 0.85rem; }
+    .hud-left { right: calc(50% + var(--well-half) + 16px); }
+    .hud-right { left: calc(50% + var(--well-half) + 16px); }
 
+    .info-box { min-width: 0; padding: 8px 6px; }
+    .info-box h3 { font-size: 0.9rem; margin-bottom: 4px; }
+    .info-box p { font-size: 1.4rem; }
+
+    #next-piece,
+    #hold-piece { width: min(120px, 100%); }
+
+    .side-locker { display: flex; }
+}
+
+/* Shorter windows: keep the card inside the screen. */
+@media (max-height: 640px) {
+    .overlay-content { padding: 0.7rem 1rem; }
+    .overlay-content h2 { font-size: 1.5rem; margin-bottom: 6px; }
     .overlay-content .mini-missions { display: none; }
-    .overlay-content .lk-open {
-        margin-top: 6px;
-        padding: 3px 8px;
-        font-size: 0.8rem;
-        line-height: 1.1;
-        max-width: 100%;
-        white-space: normal;
-        border-width: 2px;
-        box-shadow: 2px 2px 0 var(--ink);
-    }
-    .overlay-content #play-again-btn + .lk-open { margin-top: 6px; }
-    .overlay-content .run-reward { margin: 0 0 4px; font-size: 1rem; }
-}
-
-/* Text that sits directly on the animated sky. The sky cycles through night (and can
-   be locked to Night in Settings), so fixed dark ink became unreadable. Pick dark or
-   light ink from the current sky colour (browsers without relative colours keep the
-   old dark ink). */
-:root { --sky-ink: var(--ink, #111111); }
-@supports (color: oklch(from red l c h)) {
-  :root { --sky-ink: oklch(from var(--sky-now, #d4eaf7) clamp(0.18, calc((0.62 - l) * 1000), 0.97) 0 0); }
-}
-.title { color: var(--sky-ink); }
-
-/* ===== Desktop: board fills the window (css/desktop-fit.css in the hub) ===== */
-body.fit {
-    --fit-ar: 0.5;
-}
-
-@media (min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 5/4) {
-    .game-area .game-stage {
-        width: 100%;
-        max-width: none;
-        max-height: none;
-    }
-
-    .title {
-        text-align: center;
-        margin: 14px 0;
-    }
-
-    .info-panel {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        width: 100%;
-        margin-bottom: 14px;
-    }
-
-    .how-to-play {
-        width: 100%;
-        max-width: none;
-    }
-
-    /* Tablets show the touch buttons; fit them to the side column. */
-    .touch-controls,
-    body.has-touch .touch-controls {
-        width: 100%;
-        max-width: none;
-        padding: 0 0 8px;
-        margin-top: 4px;
-    }
-
-    .touch-row {
-        width: 100%;
-        gap: 6px;
-    }
-
-    .touch-btn,
-    .touch-btn.wide {
-        flex: 1 1 0;
-        width: auto;
-        min-width: 0;
-    }
-}
-
-/* The stage keeps a 1:2 box including its frame, so the column is half the board height. */
-@media (min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 5/4) {
-    body.fit.fit.tetris-game {
-        --fit-board-w: calc(var(--fit-board-h) / 2);
-    }
-}
-
-/* Laptop-height windows: Hold and Next sit side by side so the panel stays on screen. */
-@media (min-width: 900px) and (min-height: 560px) and (max-height: 760px) and (min-aspect-ratio: 5/4),
-    (min-width: 900px) and (min-height: 560px) and (max-height: 900px) and (min-aspect-ratio: 5/4) and (pointer: coarse) {
-    .info-panel {
-        gap: 8px;
-    }
-
-    .info-panel > .hold-box,
-    .info-panel > .next-box {
-        grid-column: span 1;
-        min-width: 0;
-        padding: 8px 6px;
-    }
-
-    #hold-piece,
-    #next-piece {
-        max-width: 100%;
-    }
-
-    .info-panel > .info-box {
-        padding-top: 6px;
-        padding-bottom: 6px;
-    }
 }

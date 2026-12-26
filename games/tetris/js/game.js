@@ -104,7 +104,8 @@ import { meta, hooks, THEMES, paintBlock, canvasPainter } from './tetris-meta.js
     const PREVIEW_W = 120;
     const SLOT_H = 64;
     const PREVIEW_SIZE = 26;
-    const NARROW_MQ = window.matchMedia('(max-width: 600px), (orientation: landscape) and (max-height: 500px)');
+    // Upright, the score row has room for one upcoming piece; beside the well, for three.
+    const NARROW_MQ = window.matchMedia('(orientation: portrait)');
 
     const POP_FONT = 'Bangers, Impact, "Arial Black", sans-serif';
 
@@ -115,9 +116,6 @@ import { meta, hooks, THEMES, paintBlock, canvasPainter } from './tetris-meta.js
     const holdCtx = holdCanvas.getContext('2d');
     const nextPainter = canvasPainter(nextCtx);
     const holdPainter = canvasPainter(holdCtx);
-
-    document.documentElement.style.setProperty('--tetris-board-aspect', `${COLS} / ${ROWS}`);
-    document.documentElement.style.setProperty('--tetris-board-aspect-num', String(COLS / ROWS));
 
     const startOverlay = document.getElementById('start-overlay');
     const goOverlay = document.getElementById('gameover-overlay');
@@ -160,10 +158,12 @@ import { meta, hooks, THEMES, paintBlock, canvasPainter } from './tetris-meta.js
         return parseInt(s.slice(1), 16);
     }
 
-    function lerpHex(a, b, t) {
-        const ar = (a >> 16) & 255, ag = (a >> 8) & 255, ab = a & 255;
-        const br = (b >> 16) & 255, bg = (b >> 8) & 255, bb = b & 255;
-        return (Math.round(ar + (br - ar) * t) << 16) | (Math.round(ag + (bg - ag) * t) << 8) | Math.round(ab + (bb - ab) * t);
+    // The board theme colours the whole window, not just the well.
+    function paintPage() {
+        const theme = THEMES[meta.skin('theme')] || THEMES.midnight;
+        document.body.style.setProperty('--well-top', theme.top);
+        document.body.style.setProperty('--well-bottom', theme.bottom);
+        return theme;
     }
 
     function readBest() {
@@ -251,7 +251,6 @@ import { meta, hooks, THEMES, paintBlock, canvasPainter } from './tetris-meta.js
         create() {
             activeScene = this;
             this.graphics = this.add.graphics();
-            this.cameras.main.setBackgroundColor('#111111');
 
             const g = this.graphics;
             this.painter = {
@@ -276,17 +275,13 @@ import { meta, hooks, THEMES, paintBlock, canvasPainter } from './tetris-meta.js
 
         // Block style and board theme from the Locker
         applyLook() {
-            const theme = THEMES[meta.skin('theme')] || THEMES.midnight;
-            const top = hexNum(theme.top);
-            const bottom = hexNum(theme.bottom);
+            const theme = paintPage();
             this.look = {
                 style: meta.skin('blocks') || 'classic',
                 theme,
                 grid: hexNum(theme.grid),
-                ghost: hexNum(theme.ghost),
-                rowBg: Array.from({ length: ROWS }, (_, r) => lerpHex(top, bottom, r / (ROWS - 1)))
+                ghost: hexNum(theme.ghost)
             };
-            this.cameras.main.setBackgroundColor(theme.top);
             this.drawPreviews();
         }
 
@@ -628,22 +623,21 @@ import { meta, hooks, THEMES, paintBlock, canvasPainter } from './tetris-meta.js
             const L = this.look;
             g.clear();
 
-            for (let r = 0; r < ROWS; r++) {
-                g.fillStyle(L.rowBg[r], 1);
-                g.fillRect(0, r * BLOCK, BOARD_W, BLOCK);
-            }
-
-            g.lineStyle(1, L.grid, L.theme.gridA);
-            for (let c = 1; c < COLS; c++) {
+            // The canvas is clear: the page behind carries the theme, and the grid alone
+            // shows where the well is. Its outer lines are the walls and floor.
+            g.lineStyle(1, L.grid, L.theme.gridA * 2);
+            for (let c = 0; c <= COLS; c++) {
+                const x = Math.min(BOARD_W - 0.5, Math.max(0.5, c * BLOCK));
                 g.beginPath();
-                g.moveTo(c * BLOCK, 0);
-                g.lineTo(c * BLOCK, BOARD_H);
+                g.moveTo(x, 0);
+                g.lineTo(x, BOARD_H);
                 g.strokePath();
             }
-            for (let r = 1; r < ROWS; r++) {
+            for (let r = 1; r <= ROWS; r++) {
+                const y = Math.min(BOARD_H - 0.5, r * BLOCK);
                 g.beginPath();
-                g.moveTo(0, r * BLOCK);
-                g.lineTo(BOARD_W, r * BLOCK);
+                g.moveTo(0, y);
+                g.lineTo(BOARD_W, y);
                 g.strokePath();
             }
 
@@ -1104,6 +1098,7 @@ import { meta, hooks, THEMES, paintBlock, canvasPainter } from './tetris-meta.js
         if (activeScene) activeScene.applyLook();
     };
     meta.init();
+    paintPage();
 
     if (startBestEl) {
         const b = readBest();
@@ -1115,7 +1110,7 @@ import { meta, hooks, THEMES, paintBlock, canvasPainter } from './tetris-meta.js
         parent: stageEl,
         width: BOARD_W,
         height: BOARD_H,
-        backgroundColor: '#111111',
+        transparent: true,
         antialias: false,
         scene: [TetrisScene]
     }).config);
@@ -1364,8 +1359,9 @@ import { meta, hooks, THEMES, paintBlock, canvasPainter } from './tetris-meta.js
             return el.closest('button, a, details, summary, .how-to-play, .touch-controls, .hold-box');
         }
 
+        // Everything between the score row and the buttons, margins included.
         function isGameArea(el) {
-            return el.closest('.game-area, #game-stage');
+            return el.closest('.stage-play');
         }
 
         document.addEventListener('touchstart', function (e) {

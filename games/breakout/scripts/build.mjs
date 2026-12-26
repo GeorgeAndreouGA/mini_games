@@ -12,7 +12,6 @@ const staticFiles = [
   'index.html',
   'css/style.css',
   'css/locker.css',
-  'js/breakout-ambient.js',
   'js/breakout-cursor.js',
   'js/breakout-settings.js',
   'js/breakout-sound.js'

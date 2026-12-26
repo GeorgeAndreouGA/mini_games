@@ -11,7 +11,6 @@ mkdirSync(dist, { recursive: true });
 const staticFiles = [
   'index.html',
   'css/style.css',
-  'js/orbit-ambient.js',
   'js/orbit-cursor.js',
   'js/orbit-settings.js',
   'js/orbit-sound.js'

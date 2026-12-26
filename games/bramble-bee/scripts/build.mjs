@@ -11,7 +11,6 @@ mkdirSync(dist, { recursive: true });
 const staticFiles = [
   'index.html',
   'css/style.css',
-  'js/bee-ambient.js',
   'js/bee-cursor.js',
   'js/bee-settings.js',
   'js/bee-sound.js'

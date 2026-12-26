@@ -6,8 +6,27 @@ export const INK = 0x111111;
 export const WHITE = 0xffffff;
 export const FONT = "Bangers, 'Arial Black', Impact, 'Inter', sans-serif";
 
-// Logical board size. W is wider on phones so the board fills the whole screen (set in game.js).
-export const view = { W: 960, H: 540, RES: 1, shakeScale: 1, phone: false, touch: false, finePointer: true };
+// The arena is a W x H field; the canvas covers the whole window around it, from (left, top) to
+// (right, bottom), so backgrounds are drawn out to those edges. scale is CSS pixels per unit.
+export const view = {
+    W: 960, H: 540, RES: 1, shakeScale: 1, touch: false, finePointer: true,
+    left: 0, top: 0, right: 960, bottom: 540, scale: 1
+};
+
+// Fits the field into the window. With pickWidth the field also takes the window's shape
+// (between 16:9 and very wide); only do that between rounds, as minis place things by W.
+export function fitView(pickWidth) {
+    const vw = Math.max(1, document.documentElement.clientWidth);
+    const vh = Math.max(1, window.innerHeight);
+    if (pickWidth) view.W = clamp(Math.round((view.H * vw) / vh / 4) * 4, 960, 1300);
+    view.scale = Math.min(vw / view.W, vh / view.H);
+    const w = Math.round(vw / view.scale);
+    const h = Math.round(vh / view.scale);
+    view.left = Math.round((view.W - w) / 2);
+    view.top = Math.round((view.H - h) / 2);
+    view.right = view.left + w;
+    view.bottom = view.top + h;
+}
 
 export const PLAYERS = [
     null,
@@ -47,6 +66,17 @@ export function skyBands(g, x, y, w, h, top, bottom, bands) {
         g.fillStyle(mixColor(top, bottom, i / (n - 1)), 1);
         g.fillRect(x, y + i * bh, w, bh + 1);
     }
+}
+
+// A gradient sky over the whole window: the bands run from y0 to y1 and the end colours carry
+// on to the top and bottom of the screen.
+export function fullSky(g, y0, y1, top, bottom, bands) {
+    const w = view.right - view.left;
+    g.fillStyle(top, 1);
+    g.fillRect(view.left, view.top, w, y0 - view.top + 1);
+    skyBands(g, view.left, y0, w, y1 - y0, top, bottom, bands);
+    g.fillStyle(bottom, 1);
+    g.fillRect(view.left, y1, w, view.bottom - y1);
 }
 
 // Rectangle clipped to the horizontal range [x0, x1].

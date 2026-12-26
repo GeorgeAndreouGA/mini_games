@@ -18,17 +18,15 @@ import { meta } from './jet-meta.js';
     const overlaySub = document.getElementById('overlaySubtext');
     const overlayBtn = document.getElementById('overlayBtn');
 
-    // A touch phone is played sideways with the board filling the whole screen, so its world
-    // is as wide as the screen's shape (a 20:9 phone sees ~1000 units, not 800). Everything
-    // else keeps the 16:9, 800x450 world. Widths are kept to whole art pixels.
-    const PHONE = TOUCH_DEVICE && Math.min(window.innerWidth, window.innerHeight) <= 500;
-    // 18 px = the page margin and board frame that css/landscape.css leaves around the board.
-    // The first tap goes full screen, so take the whole screen's shape where it can.
-    const FULL = Boolean(window.hubFullscreen && window.hubFullscreen.expected());
-    const SIZE = FULL ? window.screen : { width: window.innerWidth, height: window.innerHeight };
-    const SCREEN_ASPECT = PHONE ? (Math.max(SIZE.width, SIZE.height) - 18) / (Math.min(SIZE.width, SIZE.height) - 18) : 16 / 9;
+    // The field is 450 units high and takes the window's shape (16:9 is 800 wide, a 20:9
+    // phone sees ~1000). A squarer window keeps the 800 and shows extra sky above the field
+    // and more road below it, so the game plays the same on every screen.
     const H = 450;
-    const W = Math.round(Math.min(Math.max(H * SCREEN_ASPECT, 800), 1100) / 4) * 4;
+    const MAX_W = 1800;
+    let W = 800;
+    let viewH = H;   // world units from the top of the screen to the bottom
+    let viewY = 0;   // world y at the top of the screen (0 or above)
+    let barY = 58;   // the timer bars sit under the back button
 
     const LS_BEST = 'jet:best';
     const LS_BEST_DIST = 'jet:bestDistance';
@@ -60,8 +58,20 @@ import { meta } from './jet-meta.js';
     // Retro look: the game renders at half size (400x225) and the canvas is scaled up with
     // nearest-neighbour, so every shape lands on a chunky pixel grid. Game logic still runs
     // in 800x450 units; the main camera zooms out by 1/PX.
-    const BW = W / PX;
-    const BH = H / PX;
+    let BW = W / PX;
+    let BH = H / PX;
+
+    function fitWorld() {
+        const vw = Math.max(1, document.documentElement.clientWidth);
+        const vh = Math.max(1, window.innerHeight);
+        const wide = (H * vw) / vh;
+        W = Math.round(Math.min(Math.max(wide, 800), MAX_W) / 4) * 4;
+        viewH = wide < 800 ? Math.round((800 * vh) / vw / 4) * 4 : H;
+        viewY = -Math.round(((viewH - H) * 0.6) / 2) * 2;
+        barY = Math.round(viewY + (56 * viewH) / vh);
+        BW = W / PX;
+        BH = viewH / PX;
+    }
 
     const FONT = '"Press Start 2P", "Courier New", monospace';
     const SKY_SPAN = 900; // metres per sky stage (day, sunset, dusk, night, then back)
@@ -153,7 +163,10 @@ import { meta } from './jet-meta.js';
 
             // Pixel-art scenery and sprites (see jet-scenery.js). Stage textures (sky, three
             // skyline layers, sun or moon) are swapped when the run moves from day to night.
-            const sc = buildScenery(this, W);
+            const long = Math.max(window.screen.width, window.screen.height);
+            const short = Math.max(1, Math.min(window.screen.width, window.screen.height));
+            const sceneW = Math.min(MAX_W, Math.max(W, Math.ceil((H * long) / short / 4) * 4));
+            const sc = buildScenery(this, sceneW);
             this.scenery = sc;
             this.sky = this.add.image(0, 0, 'jc-sky0').setOrigin(0, 0).setScale(PX).setDepth(0);
             this.starsA = this.add.image(0, 0, 'jc-stars-a').setOrigin(0, 0).setScale(PX).setDepth(0.04).setVisible(false);
@@ -166,11 +179,14 @@ import { meta } from './jet-meta.js';
                     x: rand(0, W + 300), y: rand(30, 190), f: rand(0.05, 0.16)
                 });
             }
-            const layer = (key, y, h, depth) => this.add.tileSprite(0, y, W, h, key).setOrigin(0, 0).setTileScale(PX, PX).setDepth(depth);
+            const layer = (key, y, h, depth) => this.add.tileSprite(0, y, MAX_W, h, key).setOrigin(0, 0).setTileScale(PX, PX).setDepth(depth);
             this.far = layer('jc-far0', FLOOR - 30 - sc.FAR_H, sc.FAR_H, 1);
             this.mid = layer('jc-mid0', FLOOR - sc.MID_H + 4, sc.MID_H, 1.5);
             this.near = layer('jc-near0', FLOOR - sc.NEAR_H, sc.NEAR_H, 2);
             this.road = layer('jc-road', FLOOR, sc.ROAD_H, 2.2);
+            // Screens squarer than 16:9 see past the field: sky above it, road below.
+            this.skyTop = this.add.rectangle(0, -2000, MAX_W, 2000, INK).setOrigin(0, 0).setDepth(0);
+            this.roadBelow = this.add.rectangle(0, H, MAX_W, 2000, INK).setOrigin(0, 0).setDepth(2.1);
 
             // Particles: jetpack fire + smoke trail, and sparks for hits and pickups. All are
             // square pixels (a 1x1 texture), no blending or glow.
@@ -197,7 +213,7 @@ import { meta } from './jet-meta.js';
             this.laserG = this.add.graphics().setDepth(4.3);
             this.over = this.add.graphics().setDepth(3.8);
             this.fx = this.add.graphics().setDepth(4);
-            this.flash = this.add.rectangle(W / 2, H / 2, W, H, 0xffffff).setDepth(5.5).setAlpha(0);
+            this.flash = this.add.rectangle(0, -2000, MAX_W, 4000, 0xffffff).setOrigin(0, 0).setDepth(5.5).setAlpha(0);
             this.flashT = 0;
 
             this.banner = pixText(this, W / 2, 96, '', '#ffec27', 2).setDepth(6).setAlpha(0);
@@ -205,11 +221,33 @@ import { meta } from './jet-meta.js';
             this.toastT = 0;
             this.rideLabel = pixText(this, 0, 0, '', '#ffffff', 1).setDepth(4.1).setVisible(false);
             meta.ready(this.textures);
+            this.placeScenery();
+            if (window.hubStage) window.hubStage.onResize(() => this.relayout());
 
             this.floaters = [];
             this.resetGame();
             bestEl.textContent = this.best;
             showOverlay('Hold SPACE or tap to fly', 'Deliver as far as you can. Dodge the storm rods!', false);
+        }
+
+        /* ---------- filling the window ---------- */
+
+        relayout() {
+            fitWorld();
+            this.scale.resize(BW, BH);
+            this.cameras.main.setSize(BW, BH);
+            this.placeScenery();
+            this.render();
+        }
+
+        placeScenery() {
+            const skyW = this.sky.width * PX;
+            this.sky.setScale(W > skyW ? W / this.sky.width : PX, PX);
+            this.sunImg.setX(W * 0.8);
+            this.starsA.setY(viewY);
+            this.starsB.setY(viewY);
+            this.banner.setX(W / 2);
+            this.toastText.setX(W / 2);
         }
 
         /* ---------- state ---------- */
@@ -1006,6 +1044,10 @@ import { meta } from './jet-meta.js';
             this.mid.setTexture('jc-mid' + i);
             this.near.setTexture('jc-near' + i);
             this.road.setTint(st.road);
+            this.skyTop.setFillStyle(parseInt(st.sky[0].slice(1), 16));
+            // the road's darkest shade, under the same tint as the road
+            const shade = (mask) => Math.round((((0x2e324e >> mask) & 255) * ((st.road >> mask) & 255)) / 255) << mask;
+            this.roadBelow.setFillStyle(shade(16) | shade(8) | shade(0));
             for (const c of this.cloudImgs) c.img.setTint(st.cloud);
             this.starsA.setVisible(st.stars);
             this.starsB.setVisible(false);
@@ -1019,7 +1061,7 @@ import { meta } from './jet-meta.js';
             const still = motionOff();
             const cam = this.cameras.main;
             const k = this.shake > 0 && !still ? Math.ceil(this.shake * 8) : 0;
-            cam.setScroll(W / 2 - BW / 2 + (k ? randInt(-k, k) * PX : 0), H / 2 - BH / 2 + (k ? randInt(-k, k) * PX : 0));
+            cam.setScroll(W / 2 - BW / 2 + (k ? randInt(-k, k) * PX : 0), viewY + viewH / 2 - BH / 2 + (k ? randInt(-k, k) * PX : 0));
             this.setStage(this.stageIndex());
             const st = STAGES[this.stage];
 
@@ -1057,11 +1099,11 @@ import { meta } from './jet-meta.js';
                 g.lineStyle(2, INK, 1);
                 g.strokePoints(pts, false);
                 g.fillStyle(NUM.dgray, 1);
-                g.fillRect(x - 4, 0, 8, 14);
+                g.fillRect(x - 4, viewY, 8, 14 - viewY);
                 g.fillStyle(NUM.lgray, 1);
-                g.fillRect(x - 4, 0, 8, 2);
+                g.fillRect(x - 4, viewY, 8, 2);
                 g.fillStyle(INK, 1);
-                g.fillRect(x + 4, 0, 2, 14);
+                g.fillRect(x + 4, viewY, 2, 14 - viewY);
             }
 
             // best-distance marker: a dashed pink gate the courier flies through
@@ -1169,25 +1211,25 @@ import { meta } from './jet-meta.js';
             } else this.flash.setAlpha(0);
 
             // timer bars: magnet, and the ride (belt time or scooter hits)
-            let barY = H - 32;
+            let y = barY;
             if (this.magnet > 0 && this.state === 'play') {
                 f.fillStyle(INK, 1);
-                f.fillRect(12, barY, 132, 18);
+                f.fillRect(12, y, 132, 18);
                 f.fillStyle(NUM.pink, 1);
-                f.fillRect(16, barY + 4, Math.round(124 * (this.magnet / this.magnetMax) / PX) * PX, 10);
-                barY -= 26;
+                f.fillRect(16, y + 4, Math.round(124 * (this.magnet / this.magnetMax) / PX) * PX, 10);
+                y += 26;
             }
             if (this.ride && this.state === 'play') {
                 f.fillStyle(INK, 1);
-                f.fillRect(12, barY, 132, 18);
+                f.fillRect(12, y, 132, 18);
                 if (this.ride.type === 'belt') {
                     f.fillStyle(NUM.cyan, 1);
-                    f.fillRect(16, barY + 4, Math.round(124 * (this.ride.t / 14) / PX) * PX, 10);
+                    f.fillRect(16, y + 4, Math.round(124 * (this.ride.t / 14) / PX) * PX, 10);
                 } else {
                     f.fillStyle(NUM.red, 1);
-                    for (let i = 0; i < this.ride.hp; i++) f.fillRect(16 + i * 30, barY + 4, 26, 10);
+                    for (let i = 0; i < this.ride.hp; i++) f.fillRect(16 + i * 30, y + 4, 26, 10);
                 }
-                this.rideLabel.setText(this.ride.type === 'belt' ? 'FLIP BELT' : 'SCOOTER').setPosition(158 + (this.ride.type === 'belt' ? 66 : 50), barY + 9).setVisible(true);
+                this.rideLabel.setText(this.ride.type === 'belt' ? 'FLIP BELT' : 'SCOOTER').setPosition(158 + (this.ride.type === 'belt' ? 66 : 50), y + 9).setVisible(true);
             } else this.rideLabel.setVisible(false);
         }
 
@@ -1404,6 +1446,7 @@ import { meta } from './jet-meta.js';
         ? Promise.race([document.fonts.load('16px "Press Start 2P"'), new Promise((r) => setTimeout(r, 2000))]).catch(() => {})
         : Promise.resolve();
     fontReady.then(() => {
+        fitWorld();
         window.__jetPhaserGame = new Phaser.Game({
             type: Phaser.AUTO,
             parent: stageEl,
@@ -1422,12 +1465,6 @@ import { meta } from './jet-meta.js';
     }
 
     if (TOUCH_DEVICE) document.body.classList.add('has-touch');
-    // Phone: body.phone lays the board out over the whole screen (css/landscape.css), and
-    // --board-aspect tells the CSS how wide the world is.
-    if (PHONE) {
-        document.body.classList.add('phone');
-        document.documentElement.style.setProperty('--board-aspect', String(W / H));
-    }
 
     /* ---------- input: thrust is held by any of keyboard, pointer or the BOOST button ---------- */
 
@@ -1537,7 +1574,7 @@ import { meta } from './jet-meta.js';
     bindHoldBtn('btn-boost', () => { held.button = true; tapQueued = true; withScene((s) => s.action()); }, () => { held.button = false; });
     bindHoldBtn('btn-pause', () => withScene((s) => s.togglePause()));
 
-    // landscape-guard.js: a phone held upright is covered by a "turn your phone" card, so pause the run.
+    // stage.js: a phone held upright is covered by a "turn your phone" card, so pause the run.
     window.addEventListener('landscape-guard', function (e) {
         if (e.detail && e.detail.blocked) {
             releaseAll();

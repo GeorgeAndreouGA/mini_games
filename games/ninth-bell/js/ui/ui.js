@@ -1,6 +1,7 @@
 // Small immediate-mode widgets: a screen draws its buttons every frame, and the
 // pointer, keyboard and gamepad all act on whatever was drawn last.
 import { text, textWidth, wrap } from '../art/font.js';
+import { edges } from '../view.js';
 
 export function createUI() {
   let next = [], live = [], focus = null, mouse = { x: -1, y: -1 }, keyboard = false;
@@ -97,9 +98,9 @@ export function panel(g, x, y, w, h, fill = '#140c20', edge = '#6a4a78') {
   g.fillRect(x + 1, y + 1, w - 2, 1);
 }
 
-export function shade(g, W, H, a = 0.6) {
+export function shade(g, W, a = 0.6) {
   g.fillStyle = `rgba(8,4,16,${a})`;
-  g.fillRect(0, 0, W, H);
+  g.fillRect(-8, edges.top - 8, W + 16, edges.bottom - edges.top + 16);
 }
 
 export function title(g, W, str, y = 12, scale = 3) {

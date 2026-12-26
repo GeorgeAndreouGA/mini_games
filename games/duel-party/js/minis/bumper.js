@@ -1,5 +1,5 @@
 import { Mini } from './base.js';
-import { view, PLAYERS, INK, WHITE, clamp, lerp, rand, drawMascot, skyBands, playSound, motionOff } from '../common.js';
+import { view, PLAYERS, INK, WHITE, clamp, lerp, rand, drawMascot, fullSky, playSound, motionOff } from '../common.js';
 import { Spring, hands } from '../anim.js';
 
 const BR = 31;          // bumper radius
@@ -36,7 +36,7 @@ export class Bumper extends Mini {
     drawBg() {
         const { W, H } = view;
         const g = this.s.bgG;
-        skyBands(g, 0, 0, W, H, 0x0e7490, 0x1e3a8a, 18);
+        fullSky(g, 0, H, 0x0e7490, 0x1e3a8a, 18);
         g.lineStyle(4, 0xffffff, 0.12);
         for (let i = 0; i < 26; i++) {
             const x = (i * 197) % W;

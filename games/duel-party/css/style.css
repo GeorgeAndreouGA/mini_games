@@ -20,7 +20,6 @@
     --accent: #e879f9;
     --accent-strong: #a21caf;
     --accent-soft: #fae8ff;
-    --board-ar: 1.7778;
 }
 
 body {
@@ -97,15 +96,9 @@ body::before {
     text-shadow: 3px 4px 0 rgba(0, 0, 0, 0.18);
 }
 
-/* ===== Board ===== */
+/* ===== Arena: the whole window (hub css/stage.css) ===== */
 .canvas-wrapper {
     position: relative;
-    width: min(100%, 980px, calc((100dvh - 250px) * var(--board-ar)));
-    min-width: min(100%, 420px);
-    aspect-ratio: var(--board-ar);
-    border: var(--panel-border);
-    box-shadow: var(--panel-shadow);
-    border-radius: var(--card-radius);
     overflow: hidden;
     background: #4c1d95;
     touch-action: none;
@@ -167,16 +160,6 @@ body::before {
 .overlay-content {
     max-height: calc(100% - 12px);
     overflow-y: auto;
-}
-
-/* Short desktop windows: a tighter menu (the key hints sit under the board anyway). */
-@media (max-height: 760px) {
-    body:not(.phone) .overlay-content { padding: 0.6rem 1.2rem 0.8rem; }
-    body:not(.phone) .overlay-message { font-size: 1.9rem; }
-    body:not(.phone) .overlay-subtext { display: none; }
-    body:not(.phone) .menu-keys { display: none; }
-    body:not(.phone) .mode-info { min-height: 1.3em; margin: 0 0 2px; }
-    body:not(.phone) .menu-row { margin: 3px 0; }
 }
 
 .panel-menu,
@@ -321,22 +304,7 @@ body::before {
 .p1c { color: var(--p1-dark); font-weight: 800; }
 .p2c { color: var(--p2-dark); font-weight: 800; }
 
-/* ===== Hint pill, how to play ===== */
-.controls-hint {
-    margin-top: 14px;
-    font-size: 0.9rem;
-    font-weight: 700;
-    text-align: center;
-    background: #ffffff;
-    border: var(--panel-border);
-    box-shadow: var(--panel-shadow);
-    border-radius: 999px;
-    padding: 0.35rem 1.1rem;
-    max-width: 900px;
-}
-
-.controls-hint span { color: var(--ink); }
-
+/* ===== How to play (opened by the ? button) ===== */
 .mobile-hint { display: none; }
 
 .how-to-play {
@@ -393,13 +361,14 @@ body::before {
 /* ===== Touch controls (pause) ===== */
 .touch-controls {
     display: none;
-    margin-top: 14px;
+    text-align: center;
 }
 
 .touch-btn {
-    width: 78px;
-    height: 52px;
-    font-size: 22px;
+    width: 56px;
+    height: 36px;
+    margin: 0 auto;
+    font-size: 14px;
     border: 3px solid var(--ink);
     border-radius: 12px;
     background: #ffffff;
@@ -432,247 +401,34 @@ body.has-touch.in-match .touch-btn { display: flex; }
     body.has-touch .mobile-hint { display: none; }
 }
 
+/* The menus float on the arena, a little darker than on other games so the party shows. */
+body.duel-game.stage.stage .stage-canvas .overlay { background: rgba(40, 10, 70, 0.5); }
+body.duel-game.stage.stage .stage-canvas .overlay.side { background: rgba(40, 10, 70, 0.18); }
+body.duel-game.stage.stage .stage-canvas .overlay.hidden { background: transparent; }
+
+/* Small and short screens: tighter panels. */
 @media (max-width: 700px) {
-    .title { font-size: 2rem; margin: 6px 0 10px; }
-    .container { padding: 14px 10px 20px; }
     .overlay-message { font-size: 1.8rem; }
     .menu-label { flex-basis: 3.6rem; font-size: 0.95rem; }
     .chip { font-size: 0.85rem; padding: 0.2rem 0.55rem; }
     .overlay-content { padding: 0.8rem 0.9rem 0.9rem; }
 }
 
-/* ===== Rotate prompt: phones are played sideways =====
-   Shown only on an upright phone (touch, narrow). landscape-guard.js pauses the match while it
-   is up and, where the browser allows, locks the screen to landscape. */
-.rotate-prompt {
-    display: none;
-    position: fixed;
-    inset: 0;
-    z-index: 20000;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-    background: #2e1065;
-    touch-action: none;
-    overscroll-behavior: contain;
+@media (max-height: 560px) {
+    .overlay-content { padding: 0.45rem 0.9rem 0.6rem; max-width: 94%; border-width: 3px; box-shadow: 4px 4px 0 var(--ink); }
+    #panelMenu { width: min(80%, 540px); }
+    .overlay-message { font-size: 1.5rem; margin-bottom: 0; }
+    .overlay-subtext { font-size: 0.78rem; margin-bottom: 2px; }
+    .menu-row { margin: 3px 0; gap: 8px; }
+    .menu-label { flex-basis: 3.2rem; font-size: 0.85rem; }
+    .chip { font-size: 0.78rem; padding: 0.12rem 0.5rem; border-width: 2px; }
+    .mode-info { min-height: 0; height: 2.4em; font-size: 0.7rem; margin: 1px 0; }
+    .menu-foot { margin: 0; }
+    .series { font-size: 0.9rem; }
+    .menu-keys { font-size: 0.7rem; margin: 2px 0 6px; }
+    .overlay-btn { font-size: 1rem; padding: 6px 22px; }
 }
 
-@media (orientation: portrait) and (pointer: coarse) and (max-width: 500px) {
-    .rotate-prompt { display: flex; }
-    body { overflow: hidden; }
-}
-
-.rotate-card {
-    width: 100%;
-    max-width: 330px;
-    text-align: center;
-    background: #ffffff;
-    border: var(--panel-border);
-    box-shadow: var(--panel-shadow);
-    border-radius: 0.75rem;
-    padding: 24px 18px 20px;
-}
-
-.rotate-phone {
-    width: 44px;
-    height: 74px;
-    margin: 4px auto 22px;
-    background: var(--ink);
-    border-radius: 9px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    animation: duel-rotate-hint 2.4s ease-in-out infinite;
-}
-
-.rotate-screen {
-    width: 34px;
-    height: 58px;
-    background: linear-gradient(90deg, var(--p1) 50%, var(--p2) 50%);
-    border-radius: 4px;
-}
-
-@keyframes duel-rotate-hint {
-    0%, 15%  { transform: rotate(0deg); }
-    45%, 80% { transform: rotate(-90deg); }
-    100%     { transform: rotate(0deg); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .rotate-phone { animation: none; transform: rotate(-90deg); }
-}
-
-.rotate-title {
-    font-family: 'Bangers', 'Inter', cursive;
-    font-size: 1.8rem;
-    letter-spacing: 0.06em;
-    margin-bottom: 8px;
-}
-
-.rotate-text {
-    font-size: 0.95rem;
-    line-height: 1.5;
-    color: #333;
-    margin-bottom: 14px;
-}
-
-.rotate-btn {
-    display: inline-block;
-    padding: 10px 24px;
-    margin-bottom: 12px;
-    font-family: 'Bangers', 'Inter', cursive;
-    font-size: 1.1rem;
-    letter-spacing: 0.08em;
-    color: var(--ink);
-    background: var(--accent);
-    border: 3px solid var(--ink);
-    border-radius: 0.45rem;
-    box-shadow: 3px 3px 0 var(--ink);
-    cursor: pointer;
-    touch-action: manipulation;
-}
-
-.rotate-btn[hidden] { display: none; }
-
-.rotate-tip {
-    font-size: 0.78rem;
-    color: #666;
-}
-
-/* ===== Phones, landscape: the board fills the whole screen =====
-   game.js adds body.phone on a touch phone and sizes the board to the screen's shape
-   (--board-ar). Back link, pause and settings float over the board's corners (the scoreboard
-   leaves room for them). The whole left half is P1's button and the right half is P2's. */
-@media (orientation: landscape) {
-    body.phone {
-        --pad: 6px;
-        --board-h: calc(100dvh - 2 * var(--pad) - 6px);
-        --board-w: min(calc(100vw - 2 * var(--pad)), calc(var(--board-h) * var(--board-ar) + 6px));
-        --board-real-h: calc((var(--board-w) - 6px) / var(--board-ar) + 6px);
-        --board-top: max(var(--pad), calc((100dvh - var(--board-real-h)) / 2));
-        --board-side: calc((100vw - var(--board-w)) / 2);
-        height: 100dvh;
-        overflow: hidden;
-    }
-
-    body.phone .container {
-        max-width: none;
-        padding: 0 var(--pad);
-    }
-
-    body.phone .title,
-    body.phone .controls-hint,
-    body.phone .how-to-play {
-        display: none;
-    }
-
-    body.phone .canvas-wrapper {
-        width: var(--board-w);
-        max-width: var(--board-w);
-        min-width: 0;
-        margin-top: var(--board-top);
-        border-width: 3px;
-        box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.35);
-    }
-
-    /* Compact "← Hub" so it never covers the P1 score block. */
-    body.phone .back-link {
-        position: fixed;
-        top: calc(var(--board-top) + 8px);
-        left: calc(var(--board-side) + 10px);
-        z-index: 30;
-        margin: 0;
-        padding: 0 0.55rem;
-        height: 38px;
-        display: flex;
-        align-items: center;
-        font-size: 0;
-        border-width: 3px;
-        box-shadow: 3px 3px 0 var(--ink);
-    }
-    body.phone .back-link::after {
-        content: '\2190 Hub';
-        font-size: 0.95rem;
-    }
-
-    body.phone .touch-controls {
-        position: static;
-        margin: 0;
-    }
-
-    body.phone .touch-btn {
-        position: fixed;
-        z-index: 30;
-        top: calc(var(--board-top) + 8px);
-        right: calc(var(--board-side) + 62px);
-        width: 40px;
-        height: 38px;
-        font-size: 14px;
-        border-width: 3px;
-        box-shadow: 3px 3px 0 var(--ink);
-    }
-
-    body.phone #duel-settings-btn {
-        position: fixed;
-        top: calc(var(--board-top) + 8px);
-        right: calc(var(--board-side) + 10px);
-        bottom: auto;
-        left: auto;
-        width: 40px;
-        height: 38px;
-        border-radius: 12px;
-        z-index: 30;
-        box-shadow: 3px 3px 0 var(--ink);
-        border-width: 3px;
-    }
-
-    body.phone #duel-settings-btn svg { width: 18px; height: 18px; }
-
-    body.phone #duel-settings-panel {
-        position: fixed;
-        top: calc(var(--board-top) + 52px);
-        right: calc(var(--board-side) + 10px);
-        bottom: auto;
-        left: auto;
-        width: 250px;
-        max-height: calc(100dvh - var(--board-top) - 60px);
-        overflow-y: auto;
-        transform-origin: top right;
-    }
-
-    /* Shorter overlay panels, because the board is short. */
-    body.phone .overlay-content { padding: 0.45rem 0.9rem 0.6rem; max-width: 94%; border-width: 3px; box-shadow: 4px 4px 0 var(--ink); }
-    body.phone #panelMenu { width: min(80%, 540px); }
-    body.phone .overlay-message { font-size: 1.5rem; margin-bottom: 0; }
-    body.phone .overlay-subtext { font-size: 0.78rem; margin-bottom: 2px; }
-    body.phone .menu-row { margin: 3px 0; gap: 8px; }
-    body.phone .menu-label { flex-basis: 3.2rem; font-size: 0.85rem; }
-    body.phone .chip { font-size: 0.78rem; padding: 0.12rem 0.5rem; border-width: 2px; }
-    body.phone .mode-info { min-height: 0; height: 2.4em; font-size: 0.7rem; margin: 1px 0; }
-    body.phone .menu-foot { margin: 0; }
-    body.phone .series { font-size: 0.9rem; }
-    body.phone .menu-keys { font-size: 0.7rem; margin: 2px 0 6px; }
-    body.phone .overlay-btn { font-size: 1rem; padding: 6px 22px; }
-}
-
-@media (orientation: landscape) and (max-height: 500px) {
-    /* any short, wide window that is not a touch phone (e.g. a small browser window) */
-    body:not(.phone) .container { padding-top: 8px; padding-bottom: 8px; }
-    body:not(.phone) .title { font-size: 1.6rem; margin: 2px 0 6px; }
-    body:not(.phone) .canvas-wrapper { width: min(100%, calc((100dvh - 150px) * var(--board-ar))); }
-}
-
-/* Text that sits directly on the animated sky. The sky cycles through night (and can
-   be locked to Night in Settings), so fixed dark ink became unreadable. Pick dark or
-   light ink from the current sky colour (browsers without relative colours keep the
-   old dark ink). */
-:root { --sky-ink: var(--ink, #111111); }
-@supports (color: oklch(from red l c h)) {
-  :root { --sky-ink: oklch(from var(--sky-now, #d4eaf7) clamp(0.18, calc((0.62 - l) * 1000), 0.97) 0 0); }
-}
-.title { color: var(--sky-ink); }
-
-/* ===== Desktop: board fills the window (css/desktop-fit.css in the hub) ===== */
-body.fit {
-    --fit-ar: 1.7778;
+@media (max-height: 420px) {
+    .overlay-subtext, .menu-keys { display: none; }
 }

@@ -11,6 +11,7 @@ import { text } from '../art/font.js';
 import { createHud } from '../ui/hud.js';
 import { panel, shade, banner } from '../ui/ui.js';
 import { STAGE_W } from '../sim/consts.js';
+import { edges } from '../view.js';
 
 const QUIET = { sfx() {} };
 const SHOT_SOUND = { fire: 'fire', ice: 'ice', knife: 'knife', ring: 'ring', crescent: 'crescent', orb: 'orb', quake: 'quake', geyser: 'water', vortex: 'water', blizzard: 'ice', bell: 'ring', hands: 'orb', meteor: 'fire' };
@@ -336,7 +337,7 @@ export function createFight(app, cfg) {
     },
 
     draw(g) {
-      const W = app.W, H = app.H;
+      const W = app.W;
       if (!drawn[0]) { place(0); place(1); }
       g.save();
       const amp = app.prefs.shake ? shake : 0;
@@ -344,7 +345,7 @@ export function createFight(app, cfg) {
       const front = drawStage(g, cfg.stage, camX, W, tick, excite);
       if (match.flash > 0 || match.phase === 'rite' || match.phase === 'finish') {
         g.fillStyle = `rgba(6,2,14,${match.flash > 0 ? 0.68 : match.phase === 'rite' ? 0.6 : 0.3})`;
-        g.fillRect(-8, -8, W + 16, H + 16);
+        g.fillRect(-8, edges.top - 8, W + 16, edges.bottom - edges.top + 16);
       }
       fx.drawFloor(g, camX);
       shadow(g, 0);
@@ -382,7 +383,11 @@ export function createFight(app, cfg) {
         text(g, cut.name, left ? 92 : W - 92, 124, { align: left ? 'left' : 'right', scale: 3, color: ['#ffffff', look.glow, look.color] });
       }
 
-      hud.draw(g, W, match, names, variants, tick, app.touchMode ? 35 : 258);
+      // Health hangs from the top of the screen, the meters stand on its bottom edge.
+      g.save();
+      g.translate(0, edges.top);
+      hud.draw(g, W, match, names, variants, tick, app.touchMode ? 35 : edges.bottom - edges.top - 12);
+      g.restore();
 
       for (const a of announce) {
         if (a.side !== undefined) {
@@ -398,14 +403,14 @@ export function createFight(app, cfg) {
         if (human && (tick >> 4) % 2) text(g, app.touchMode ? 'TAP SPECIAL' : 'PRESS SPECIAL', screenX(match.roundWinner), FLOOR_Y - 140, { align: 'center', color: '#ffcf4a' });
       }
       if (cfg.training) {
-        panel(g, W / 2 - 78, 44, 156, 26);
-        text(g, `COMBO ${lastCombo.hits} HITS  ${lastCombo.dmg}`, W / 2, 48, { align: 'center', color: '#e8dcf0' });
-        app.ui.button(g, 'dummy', W / 2 - 70, 58, 140, 11, 'DUMMY: ' + DUMMY[dummy], () => { dummy = (dummy + 1) % DUMMY.length; });
+        panel(g, W / 2 - 78, edges.top + 44, 156, 26);
+        text(g, `COMBO ${lastCombo.hits} HITS  ${lastCombo.dmg}`, W / 2, edges.top + 48, { align: 'center', color: '#e8dcf0' });
+        app.ui.button(g, 'dummy', W / 2 - 70, edges.top + 58, 140, 11, 'DUMMY: ' + DUMMY[dummy], () => { dummy = (dummy + 1) % DUMMY.length; });
       }
-      if (stall > 30 && !lost) { shade(g, W, H, 0.35); banner(g, W, 'WAITING FOR YOUR OPPONENT', 120, 2); }
+      if (stall > 30 && !lost) { shade(g, W, 0.35); banner(g, W, 'WAITING FOR YOUR OPPONENT', 120, 2); }
 
-      if (result || lost) drawResults(g, W, H);
-      else if (paused) drawPause(g, W, H);
+      if (result || lost) drawResults(g, W);
+      else if (paused) drawPause(g, W);
       else drawPauseButton(g, W, this);
     },
 
@@ -422,9 +427,9 @@ export function createFight(app, cfg) {
   };
 
   function drawPauseButton(g, W, screen) {
-    const y = cfg.training ? 74 : 41;
+    const y = edges.top + (cfg.training ? 74 : 41);
     const s = app.touchMode
-      ? app.ui.zone('pause', W / 2 - 24, 0, 48, y + 14, () => screen.pause())
+      ? app.ui.zone('pause', W / 2 - 24, edges.top, 48, y + 14 - edges.top, () => screen.pause())
       : app.ui.zone('pause', W / 2 - 9, y, 18, 13, () => screen.pause());
     panel(g, W / 2 - 8, y, 16, 12, '#1a1026', s.hover ? '#ffcf4a' : '#6a4a78');
     g.fillStyle = s.hover ? '#fff2b0' : '#c8b8d8';
@@ -432,9 +437,9 @@ export function createFight(app, cfg) {
     g.fillRect(W / 2 + 2, y + 3, 2, 6);
   }
 
-  function drawPause(g, W, H) {
+  function drawPause(g, W) {
     const self = app.screen;
-    shade(g, W, H, net ? 0.45 : 0.66);
+    shade(g, W, net ? 0.45 : 0.66);
     panel(g, W / 2 - 80, 56, 160, 158);
     text(g, net ? 'MENU' : 'PAUSED', W / 2, 66, { align: 'center', scale: 2, color: '#ffcf4a' });
     app.ui.button(g, 'resume', W / 2 - 66, 90, 132, 18, 'RESUME', () => self.pause(), { first: true });
@@ -444,8 +449,8 @@ export function createFight(app, cfg) {
     app.ui.button(g, 'quit', W / 2 - 66, 184, 132, 18, net ? 'LEAVE MATCH' : 'QUIT', () => cfg.onQuit());
   }
 
-  function drawResults(g, W, H) {
-    shade(g, W, H, 0.45);
+  function drawResults(g, W) {
+    shade(g, W, 0.45);
     let head, sub;
     if (lost) { head = lost; sub = 'NO WINNER THIS TIME'; }
     else {

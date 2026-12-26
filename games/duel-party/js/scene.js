@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { view, PLAYERS, INK, WHITE, FONT, Fx, playSound, motionOff, clamp, easeOutBack, drawMascot } from './common.js';
+import { view, fitView, PLAYERS, INK, WHITE, FONT, Fx, playSound, motionOff, clamp, easeOutBack, drawMascot } from './common.js';
 import { Stage } from './stage.js';
 import { Tug } from './minis/tug.js';
 import { SplashDraw } from './minis/splash-draw.js';
@@ -46,10 +46,7 @@ export class DuelScene extends Phaser.Scene {
     }
 
     create() {
-        const { W, H, RES } = view;
-        const cam = this.cameras.main;
-        cam.setZoom(RES);
-        cam.setScroll(-W * (RES - 1) / 2, -H * (RES - 1) / 2);
+        this.applyCamera();
 
         this.bgG = this.add.graphics().setDepth(0);
         this.g = this.add.graphics().setDepth(1);
@@ -77,6 +74,37 @@ export class DuelScene extends Phaser.Scene {
         this.openMenu();
     }
 
+    /* ---------- filling the window ---------- */
+
+    // Make the canvas the window's shape and point the camera at the field in it.
+    applyCamera() {
+        const { RES } = view;
+        const w = view.right - view.left;
+        const h = view.bottom - view.top;
+        if (this.scale.width !== w * RES || this.scale.height !== h * RES) this.scale.resize(w * RES, h * RES);
+        const cam = this.cameras.main;
+        cam.setSize(w * RES, h * RES);
+        cam.setZoom(RES);
+        cam.setScroll(view.left - (w * (RES - 1)) / 2, view.top - (h * (RES - 1)) / 2);
+    }
+
+    // The window changed. Mid-match the field keeps its width, as the duel is laid out by it.
+    relayout() {
+        fitView(this.state === 'menu' || this.state === 'matchend');
+        this.applyCamera();
+        this.positionHud();
+        this.bgG.clear();
+        const back = this.mini || this.stage;
+        if (back) back.drawBg();
+        // A paused duel is not redrawn each frame, so draw it once in its new place.
+        if (this.paused && this.mini) {
+            this.g.clear();
+            this.hudG.clear();
+            this.mini.draw(this.g);
+            this.drawHud();
+        }
+    }
+
     /* ---------- text + HUD ---------- */
 
     makeText(x, y, str, size, color, opts) {
@@ -97,19 +125,15 @@ export class DuelScene extends Phaser.Scene {
     }
 
     buildHud() {
-        const { W, H } = view;
-        const pad = this.hudPad();
-        const bw = 168;
+        const { W } = view;
         this.hud = {
             label: [null],
             score: [null],
-            pad, bw
+            bw: 168, x: [0, 0, 0], y: 0
         };
         for (const p of [1, 2]) {
-            const bx = p === 1 ? pad : W - pad - bw;
-            const lx = p === 1 ? bx + 114 : bx + 54;
-            this.hud.label[p] = this.makeText(lx, 22, PLAYERS[p].name, 18, '#ffffff', { depth: 6, stroke: 4 });
-            this.hud.score[p] = this.makeText(lx, 47, '0', 42, '#ffffff', { depth: 6, stroke: 7 });
+            this.hud.label[p] = this.makeText(0, 22, PLAYERS[p].name, 18, '#ffffff', { depth: 6, stroke: 4 });
+            this.hud.score[p] = this.makeText(0, 47, '0', 42, '#ffffff', { depth: 6, stroke: 7 });
         }
         this.hud.title = this.makeText(W / 2, 24, '', 34, '#ffffff', { depth: 6, stroke: 6 });
         this.hud.sub = this.makeText(W / 2, 52, '', 19, '#fde68a', { depth: 6, stroke: 4 });
@@ -121,20 +145,48 @@ export class DuelScene extends Phaser.Scene {
             const label = keys
                 ? PLAYERS[p].name + (p === 1 ? '  ·  A W S D' : '  ·  ← ↑ ↓ →')
                 : PLAYERS[p].name + '  ·  TAP THIS SIDE';
-            this.hint[p] = this.makeText(p === 1 ? W * 0.25 : W * 0.75, H - 20, label, 19, '#ffffff', { depth: 6, stroke: 4 });
+            this.hint[p] = this.makeText(0, 0, label, 19, '#ffffff', { depth: 6, stroke: 4 });
         }
 
         // banner (round card, countdown, result)
         this.bRound = this.makeText(W / 2, 142, '', 30, '#fde047', { depth: 12, stroke: 6 });
         this.bMain = this.makeText(W / 2, 218, '', 88, '#ffffff', { depth: 12, stroke: 12 });
         this.bSub = this.makeText(W / 2, 306, '', 30, '#ffffff', { depth: 12, stroke: 6 });
-        this.bSub.setWordWrapWidth(Math.min(W * 0.8, 820));
+        this.positionHud();
         this.hideBanner();
         this.setHudVisible(false);
     }
 
-    hudPad() {
-        return view.phone ? 168 : 22;
+    // The scoreboard sits at the top of the screen, clear of the corner buttons: the back arrow
+    // on the left, settings, full screen and help on the right.
+    positionHud() {
+        const { W } = view;
+        const { bw } = this.hud;
+        const padL = Math.max(22, 60 / view.scale);
+        const padR = Math.max(22, 154 / view.scale);
+        let x1 = view.left + padL;
+        let x2 = view.right - padR - bw;
+        let y = view.top;
+        // A very narrow window has no room between the buttons: go underneath them.
+        if (x2 - (x1 + bw) < 210) {
+            x1 = view.left + 22;
+            x2 = view.right - 22 - bw;
+            y = view.top + 56 / view.scale;
+        }
+        this.hud.x = [0, x1, x2];
+        this.hud.y = y;
+        for (const p of [1, 2]) {
+            const lx = p === 1 ? x1 + 114 : x2 + 54;
+            this.hud.label[p].setPosition(lx, y + 22);
+            this.hud.score[p].setPosition(lx, y + 47);
+            this.hint[p].setPosition(p === 1 ? W * 0.25 : W * 0.75, view.bottom - 20);
+        }
+        // the title takes the middle of the gap between the two scores
+        const mid = Math.max(Math.min(W / 2, x2 - 105), x1 + bw + 105);
+        this.hud.title.setPosition(mid, y + 24);
+        this.hud.sub.setPosition(mid, y + 52);
+        for (const t of [this.bRound, this.bMain, this.bSub]) t.setX(W / 2);
+        this.bSub.setWordWrapWidth(Math.min(W * 0.8, 820));
     }
 
     setHudVisible(v) {
@@ -166,20 +218,20 @@ export class DuelScene extends Phaser.Scene {
 
     drawHud() {
         if (!this.hudOn) return;
-        const { W, H } = view;
+        const { W, bottom } = view;
         const g = this.hudG;
-        const { pad, bw } = this.hud;
+        const { bw, y } = this.hud;
         for (const p of [1, 2]) {
-            const bx = p === 1 ? pad : W - pad - bw;
+            const bx = this.hud.x[p];
             g.fillStyle(0x000000, 0.25);
-            g.fillRoundedRect(bx + 4, 14, bw, 58, 12);
+            g.fillRoundedRect(bx + 4, y + 14, bw, 58, 12);
             g.fillStyle(PLAYERS[p].dark, 1);
-            g.fillRoundedRect(bx, 8, bw, 58, 12);
+            g.fillRoundedRect(bx, y + 8, bw, 58, 12);
             g.lineStyle(4, INK, 1);
-            g.strokeRoundedRect(bx, 8, bw, 58, 12);
+            g.strokeRoundedRect(bx, y + 8, bw, 58, 12);
             const mx = p === 1 ? bx + 34 : bx + bw - 34;
             const winning = this.scores[p] > this.scores[3 - p];
-            drawMascot(g, mx, 38, 18, PLAYERS[p], {
+            drawMascot(g, mx, y + 38, 18, PLAYERS[p], {
                 face: winning ? 'cheer' : 'happy', feet: false, lookX: p === 1 ? 1 : -1,
                 t: motionOff() ? undefined : this.frameStamp / 1000
             });
@@ -188,7 +240,7 @@ export class DuelScene extends Phaser.Scene {
             for (let i = 0; i < need; i++) {
                 const px = p === 1 ? bx + 82 + i * 14 : bx + bw - 82 - i * 14;
                 g.fillStyle(i < this.scores[p] ? 0xfde047 : 0x000000, i < this.scores[p] ? 1 : 0.35);
-                g.fillCircle(px, 61 - 2, 4);
+                g.fillCircle(px, y + 59, 4);
             }
             const sc = 1 + this.scorePop[p] * 0.6;
             this.hud.score[p].setScale(sc);
@@ -199,14 +251,14 @@ export class DuelScene extends Phaser.Scene {
             const w = 210;
             const x = (p === 1 ? W * 0.25 : W * 0.75) - w / 2;
             g.fillStyle(PLAYERS[p].dark, 0.92);
-            g.fillRoundedRect(x, H - 36, w, 32, 16);
+            g.fillRoundedRect(x, bottom - 36, w, 32, 16);
             g.lineStyle(3, INK, 1);
-            g.strokeRoundedRect(x, H - 36, w, 32, 16);
+            g.strokeRoundedRect(x, bottom - 36, w, 32, 16);
         }
         // touch: show the two halves
         if (view.touch && this.state !== 'menu') {
             g.lineStyle(3, WHITE, 0.25);
-            for (let y = 84; y < H - 44; y += 22) g.lineBetween(W / 2, y, W / 2, y + 10);
+            for (let ly = y + 84; ly < bottom - 44; ly += 22) g.lineBetween(W / 2, ly, W / 2, ly + 10);
         }
     }
 
@@ -226,6 +278,10 @@ export class DuelScene extends Phaser.Scene {
         this.g.clear();
         this.fx.clear();
         this.stage = null;
+        // Between duels the field can take the window's new shape.
+        fitView(true);
+        this.applyCamera();
+        if (this.hud) this.positionHud();
     }
 
     openMenu() {
@@ -360,9 +416,9 @@ export class DuelScene extends Phaser.Scene {
             if (this.mini) this.mini.press(p);
         }
         if (this.state === 'play') {
-            const { W, H } = view;
+            const { W, bottom } = view;
             const px = x === undefined ? (p === 1 ? W * 0.25 : W * 0.75) : x;
-            const py = y === undefined ? H - 20 : y;
+            const py = y === undefined ? bottom - 20 : y;
             this.fx.ring(px, py, PLAYERS[p].main, 8, 40, 0.3);
         }
     }
@@ -453,7 +509,7 @@ export class DuelScene extends Phaser.Scene {
 
         if (this.flashA > 0) {
             this.overG.fillStyle(this.flashC, clamp(this.flashA, 0, 1));
-            this.overG.fillRect(0, 0, view.W, view.H);
+            this.overG.fillRect(view.left, view.top, view.right - view.left, view.bottom - view.top);
             this.flashA = Math.max(0, this.flashA - dt * 2.6);
         }
 

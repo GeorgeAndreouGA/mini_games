@@ -175,7 +175,7 @@ export function createOnlineScreen(app) {
     if (message) text(g, message, W / 2, 252, { align: 'center', color: '#ff9a8a' });
 
     if (challenge) {
-      shade(g, W, app.H, 0.6);
+      shade(g, W, 0.6);
       // Only the two answers can be pressed while the question is up.
       app.ui.begin();
       panel(g, W / 2 - 110, 70, 220, 118, '#1c1128', LOOKS[challenge.char].color);

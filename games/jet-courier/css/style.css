@@ -45,193 +45,15 @@ body {
     position: relative;
 }
 
-/* pixel starfield behind the cabinet */
-body::before {
-    content: '';
-    position: fixed;
-    left: 0;
-    top: 0;
-    width: 2px;
-    height: 2px;
-    pointer-events: none;
-    z-index: 0;
-    box-shadow:
-        79vw 32vh #b9c6ee,
-        88vw 94vh #29adff,
-        3vw 59vh #ffffff,
-        83vw 6vh #ffffff,
-        14vw 47vh #ffec27,
-        31vw 48vh #29adff,
-        13vw 73vh #ffffff,
-        1vw 93vh #ffffff,
-        52vw 35vh #ffffff,
-        98vw 49vh #ffffff,
-        97vw 9vh #ffffff,
-        79vw 79vh #ffec27,
-        16vw 16vh #ffffff,
-        0vw 26vh #ffffff,
-        21vw 21vh #b9c6ee,
-        40vw 25vh #29adff,
-        86vw 80vh #ffffff,
-        23vw 88vh #ffffff,
-        49vw 38vh #ffffff,
-        46vw 53vh #ffffff,
-        18vw 33vh #ffffff,
-        42vw 38vh #29adff,
-        75vw 0vh #29adff,
-        86vw 90vh #b9c6ee,
-        8vw 39vh #b9c6ee,
-        39vw 61vh #b9c6ee,
-        23vw 61vh #ffec27,
-        90vw 22vh #ffffff,
-        32vw 2vh #b9c6ee,
-        51vw 2vh #29adff,
-        53vw 46vh #ffec27,
-        74vw 1vh #ffec27,
-        5vw 90vh #ffffff,
-        79vw 25vh #ffffff,
-        96vw 31vh #ffec27,
-        44vw 65vh #b9c6ee,
-        67vw 32vh #ffec27,
-        13vw 75vh #b9c6ee,
-        37vw 4vh #ffec27,
-        11vw 26vh #b9c6ee,
-        65vw 78vh #b9c6ee,
-        18vw 43vh #b9c6ee,
-        89vw 69vh #ffffff,
-        39vw 87vh #b9c6ee,
-        39vw 22vh #ffffff,
-        80vw 19vh #b9c6ee,
-        61vw 20vh #ffffff,
-        10vw 76vh #29adff,
-        51vw 4vh #ffffff,
-        94vw 76vh #b9c6ee,
-        32vw 58vh #ffec27,
-        18vw 7vh #ffffff,
-        63vw 42vh #ffffff,
-        16vw 93vh #29adff,
-        16vw 80vh #ffec27,
-        13vw 21vh #ffec27,
-        47vw 19vh #ffffff,
-        53vw 37vh #ffffff,
-        58vw 79vh #ffffff,
-        66vw 58vh #ffec27,
-        88vw 93vh #b9c6ee,
-        61vw 35vh #b9c6ee,
-        60vw 51vh #ffffff,
-        14vw 48vh #29adff,
-        22vw 80vh #ffec27,
-        43vw 23vh #ffffff,
-        62vw 34vh #29adff,
-        70vw 64vh #b9c6ee,
-        8vw 99vh #b9c6ee,
-        88vw 75vh #ffffff;
-}
-
-body::after {
-    content: '';
-    position: fixed;
-    inset: auto 0 0 0;
-    height: 22vh;
-    pointer-events: none;
-    z-index: 0;
-    background: linear-gradient(to top, #2a1052 0, rgba(42, 16, 82, 0) 100%);
-}
-
 #jet-ambient-layer { display: none !important; }
-
-.container {
-    max-width: 980px;
-    margin: 0 auto;
-    padding: 20px 16px 40px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    position: relative;
-    z-index: 1;
-}
-
-.back-link {
-    text-transform: uppercase;
-    align-self: flex-start;
-    font-family: var(--px);
-    font-size: 0.62rem;
-    line-height: 1;
-    color: var(--white);
-    text-decoration: none;
-    padding: 0.8rem 1rem;
-    background: var(--navy);
-    box-shadow: var(--bevel);
-    display: inline-block;
-    margin: 4px;
-}
-
-.back-link:hover { color: var(--yellow); background: var(--navy-hi); }
-.back-link:active { transform: translate(2px, 2px); }
-
-.title {
-    font-family: var(--px);
-    font-size: 2.1rem;
-    font-weight: 400;
-    line-height: 1.2;
-    letter-spacing: 0.04em;
-    margin: 14px 0 20px;
-    text-align: center;
-    text-transform: uppercase;
-    color: var(--yellow);
-    text-shadow: 3px 3px 0 var(--red), 6px 6px 0 var(--ink);
-}
-
-.hud {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px;
-    margin-bottom: 18px;
-    width: 100%;
-    max-width: 560px;
-}
-
-.hud-item {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    padding: 0.75rem 0.5rem;
-    background: var(--ink);
-    box-shadow: inset 0 0 0 4px var(--lgray), 0 0 0 4px var(--ink);
-    min-height: 72px;
-}
-
-.hud-label {
-    text-transform: uppercase;
-    font-family: var(--px);
-    font-size: 0.55rem;
-    color: var(--blue);
-}
-
-.hud-value {
-    font-family: var(--px);
-    font-size: 1.05rem;
-    color: var(--white);
-    min-width: 60px;
-    text-align: center;
-}
-
-.hud-value.best { color: var(--yellow); }
 
 .canvas-wrapper {
     position: relative;
-    width: 100%;
-    max-width: 960px;
     overflow: hidden;
     background: var(--ink);
     touch-action: none;
-    border: 6px solid var(--ink);
-    box-shadow: 0 0 0 4px var(--lgray), 0 0 0 8px var(--ink), 10px 10px 0 8px rgba(0, 0, 0, 0.5);
 }
 
-/* CRT: scanlines and darker corners over the picture */
 .canvas-wrapper::after {
     content: '';
     position: absolute;
@@ -322,21 +144,6 @@ body::after {
     50% { color: var(--yellow); }
 }
 
-.controls-hint {
-    text-transform: uppercase;
-    margin-top: 22px;
-    font-family: var(--px);
-    font-size: 0.55rem;
-    line-height: 2;
-    text-align: center;
-    color: var(--lgray);
-    max-width: 900px;
-}
-
-.controls-hint span { color: var(--lgray); }
-
-.mobile-hint { display: none; }
-
 .how-to-play {
     margin-top: 22px;
     width: 100%;
@@ -384,15 +191,10 @@ body::after {
 .how-to-play li::marker { color: var(--blue); }
 .how-to-play li strong { color: var(--yellow); font-weight: 700; }
 
-.touch-controls {
-    display: none;
-    margin-top: 20px;
-}
-
 .touch-row {
     display: flex;
-    gap: 16px;
-    justify-content: center;
+    align-items: flex-end;
+    gap: 14px;
 }
 
 .touch-btn {
@@ -425,15 +227,6 @@ body::after {
 .touch-btn.pressed {
     transform: translate(2px, 3px);
     box-shadow: inset 4px 4px 0 rgba(0, 0, 0, 0.3), 0 0 0 4px var(--ink);
-}
-
-body.has-touch .touch-controls { display: block; }
-body.has-touch .desktop-hint { display: none; }
-body.has-touch .mobile-hint { display: inline; }
-
-@media (pointer: fine) {
-    .desktop-hint { display: inline; }
-    .mobile-hint { display: none; }
 }
 
 /* settings gear (added by jet-settings.js): same arcade look */
@@ -473,60 +266,6 @@ body .bs-toggle button { font-family: var(--px); font-size: 0.5rem; letter-spaci
 body .bs-toggle button + button { border-left: 2px solid var(--navy); }
 body .bs-toggle button.active { background: var(--yellow); color: var(--ink); }
 
-@media (max-width: 600px) {
-    .title { font-size: 1.25rem; margin: 10px 0 16px; text-shadow: 2px 2px 0 var(--red), 4px 4px 0 var(--ink); }
-    .hud { gap: 10px; }
-    .hud-item { padding: 0.6rem 0.3rem; min-height: 62px; }
-    .hud-label { font-size: 0.45rem; }
-    .hud-value { font-size: 0.8rem; min-width: 0; }
-    .container { padding: 14px 12px 24px; }
-    .controls-hint { font-size: 0.5rem; }
-    .overlay-message { font-size: 0.72rem; }
-    .overlay-subtext { font-size: 0.45rem; }
-    .overlay-content { padding: 1rem 1rem 1.1rem; }
-    .overlay-btn { font-size: 0.62rem; padding: 0.7rem 1rem; }
-    .canvas-wrapper { border-width: 4px; box-shadow: 0 0 0 3px var(--lgray), 0 0 0 6px var(--ink), 6px 6px 0 6px rgba(0, 0, 0, 0.5); }
-}
-
-@media (min-width: 700px) {
-    body {
-        --board-w: min(calc((100vh - 280px) * 1.7778), calc(100vw - 60px), 1100px);
-    }
-    .container {
-        max-width: none;
-        padding: 10px 16px 16px;
-    }
-    .hud { max-width: 600px; }
-    .how-to-play { max-width: max(var(--board-w), 560px); }
-    .meta-panel { max-width: max(var(--board-w), 560px); }
-    .canvas-wrapper {
-        width: var(--board-w);
-        max-width: var(--board-w);
-    }
-}
-
-/* Phones on their side: give the board the whole height; controls sit in the side margins. */
-@media (max-height: 520px) and (orientation: landscape) {
-    body { --board-w: min(calc((100vh - 66px) * 1.7778), calc(100vw - 290px)); }
-    .container { padding: 8px 12px 8px; }
-    .back-link { position: fixed; top: 8px; left: 8px; z-index: 30; font-size: 0.45rem; padding: 0.55rem 0.6rem; margin: 0; }
-    .title, .controls-hint, .how-to-play { display: none; }
-    .hud { max-width: 440px; gap: 12px; margin: 2px 0 14px; }
-    .hud-item { flex-direction: row; justify-content: space-between; gap: 8px; min-height: 0; padding: 0.5rem 0.6rem; }
-    .hud-label { font-size: 0.4rem; }
-    .hud-value { font-size: 0.65rem; min-width: 0; }
-    .canvas-wrapper { width: var(--board-w); max-width: var(--board-w); border-width: 4px; box-shadow: 0 0 0 3px var(--lgray), 0 0 0 6px var(--ink); }
-    .overlay-content { padding: 0.7rem 0.9rem 0.8rem; }
-    .overlay-message { font-size: 0.6rem; margin-bottom: 8px; }
-    .overlay-subtext { font-size: 0.4rem; line-height: 1.8; margin-bottom: 10px; }
-    .overlay-btn { font-size: 0.5rem; padding: 0.55rem 0.8rem; }
-    .touch-controls { position: fixed; right: 14px; bottom: 14px; margin: 0; z-index: 30; }
-    .touch-row { flex-direction: column-reverse; align-items: flex-end; gap: 14px; }
-    .touch-btn { height: 52px; }
-    .touch-btn-launch { width: 108px; font-size: 0.65rem; }
-    body #jet-settings-btn { bottom: 14px; left: 14px; width: 44px; height: 44px; }
-}
-
 /* ===== Meta game: missions, Hangar, lucky spin ===== */
 .ico {
     width: 21px;
@@ -536,12 +275,27 @@ body .bs-toggle button.active { background: var(--yellow); color: var(--ink); }
 }
 
 .meta-panel {
-    width: 100%;
-    max-width: 960px;
-    margin-top: 26px;
+    display: none;
+    position: fixed;
+    z-index: 7000;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: min(760px, calc(100vw - 28px));
+    max-height: calc(100dvh - 16px);
+    overflow: auto;
     padding: 18px 20px 20px;
     background: var(--ink);
-    box-shadow: inset 0 0 0 4px var(--lgray), 0 0 0 4px var(--ink);
+    box-shadow: inset 0 0 0 4px var(--lgray), 0 0 0 4px var(--ink), 0 0 0 100vmax rgba(11, 9, 32, 0.82);
+}
+
+body.missions-open .meta-panel { display: block; }
+
+.meta-head .meta-close {
+    margin-left: 0;
+    background: var(--red);
+    color: var(--white);
+    box-shadow: inset -3px -3px 0 #a8002f, inset 3px 3px 0 #ff6b93, 0 0 0 3px var(--ink);
 }
 
 .meta-head {
@@ -706,28 +460,24 @@ body .bs-toggle button.active { background: var(--yellow); color: var(--ink); }
 .h-buy.broke { background: var(--lgray); color: #55556a; box-shadow: inset -3px -3px 0 #7a7a8c, inset 3px 3px 0 #fff, 0 0 0 3px var(--ink); }
 .h-buy.owned { background: var(--lime); cursor: default; box-shadow: inset -3px -3px 0 #008a30, inset 3px 3px 0 #9bff9f, 0 0 0 3px var(--ink); }
 
-@media (max-width: 600px) {
-    .meta-panel { padding: 14px 14px 16px; margin-top: 20px; }
-    .meta-head { gap: 10px 16px; font-size: 0.52rem; }
-    .meta-btn { font-size: 0.52rem; padding: 0.65rem 0.8rem; }
-    .missions li { grid-template-columns: minmax(0, 1fr) auto; font-size: 0.48rem; gap: 6px 10px; }
-    .m-text { grid-column: 1; grid-row: 1; }
-    .m-rew { grid-column: 2; grid-row: 1; text-align: right; }
-    .m-bar { grid-column: 1; grid-row: 2; }
-    .m-num { grid-column: 2; grid-row: 2; text-align: right; }
-    .reel { width: 48px; height: 48px; }
-    .hangar-list li { flex-direction: column; align-items: stretch; }
-    .h-buy { width: 100%; }
+@media (max-width: 700px), (max-height: 520px) {
+    .meta-panel { padding: 12px 14px 14px; }
+    .meta-head { gap: 8px 14px; margin-bottom: 10px; font-size: 0.5rem; }
+    .meta-btn { font-size: 0.5rem; padding: 0.55rem 0.7rem; }
+    .missions { gap: 8px; }
+    .missions li { grid-template-columns: minmax(0, 1fr) 110px 54px 66px; font-size: 0.46rem; }
+    .m-bar { height: 10px; }
 }
 
-@media (max-height: 520px) and (orientation: landscape) {
-    .meta-panel { display: none; }
+@media (max-height: 520px) {
     .reel { width: 40px; height: 40px; }
     .reels { margin: 2px 0 8px; }
-}
+    .overlay-content { padding: 0.7rem 0.9rem 0.8rem; }
+    .overlay-message { font-size: 0.66rem; margin-bottom: 8px; }
+    .overlay-subtext { font-size: 0.44rem; line-height: 1.8; margin-bottom: 9px; }
+    .overlay-btn { font-size: 0.54rem; padding: 0.55rem 0.8rem; }
 
-/* Hangar on a phone held sideways: two columns so all five upgrades fit without scrolling. */
-@media (max-height: 520px) and (orientation: landscape) {
+    /* Hangar on a phone: two columns so all five upgrades fit without scrolling. */
     .hangar { padding: 8px; }
     .hangar-box { width: min(780px, 100%); padding: 10px 14px 12px; }
     .hangar-title { font-size: 0.8rem; margin-bottom: 6px; }
@@ -740,94 +490,62 @@ body .bs-toggle button.active { background: var(--yellow); color: var(--ink); }
     .hangar-box .overlay-btn { font-size: 0.5rem; padding: 0.55rem 0.9rem; }
 }
 
-/* ===== Phone in landscape: Missions button + panel over the board ===== */
-#btn-missions { display: none; }
-.meta-close { display: none; }
-
-@media (max-height: 520px) and (orientation: landscape) {
-    body.phone #btn-missions {
-        display: flex;
-        top: calc(var(--board-top) + 6px);
-        right: calc(var(--board-side) + 104px);
-        width: 86px;
-        font-size: 0.42rem;
-        text-transform: uppercase;
-        background: var(--yellow);
-        color: var(--ink);
-        box-shadow: inset -3px -3px 0 var(--orange), inset 3px 3px 0 #fff6a0, 0 0 0 3px var(--ink);
-    }
-
-    body.phone.missions-open .meta-panel {
-        display: block;
-        position: fixed;
-        z-index: 7000;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        width: min(720px, calc(100vw - 28px));
-        max-height: calc(100dvh - 16px);
-        overflow: auto;
-        margin: 0;
-        padding: 12px 14px 14px;
-        box-shadow: inset 0 0 0 3px var(--lgray), 0 0 0 4px var(--ink), 0 0 0 100vmax rgba(11, 9, 32, 0.82);
-    }
-
-    body.phone.missions-open .meta-close {
-        display: inline-block;
-        margin-left: 0;
-        background: var(--red);
-        color: var(--white);
-        box-shadow: inset -3px -3px 0 #a8002f, inset 3px 3px 0 #ff6b93, 0 0 0 3px var(--ink);
-    }
-
-    body.phone.missions-open .meta-head { gap: 8px 14px; margin-bottom: 10px; font-size: 0.5rem; }
-    body.phone.missions-open .meta-btn { font-size: 0.5rem; padding: 0.55rem 0.7rem; }
-    body.phone.missions-open .meta-btn:first-of-type { margin-left: auto; }
-    body.phone.missions-open .missions { gap: 8px; }
-    body.phone.missions-open .missions li { grid-template-columns: minmax(0, 1fr) 110px 54px 66px; font-size: 0.46rem; }
-    body.phone.missions-open .m-bar { height: 10px; }
+/* ===== Full window (hub css/stage.css): score chips on top, buttons along the bottom ===== */
+body.jet-game.stage.stage .back-link {
+    font-family: var(--px);
+    font-size: 0.8rem;
+    color: var(--white);
+    text-decoration: none;
+    background: var(--navy);
+    border: 0;
+    border-radius: 0;
+    box-shadow: inset -3px -3px 0 var(--navy-lo), inset 3px 3px 0 var(--navy-hi), 0 0 0 3px var(--ink);
 }
 
-/* ===== Desktop: board fills the window (css/desktop-fit.css in the hub) ===== */
-body.fit {
-    --fit-ar: 1.7778;
+body.jet-game.stage.stage .stage-hud > .hud-item {
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 9px 10px;
+    border: 0;
+    background: rgba(20, 17, 43, 0.82);
+    box-shadow: inset 0 0 0 2px var(--lgray);
 }
 
-@media (min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 5/4) {
-    .container > .meta-panel {
-        width: 100%;
-        max-width: none;
-        margin: 0 0 14px;
-        padding: 12px 12px 14px;
-    }
+body.jet-game.stage .hud-label { font-size: 0.45rem; }
+body.jet-game.stage .hud-value { font-size: 0.6rem; min-width: 0; }
 
-    .meta-head {
-        gap: 8px 12px;
-        margin-bottom: 12px;
-        font-size: 0.52rem;
-    }
-
-    .meta-btn {
-        font-size: 0.52rem;
-        padding: 0.65rem 0.8rem;
-    }
-
-    /* The side column is narrow: stack each mission as two lines. */
-    .missions li {
-        grid-template-columns: minmax(0, 1fr) auto;
-        gap: 6px 8px;
-        font-size: 0.48rem;
-    }
-
-    .m-text { grid-column: 1; grid-row: 1; }
-    .m-rew { grid-column: 2; grid-row: 1; text-align: right; }
-    .m-bar { grid-column: 1; grid-row: 2; }
-    .m-num { grid-column: 2; grid-row: 2; text-align: right; }
+@media (min-width: 900px) and (min-height: 560px) {
+    body.jet-game.stage .hud-label { font-size: 0.6rem; }
+    body.jet-game.stage .hud-value { font-size: 0.85rem; }
 }
 
-/* The pixel font is wide, so the title is set smaller to fit the side column. */
-@media (min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 5/4) {
-    body.jet-game.fit .container > .title {
-        font-size: clamp(1.4rem, 1.6vw, 1.9rem);
-    }
+body.jet-game.stage .touch-btn {
+    height: 40px;
+    opacity: 0.92;
 }
+
+body.jet-game.stage #btn-missions {
+    width: 96px;
+    font-size: 0.5rem;
+    text-transform: uppercase;
+    background: var(--yellow);
+    box-shadow: inset -3px -3px 0 var(--orange), inset 3px 3px 0 #fff6a0, 0 0 0 3px var(--ink);
+}
+
+body.jet-game.stage #btn-pause { width: 46px; font-size: 0.7rem; }
+
+/* BOOST is for thumbs; a mouse or the space bar does the same on a PC. */
+body.jet-game.stage #btn-boost {
+    display: none;
+    width: 124px;
+    height: 54px;
+    margin-left: auto;
+}
+body.jet-game.stage.has-touch #btn-boost { display: flex; }
+
+body.jet-game.stage.stage .stage-canvas .overlay { background: rgba(11, 9, 32, 0.5); }
+body.jet-game.stage.stage .stage-canvas .overlay.hidden { background: transparent; }
+

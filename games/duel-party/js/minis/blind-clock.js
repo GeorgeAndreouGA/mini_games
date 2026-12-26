@@ -1,5 +1,5 @@
 import { Mini } from './base.js';
-import { view, PLAYERS, INK, WHITE, clamp, lerp, rand, drawMascot, skyBands, playSound, motionOff } from '../common.js';
+import { view, PLAYERS, INK, WHITE, clamp, lerp, rand, drawMascot, fullSky, playSound, motionOff } from '../common.js';
 import { Spring, hands } from '../anim.js';
 
 const SHOW_FOR = 1.0;    // the clock goes dark after this many seconds
@@ -44,22 +44,22 @@ export class BlindClock extends Mini {
         const { W, H } = view;
         const g = this.s.bgG;
         const cx = this.cx;
-        skyBands(g, 0, 0, W, H, 0x312e81, 0x701a75, 18);
+        fullSky(g, 0, H, 0x312e81, 0x701a75, 18);
+        const { left, top, right, bottom } = view;
         // spotlights
         g.fillStyle(0xffffff, 0.06);
         for (const sx of [W * 0.12, W * 0.88, cx]) {
-            g.fillTriangle(sx, 0, sx - 150, H, sx + 150, H);
+            g.fillTriangle(sx, top, sx - 150, bottom, sx + 150, bottom);
         }
         // stage floor
         g.fillStyle(0x1e1b4b, 1);
-        g.fillRect(0, 380, W, H - 380);
+        g.fillRect(left, 380, right - left, bottom - 380);
         g.fillStyle(0x3730a3, 1);
-        for (let i = -2; i < 14; i++) {
-            if (i % 2) continue;
-            g.fillTriangle(i * 90 + 40, 380, i * 90 + 130, 380, i * 90 + 40 - 40, H);
+        for (let i = Math.floor(left / 180) * 2 - 2; i * 90 < right + 90; i += 2) {
+            g.fillTriangle(i * 90 + 40, 380, i * 90 + 130, 380, i * 90 + 40 - 40, bottom);
         }
         g.lineStyle(4, INK, 1);
-        g.lineBetween(0, 380, W, 380);
+        g.lineBetween(left, 380, right, 380);
         // player pedestals
         for (const p of [1, 2]) {
             const x = cx + (p === 1 ? -this.sideX() : this.sideX());

@@ -2,6 +2,7 @@
 import { drawStage, FLOOR_Y } from '../art/stages.js';
 import { figure } from '../art/sprites.js';
 import { idlePose, winPose, IDLE_FRAMES } from '../art/anims.js';
+import { edges } from '../view.js';
 
 // A figure standing and breathing, its feet at (x, y).
 export function standee(g, char, x, y, t, { face = 1, scale = 1, variant = 0, pose = 'stance', alpha = 1 } = {}) {
@@ -21,7 +22,7 @@ export function backdrop(app, g, stage, t, dim = 0.5) {
   front();
   if (dim) {
     g.fillStyle = `rgba(10,5,20,${dim})`;
-    g.fillRect(0, 0, app.W, app.H);
+    g.fillRect(0, edges.top, app.W, edges.bottom - edges.top);
   }
 }
 

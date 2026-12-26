@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { view, clamp } from './common.js';
+import { view, fitView, clamp } from './common.js';
 import { DuelScene, MINIS, loadSeries, saveSeries } from './scene.js';
 
 (() => {
@@ -28,45 +28,25 @@ import { DuelScene, MINIS, loadSeries, saveSeries } from './scene.js';
     const overSeries = document.getElementById('overSeries');
 
     const LS_CFG = 'duel:cfg';
-    const H = 540;
 
     /* ---------- device + board size ---------- */
 
     const TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
     const FINE = window.matchMedia('(pointer: fine)').matches;
-    const PHONE = TOUCH && Math.min(window.innerWidth, window.innerHeight) <= 500;
 
-    let W = 960;
-    if (PHONE) {
-        // Make the board the same shape as the screen (minus the margin and frame that
-        // css/style.css leaves) so it fills the whole phone with no bars.
-        // The first tap goes full screen, so take the whole screen's shape where it can.
-        const full = window.hubFullscreen && window.hubFullscreen.expected();
-        const size = full ? window.screen : { width: window.innerWidth, height: window.innerHeight };
-        const long = Math.max(size.width, size.height);
-        const short = Math.min(size.width, size.height);
-        const ar = (long - 18) / Math.max(1, short - 18);
-        W = clamp(Math.round((H * ar) / 4) * 4, 960, 1300);
-    }
-    let RES = clamp(Math.round(window.devicePixelRatio || 1), 1, 2);
-    const baseRES = RES;
-    // The desktop layout (css/desktop-fit.css in the hub) shows the board much bigger
-    // than its own size, so render more pixels there.
-    if (window.matchMedia('(min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 5/4)').matches) {
-        const needed = (document.getElementById('board').clientWidth * (window.devicePixelRatio || 1)) / W;
-        RES = clamp(Math.ceil((needed - 0.1) * 2) / 2, RES, 2);
-    }
-    view.W = W;
-    view.H = H;
+    fitView(true);
+    const dpr = window.devicePixelRatio || 1;
+    const baseRES = clamp(Math.round(dpr), 1, 2);
+    // Enough pixels for the whole screen, which is where the game ends up after the first tap.
+    const long = Math.max(window.screen.width, window.screen.height, window.innerWidth);
+    const short = Math.min(window.screen.width, window.screen.height);
+    const RES = clamp(Math.ceil((Math.min(long / 960, short / view.H) * dpr - 0.1) * 2) / 2, 1, 2);
     view.RES = RES;
-    // Camera shake grows with the square of the zoom; keep the extra desktop zoom out of it.
+    // Camera shake grows with the square of the zoom; keep the extra zoom out of it.
     view.shakeScale = (baseRES / RES) ** 2;
-    view.phone = PHONE;
     view.touch = TOUCH;
     view.finePointer = FINE;
-    document.documentElement.style.setProperty('--board-ar', (W / H).toFixed(4));
     if (TOUCH) document.body.classList.add('has-touch');
-    if (PHONE) document.body.classList.add('phone');
 
     /* ---------- menu state ---------- */
 
@@ -203,14 +183,15 @@ import { DuelScene, MINIS, loadSeries, saveSeries } from './scene.js';
         const game = new Phaser.Game({
             type: Phaser.AUTO,
             parent: stageEl,
-            width: W * RES,
-            height: H * RES,
+            width: (view.right - view.left) * RES,
+            height: (view.bottom - view.top) * RES,
             backgroundColor: '#4c1d95',
             render: { powerPreference: 'high-performance' },
             audio: { noAudio: true },
             scene: [Scene]
         });
         window.__duel = { game, getScene: () => scene };
+        if (window.hubStage) window.hubStage.onResize(() => { if (scene) scene.relayout(); });
     }
 
     // Draw the first frame with the real font: wait (briefly) for it to load.
@@ -301,7 +282,7 @@ import { DuelScene, MINIS, loadSeries, saveSeries } from './scene.js';
         const fx = (e.clientX - r.left) / r.width;
         const fy = (e.clientY - r.top) / r.height;
         e.preventDefault();
-        scene.press(fx < 0.5 ? 1 : 2, fx * W, fy * H);
+        scene.press(fx < 0.5 ? 1 : 2, view.left + fx * (view.right - view.left), view.top + fy * (view.bottom - view.top));
     });
     board.addEventListener('contextmenu', (e) => e.preventDefault());
 

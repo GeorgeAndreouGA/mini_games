@@ -1,5 +1,5 @@
 // The party stage behind the menu and the end-of-match screen.
-import { view, PLAYERS, INK, WHITE, skyBands, rand, clamp, drawMascot, motionOff } from './common.js';
+import { view, PLAYERS, INK, WHITE, fullSky, rand, clamp, drawMascot, motionOff } from './common.js';
 import { hands } from './anim.js';
 
 const BUNTING = [0xf472b6, 0xfde047, 0x38bdf8, 0x4ade80, 0xfb923c, 0xa78bfa];
@@ -15,22 +15,23 @@ export class Stage {
     }
 
     drawBg() {
-        const { W, H } = view;
+        const { W, H, left, top, right, bottom } = view;
+        const full = right - left;
         const g = this.s.bgG;
-        skyBands(g, 0, 0, W, H, 0x4c1d95, 0xbe185d, 20);
+        fullSky(g, 0, H, 0x4c1d95, 0xbe185d, 20);
         // spotlights
         g.fillStyle(WHITE, 0.07);
-        g.fillTriangle(W * 0.2, 0, W * 0.2 - 190, H, W * 0.2 + 190, H);
-        g.fillTriangle(W * 0.8, 0, W * 0.8 - 190, H, W * 0.8 + 190, H);
+        g.fillTriangle(W * 0.2, top, W * 0.2 - 190, bottom, W * 0.2 + 190, bottom);
+        g.fillTriangle(W * 0.8, top, W * 0.8 - 190, bottom, W * 0.8 + 190, bottom);
         g.fillStyle(WHITE, 0.05);
-        g.fillTriangle(W * 0.5, 0, W * 0.5 - 260, H, W * 0.5 + 260, H);
-        // bunting
+        g.fillTriangle(W * 0.5, top, W * 0.5 - 260, bottom, W * 0.5 + 260, bottom);
+        // bunting along the top of the screen
         g.lineStyle(4, INK, 1);
-        const n = Math.floor(W / 64);
+        const n = Math.floor(full / 64);
         for (let i = 0; i < n; i++) {
-            const x0 = (i / n) * W;
-            const x1 = ((i + 1) / n) * W;
-            const sag = (u) => 22 * Math.sin(Math.PI * u);
+            const x0 = left + (i / n) * full;
+            const x1 = left + ((i + 1) / n) * full;
+            const sag = (u) => top + 22 * Math.sin(Math.PI * u);
             const xm = (x0 + x1) / 2;
             g.fillStyle(BUNTING[i % BUNTING.length], 1);
             g.fillTriangle(x0 + 6, 8 + sag(i / n), x1 - 6, 8 + sag((i + 1) / n), xm, 50 + sag((i + 0.5) / n));
@@ -38,13 +39,13 @@ export class Stage {
         }
         // stage floor
         g.fillStyle(0x1e1b4b, 1);
-        g.fillRect(0, 410, W, H - 410);
+        g.fillRect(left, 410, full, bottom - 410);
         g.fillStyle(0x4338ca, 1);
-        g.fillRect(0, 410, W, 14);
+        g.fillRect(left, 410, full, 14);
         g.lineStyle(4, INK, 1);
-        g.lineBetween(0, 410, W, 410);
+        g.lineBetween(left, 410, right, 410);
         g.fillStyle(0x6366f1, 0.5);
-        for (let i = 0; i < 12; i++) g.fillRect(i * (W / 11) - 20, 440, 60, 8);
+        for (let x = left - 20; x < right; x += W / 11) g.fillRect(x, 440, 60, 8);
     }
 
     draw(g, dt) {

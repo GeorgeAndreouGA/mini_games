@@ -8,7 +8,7 @@ const dist = resolve(root, 'dist');
 rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist, { recursive: true });
 
-for (const file of ['index.html', 'css/style.css', 'js/landscape-guard.js']) {
+for (const file of ['index.html', 'css/style.css']) {
   const dest = resolve(dist, file);
   mkdirSync(dirname(dest), { recursive: true });
   copyFileSync(resolve(root, file), dest);

@@ -1,9 +1,12 @@
 // The arenas, painted in code: a few parallax layers each, drawn once, with the
 // moving things (flames, snow, rain, banners, onlookers) drawn over them.
 import { STAGE_W } from '../sim/consts.js';
+import { edges } from '../view.js';
 
 export const VIEW_H = 270, FLOOR_Y = 236;
 const LW = STAGE_W + 20;
+// Painted beyond the field, for windows that show more above and below it.
+const EXTRA = 260;
 
 function rng(seed) {
   let s = seed >>> 0;
@@ -26,7 +29,7 @@ const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), pa
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
 // A banded sky with ordered dithering between the bands.
-function sky(g, stops, h = VIEW_H) {
+function sky(g, stops, top = 0, h = VIEW_H) {
   const w = g.canvas.width;
   const img = g.createImageData(w, h);
   const cols = stops.map(hex);
@@ -43,7 +46,17 @@ function sky(g, stops, h = VIEW_H) {
       img.data[p + 3] = 255;
     }
   }
-  g.putImageData(img, 0, 0);
+  g.putImageData(img, 0, top);
+}
+
+// The backmost layer: the sky's top colour carries on above the field.
+function skyLayer(stops) {
+  const [c, g] = layer(LW, VIEW_H + EXTRA);
+  g.fillStyle = stops[0];
+  g.fillRect(0, 0, LW, EXTRA);
+  sky(g, stops, EXTRA);
+  g.translate(0, EXTRA);
+  return [c, g];
 }
 
 const rect = (g, c, x, y, w, h) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
@@ -114,17 +127,20 @@ function pillar(g, x, y, w, h, base, light, dark) {
 function floor(g, rand, { top, face, line, lip, tile = 44, wear }) {
   const w = g.canvas.width;
   const y0 = FLOOR_Y - 16;
-  rect(g, top, 0, y0, w, VIEW_H - y0);
+  const bottom = g.canvas.height;
+  rect(g, top, 0, y0, w, bottom - y0);
   rect(g, lip, 0, y0, w, 2);
   const vx = w / 2;
   g.fillStyle = line;
   for (let x = -tile * 6; x < w + tile * 6; x += tile) {
-    for (let y = y0 + 2; y < VIEW_H; y++) {
+    for (let y = y0 + 2; y < bottom; y++) {
       const k = (y - y0 + 26) / 42;
       g.fillRect(Math.round(vx + (x - vx) * k), y, 1, 1);
     }
   }
-  for (const y of [y0 + 7, y0 + 16, y0 + 29, y0 + 46]) rect(g, line, 0, y, w, 1);
+  for (const d of [7, 16, 29, 46, 68, 94, 124, 160, 202, 250]) rect(g, line, 0, y0 + d, w, 1);
+  const more = rng(97);
+  for (let i = 0; i < 1400; i++) rect(g, more() < 0.5 ? wear : face, more() * w, VIEW_H + more() * (bottom - VIEW_H), 1 + more() * 4, 1);
   for (let i = 0; i < 520; i++) {
     const x = rand() * w, y = y0 + 3 + rand() * (VIEW_H - y0 - 4);
     rect(g, rand() < 0.5 ? wear : face, x, y, 1 + rand() * 3, 1);
@@ -159,12 +175,15 @@ function drift(g, t, W, camX, n, seed, { color, vx, vy, size = 1, sway = 0, len 
   const rand = rng(seed);
   g.fillStyle = color;
   const span = W + 40;
-  for (let i = 0; i < n; i++) {
-    const sx = rand() * span, sy = rand() * 290, sp = 0.6 + rand() * 0.8;
+  const tall = edges.bottom - edges.top + 20;
+  const many = Math.round((n * tall) / 290);
+  for (let i = 0; i < many; i++) {
+    const sx = rand() * span, sy = rand() * tall, sp = 0.6 + rand() * 0.8;
     let x = (sx + t * vx * sp + Math.sin((t + i * 30) / 40) * sway - camX * par) % span;
-    let y = (sy + t * vy * sp) % 290;
+    let y = (sy + t * vy * sp) % tall;
     if (x < 0) x += span;
-    if (y < 0) y += 290;
+    if (y < 0) y += tall;
+    y += edges.top;
     const s = size > 1 && i % 4 === 0 ? size : 1;
     if (len) for (let k = 0; k < len; k++) g.fillRect(Math.round(x - 20 + k * vx * 0.3), Math.round(y - 10 + k * vy * 0.3), 1, 1);
     else g.fillRect(Math.round(x - 20), Math.round(y - 10), s, s);
@@ -201,8 +220,7 @@ const STAGES = {
     name: 'Warden’s Gate', rim: '#ffb070',
     build() {
       const rand = rng(11);
-      const [s, sg] = layer();
-      sky(sg, ['#2a1b4a', '#5b2a68', '#b0486a', '#f08a5a', '#ffd08a']);
+      const [s, sg] = skyLayer(['#2a1b4a', '#5b2a68', '#b0486a', '#f08a5a', '#ffd08a']);
       disc(sg, '#ffd98a', 470, 128, 34); disc(sg, '#fff0c0', 470, 128, 27);
       for (let y = 132; y < 164; y += 6) rect(sg, '#f08a5a', 430, y, 80, 1 + (y - 132) / 12);
       clouds(sg, rand, '#c4587a', '#8c3a72', 62, 50, 9, 34);
@@ -228,7 +246,7 @@ const STAGES = {
       for (let x = 6; x < 250; x += 22) rect(mg, '#24142e', x, 192, 12, 18);
       for (let x = 526; x < 780; x += 22) rect(mg, '#24142e', x, 192, 12, 18);
       rect(mg, '#8a4a5a', 0, 184, 250, 3); rect(mg, '#8a4a5a', 520, 184, 260, 3);
-      const [fl, f] = layer();
+      const [fl, f] = layer(LW, VIEW_H + EXTRA);
       floor(f, rand, { top: '#6a4a58', face: '#56384a', line: '#3e2638', lip: '#e79a62', wear: '#83606a' });
       return { layers: [[s, 0.1], [far, 0.3], [mid, 0.62]], floor: fl };
     },
@@ -258,8 +276,7 @@ const STAGES = {
     name: 'Rime Pass', rim: '#9fe8ff',
     build() {
       const rand = rng(23);
-      const [s, sg] = layer();
-      sky(sg, ['#060a24', '#0d1a45', '#17386a', '#3a78a0', '#9fd0e0']);
+      const [s, sg] = skyLayer(['#060a24', '#0d1a45', '#17386a', '#3a78a0', '#9fd0e0']);
       for (let i = 0; i < 160; i++) rect(sg, rand() < 0.2 ? '#ffffff' : '#8fb0e0', rand() * LW, rand() * 130, 1, 1);
       disc(sg, '#e8f6ff', 160, 52, 17); disc(sg, '#c4dcf2', 166, 48, 4); disc(sg, '#c4dcf2', 154, 58, 3);
       const [far, fg] = layer();
@@ -282,7 +299,7 @@ const STAGES = {
       for (const [x, y, w] of [[366, 196, 58], [374, 180, 42], [381, 166, 28], [388, 154, 14]]) {
         rect(mg, '#4a5878', x, y, w, 18); rect(mg, '#dff0ff', x, y, w, 3); rect(mg, '#343e5c', x + w - 8, y + 3, 8, 15);
       }
-      const [fl, f] = layer();
+      const [fl, f] = layer(LW, VIEW_H + EXTRA);
       floor(f, rand, { top: '#b8d4ea', face: '#9ab8da', line: '#8aa8cc', lip: '#ffffff', wear: '#e6f4ff', tile: 90 });
       return { layers: [[s, 0.1], [far, 0.3], [mid, 0.66]], floor: fl };
     },
@@ -309,8 +326,7 @@ const STAGES = {
     name: 'Emberforge', rim: '#ff7a3a',
     build() {
       const rand = rng(31);
-      const [s, sg] = layer();
-      sky(sg, ['#12060c', '#2a0c12', '#54150f', '#a0340f', '#e8741c']);
+      const [s, sg] = skyLayer(['#12060c', '#2a0c12', '#54150f', '#a0340f', '#e8741c']);
       const [far, fg] = layer();
       ridge(fg, rand, '#2a0f16', 96, 90, 18, '#5c1c14');
       for (let x = 20; x < LW; x += 90 + rand() * 60) {
@@ -329,7 +345,7 @@ const STAGES = {
       rect(mg, '#1a1018', 372, 20, 36, 46);
       for (let x = 0; x < LW; x += 9) { rect(mg, '#1a1220', x, 210, 6, 12); }
       rect(mg, '#3a2430', 0, 208, LW, 3);
-      const [fl, f] = layer();
+      const [fl, f] = layer(LW, VIEW_H + EXTRA);
       floor(f, rand, { top: '#3c2a34', face: '#2e2029', line: '#190e16', lip: '#ff8a3a', wear: '#543844', tile: 36 });
       return { layers: [[s, 0.08], [far, 0.3], [mid, 0.65]], floor: fl };
     },
@@ -339,7 +355,7 @@ const STAGES = {
       glow(g, x, 200, 90, '#ff5a1a', 0.3 + Math.sin(t / 7) * 0.04);
       for (const cx of [170, 604]) {
         const sx = cx - camX * 0.65, sway = Math.sin(t / 50 + cx) * 4;
-        for (let i = 0; i < 17; i++) {
+        for (let i = Math.floor(edges.top / 7); i < 17; i++) {
           const k = i / 17;
           rect(g, i % 2 ? '#6a5a66' : '#3c3040', sx + sway * k * k - (i % 2 ? 1 : 3), i * 7, i % 2 ? 3 : 7, 8);
         }
@@ -355,8 +371,7 @@ const STAGES = {
     name: 'Lantern Market', rim: '#ff9ad0',
     build() {
       const rand = rng(47);
-      const [s, sg] = layer();
-      sky(sg, ['#070818', '#10102e', '#23184a', '#4a2660', '#7a3a6a']);
+      const [s, sg] = skyLayer(['#070818', '#10102e', '#23184a', '#4a2660', '#7a3a6a']);
       for (let i = 0; i < 70; i++) rect(sg, '#8890c8', rand() * LW, rand() * 90, 1, 1);
       const [far, fg] = layer();
       for (let x = 0; x < LW; x += 46 + rand() * 30) {
@@ -376,7 +391,7 @@ const STAGES = {
         for (let i = 0; i < 112; i += 8) { rect(mg, i % 16 ? awn : '#e8d8c0', x + 6 + i, 140, 8, 16); rect(mg, i % 16 ? awn : '#e8d8c0', x + 7 + i, 156, 6, 3); }
         rect(mg, '#160e20', x + 18, 200, 84, 8);
       }
-      const [fl, f] = layer();
+      const [fl, f] = layer(LW, VIEW_H + EXTRA);
       floor(f, rand, { top: '#342c48', face: '#272138', line: '#1c172a', lip: '#c870a0', wear: '#4a4064', tile: 28 });
       return { layers: [[s, 0.08], [far, 0.3], [mid, 0.68]], floor: fl };
     },
@@ -415,8 +430,7 @@ const STAGES = {
     name: 'Belfry of Nine', rim: '#ffe6a0',
     build() {
       const rand = rng(59);
-      const [s, sg] = layer();
-      sky(sg, ['#2f4f9a', '#5a86c8', '#9cc0e0', '#ffdcae', '#ffc08a']);
+      const [s, sg] = skyLayer(['#2f4f9a', '#5a86c8', '#9cc0e0', '#ffdcae', '#ffc08a']);
       disc(sg, '#fff2c8', 620, 150, 26);
       const [far, fg] = layer();
       ridge(fg, rand, '#8a86b8', 176, 60, 30, '#b8b0d8', '#f4ecff');
@@ -441,7 +455,7 @@ const STAGES = {
       [[150, 92, 9], [184, 96, 11], [220, 92, 9], [300, 90, 13], [390, 92, 21, true], [480, 90, 13], [556, 92, 9], [592, 96, 11], [628, 92, 9]].forEach(([x, y, r, c]) => bell(x, y, r, c));
       rect(mg, '#5a2a20', 0, 196, LW, 5);
       for (let x = 4; x < LW; x += 18) rect(mg, '#6a3224', x, 200, 6, 22);
-      const [fl, f] = layer();
+      const [fl, f] = layer(LW, VIEW_H + EXTRA);
       floor(f, rand, { top: '#a8683e', face: '#8a5232', line: '#6a3a26', lip: '#ffd28a', wear: '#c08450', tile: 30 });
       return { layers: [[s, 0.06], [far, 0.24], [mid, 0.66]], floor: fl };
     },
@@ -468,8 +482,7 @@ const STAGES = {
     name: 'Drowned Shrine', rim: '#7affe0',
     build() {
       const rand = rng(71);
-      const [s, sg] = layer();
-      sky(sg, ['#040c1c', '#0a2038', '#10405a', '#1f6a78', '#56a8a0']);
+      const [s, sg] = skyLayer(['#040c1c', '#0a2038', '#10405a', '#1f6a78', '#56a8a0']);
       for (let i = 0; i < 110; i++) rect(sg, '#a0e0d8', rand() * LW, rand() * 100, 1, 1);
       disc(sg, '#d8fff0', 392, 84, 40); disc(sg, '#b0ead8', 380, 74, 9); disc(sg, '#b0ead8', 406, 96, 6); disc(sg, '#b0ead8', 408, 68, 4);
       const [far, fg] = layer();
@@ -489,7 +502,7 @@ const STAGES = {
       rect(mg, '#5e8c90', 160, 48, 60, 2); rect(mg, '#5e8c90', 570, 48, 60, 2);
       // a toppled idol's head
       disc(mg, '#31545e', 300, 222, 28); disc(mg, '#44707a', 296, 216, 22); rect(mg, '#20404c', 284, 208, 9, 3); rect(mg, '#20404c', 302, 208, 9, 3); rect(mg, '#20404c', 290, 226, 14, 2);
-      const [fl, f] = layer();
+      const [fl, f] = layer(LW, VIEW_H + EXTRA);
       floor(f, rand, { top: '#2e5660', face: '#24464f', line: '#17333c', lip: '#8af4d0', wear: '#3f7078', tile: 56 });
       return { layers: [[s, 0.06], [far, 0.22], [mid, 0.66]], floor: fl };
     },
@@ -520,8 +533,7 @@ const STAGES = {
     name: 'Throne of Ash', rim: '#ff5a2a',
     build() {
       const rand = rng(83);
-      const [s, sg] = layer();
-      sky(sg, ['#05020a', '#1a0814', '#45101c', '#8a1f1c', '#2a0a12']);
+      const [s, sg] = skyLayer(['#05020a', '#1a0814', '#45101c', '#8a1f1c', '#2a0a12']);
       disc(sg, '#e8481c', 390, 92, 62); disc(sg, '#1a0610', 390, 92, 55); disc(sg, '#2a0a14', 390, 92, 47);
       for (let a = 0; a < 90; a++) {
         const r = 62 + rand() * 30, th = rand() * Math.PI * 2;
@@ -543,7 +555,7 @@ const STAGES = {
         pillar(mg, x, 74, 18, 148, '#201520', '#3a2434', '#100a12');
         for (let y = 92; y < 200; y += 22) rect(mg, '#e8561c', x + 7, y, 3, 7);
       }
-      const [fl, f] = layer();
+      const [fl, f] = layer(LW, VIEW_H + EXTRA);
       floor(f, rand, { top: '#2a1c26', face: '#20141e', line: '#120a12', lip: '#ff6a2a', wear: '#3a2632', tile: 52 });
       for (let i = 0; i < 16; i++) {
         let x = rand() * LW, y = FLOOR_Y - 8 + rand() * 30;
@@ -577,7 +589,8 @@ export function drawStage(g, id, camX, W, t, excite = 0) {
   // Wide screens can show past the painted width; centre what there is.
   const over = Math.max(0, W - LW);
   const cam = Math.round(camX);
-  for (const [canvas, par] of art.layers) g.drawImage(canvas, Math.round(-cam * par + (over * 1) / 2), 0);
+  // The sky is the taller layer: its extra part hangs above the field.
+  for (const [canvas, par] of art.layers) g.drawImage(canvas, Math.round(-cam * par + over / 2), VIEW_H - canvas.height);
   stage.back(g, t, cam, W, excite);
   g.drawImage(art.floor, -cam, 0);
   return () => stage.front(g, t, cam, W, excite);

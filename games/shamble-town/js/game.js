@@ -21,7 +21,6 @@ import bossExtra from '../assets/models/boss-x.json';
     const TOUCH_DEVICE = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
     const SIMPLE_RENDER = TOUCH_DEVICE;
     // A phone is played sideways, so it gets a wide arena that fills the landscape screen
-    // (see body.phone in css/style.css). Tablets and desktops keep the 3:2 arena.
     const PHONE = TOUCH_DEVICE && Math.min(window.innerWidth, window.innerHeight) <= 500;
 
     const scoreEl = document.getElementById('score');
@@ -38,8 +37,24 @@ import bossExtra from '../assets/models/boss-x.json';
     const upgradeChoices = document.getElementById('upgradeChoices');
     const weaponBtn = document.getElementById('btn-weapon');
 
-    const W = PHONE ? 960 : TOUCH_DEVICE ? 780 : 900;
-    const H = PHONE ? 440 : TOUCH_DEVICE ? 520 : 600;
+    // The arena fills the window: a comfortable height for the device, and as wide as the
+    // screen is. Narrower windows grow it downwards instead of shrinking it sideways.
+    const BASE_H = PHONE ? 440 : TOUCH_DEVICE ? 520 : 600;
+    const MIN_W = PHONE ? 760 : TOUCH_DEVICE ? 700 : 820;
+    const MAX_W = 1600;
+    let W = 0;
+    let H = 0;
+    function fitWorld() {
+        const vw = Math.max(1, document.documentElement.clientWidth);
+        const vh = Math.max(1, window.innerHeight);
+        let aspect = vw / vh;
+        // A phone or tablet held upright is covered by the "turn your device" card.
+        if (aspect < 1 && window.matchMedia('(pointer: coarse)').matches) aspect = 1 / aspect;
+        H = Math.round(Math.max(BASE_H, MIN_W / aspect));
+        W = Math.round(H * aspect);
+        if (W > MAX_W) { W = MAX_W; H = Math.round(W / aspect); }
+    }
+    fitWorld();
     const TAU = Math.PI * 2;
 
     const BEST_KEY = 'shamble:best';
@@ -227,12 +242,7 @@ import bossExtra from '../assets/models/boss-x.json';
         create() {
             activeScene = this;
             this.loadLateModels();
-            this.obstacles = [
-                { x: W * 0.2, y: H * 0.27, r: 26, kind: 'tree' },
-                { x: W * 0.8, y: H * 0.26, r: 20, kind: 'grave' },
-                { x: W * 0.27, y: H * 0.76, r: 20, kind: 'grave' },
-                { x: W * 0.76, y: H * 0.74, r: 28, kind: 'tree' }
-            ];
+            this.placeObstacles();
             this.createBackground();
             this.graphics = this.add.graphics().setDepth(1.9);
             // Shots, particles and touch sticks draw above the 3D characters.
@@ -271,11 +281,49 @@ import bossExtra from '../assets/models/boss-x.json';
             this.state = 'ready';
             this.updateHud();
             this.draw(0);
+            // The window may have changed while the pictures were loading.
+            relayout();
+        }
+
+        placeObstacles() {
+            this.obstacles = [
+                { x: W * 0.2, y: H * 0.27, r: 26, kind: 'tree' },
+                { x: W * 0.8, y: H * 0.26, r: 20, kind: 'grave' },
+                { x: W * 0.27, y: H * 0.76, r: 20, kind: 'grave' },
+                { x: W * 0.76, y: H * 0.74, r: 28, kind: 'tree' }
+            ];
+        }
+
+        // The window changed shape: keep everything at the same spot of the town square.
+        resizeArena(oldW, oldH) {
+            const sx = W / oldW;
+            const sy = H / oldH;
+            const lists = [[this.player], this.zombies, this.bullets, this.goo, this.particles,
+                this.ghosts, this.corpses, this.pickups, this.blasts || []];
+            for (const list of lists) {
+                for (const o of list) { o.x *= sx; o.y *= sy; }
+            }
+            this.placeObstacles();
+            this.createBackground();
+            this.drawCanopies();
+            this.banner.setPosition(W / 2, H / 2 - 50);
+            this.weaponText.setPosition(14, H - 32);
+            this.leftText.setPosition(W - 14, H - 32);
+            this.draw(0);
         }
 
         createBackground() {
             const key = 'shamble-bg';
+            if (this.bgImage) this.bgImage.destroy();
             if (this.textures.exists(key)) this.textures.remove(key);
+            let seed = 20261226;
+            const next = () => {
+                seed = (seed * 16807) % 2147483647;
+                return seed / 2147483647;
+            };
+            const rand = (a, b) => a + next() * (b - a);
+            const pick = (arr) => arr[Math.floor(next() * arr.length)];
+            const area = (W * H) / (900 * 600);
             const tex = this.textures.createCanvas(key, W, H);
             const c = tex.context;
 
@@ -283,8 +331,8 @@ import bossExtra from '../assets/models/boss-x.json';
             c.fillRect(0, 0, W, H);
 
             // Grass patches
-            for (let i = 0; i < 60; i++) {
-                c.fillStyle = Math.random() < 0.5 ? 'rgba(90,130,70,0.35)' : 'rgba(40,64,36,0.35)';
+            for (let i = 0; i < 60 * area; i++) {
+                c.fillStyle = next() < 0.5 ? 'rgba(90,130,70,0.35)' : 'rgba(40,64,36,0.35)';
                 c.beginPath();
                 c.ellipse(rand(0, W), rand(0, H), rand(20, 70), rand(12, 36), rand(0, TAU), 0, TAU);
                 c.fill();
@@ -304,7 +352,7 @@ import bossExtra from '../assets/models/boss-x.json';
             c.stroke();
             c.strokeStyle = 'rgba(0,0,0,0.12)';
             c.lineWidth = 2;
-            for (let i = 0; i < 40; i++) {
+            for (let i = 0; i < 40 * area; i++) {
                 c.beginPath();
                 const x = rand(0, W);
                 const y = rand(0, H);
@@ -316,7 +364,7 @@ import bossExtra from '../assets/models/boss-x.json';
             // Grass tufts
             c.strokeStyle = 'rgba(150,200,110,0.45)';
             c.lineWidth = 2;
-            for (let i = 0; i < 140; i++) {
+            for (let i = 0; i < 140 * area; i++) {
                 const x = rand(0, W);
                 const y = rand(0, H);
                 c.beginPath();
@@ -327,7 +375,7 @@ import bossExtra from '../assets/models/boss-x.json';
             }
 
             // Little flowers
-            for (let i = 0; i < 26; i++) {
+            for (let i = 0; i < 26 * area; i++) {
                 c.fillStyle = pick(['#fde68a', '#f9a8d4', '#ffffff', '#c4b5fd']);
                 c.beginPath();
                 c.arc(rand(0, W), rand(0, H), 2.4, 0, TAU);
@@ -380,7 +428,7 @@ import bossExtra from '../assets/models/boss-x.json';
             c.fillRect(0, 0, W, H);
 
             tex.refresh();
-            this.add.image(0, 0, key).setOrigin(0, 0).setDepth(0);
+            this.bgImage = this.add.image(0, 0, key).setOrigin(0, 0).setDepth(0);
         }
 
         drawCanopies() {
@@ -1556,7 +1604,7 @@ import bossExtra from '../assets/models/boss-x.json';
         pauseBtn.setAttribute('aria-label', st === 'paused' ? 'Resume' : 'Pause');
     }
 
-    const game = new Phaser.Game(crisp(Phaser, {
+    const { k: renderScale, config } = crisp(Phaser, {
         type: Phaser.AUTO,
         parent: stageEl,
         width: W,
@@ -1569,17 +1617,28 @@ import bossExtra from '../assets/models/boss-x.json';
         loader: { imageLoadType: 'HTMLImageElement' },
         input: { touch: false, mouse: false, keyboard: false },
         scene: [ShambleScene]
-    }).config);
+    });
+    const game = new Phaser.Game(config);
+
+    function relayout() {
+        if (!activeScene) return;
+        const oldW = W;
+        const oldH = H;
+        fitWorld();
+        if (W === oldW && H === oldH) return;
+        resetInputs();
+        mouse.x *= W / oldW;
+        mouse.y *= H / oldH;
+        game.scale.resize(W * renderScale, H * renderScale);
+        activeScene.resizeArena(oldW, oldH);
+    }
+    if (window.hubStage) window.hubStage.onResize(relayout);
 
     function withScene(fn) {
         if (activeScene) fn(activeScene);
     }
 
     if (TOUCH_DEVICE) document.body.classList.add('has-touch');
-    if (PHONE) {
-        document.body.classList.add('phone');
-        document.documentElement.style.setProperty('--arena-aspect', String(W / H));
-    }
 
     function isInteractiveTarget(target) {
         if (!target || !(target instanceof Element)) return false;
@@ -1641,7 +1700,7 @@ import bossExtra from '../assets/models/boss-x.json';
         withScene((s) => s.pause());
     });
 
-    // landscape-guard.js: a phone held upright covers the game with a "turn your phone" card,
+    // stage.js: a phone held upright covers the game with a "turn your phone" card,
     // so pause (the player taps to resume after turning back).
     window.addEventListener('landscape-guard', function (e) {
         if (e.detail && e.detail.blocked) {

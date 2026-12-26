@@ -29,10 +29,18 @@ h1, h2, h3, h4 { font-family: var(--display); font-weight: 700; line-height: 1.1
 
 /* ── layout ── */
 #app { display: grid; height: 100vh; height: 100dvh; grid-template: 'hud hud' auto 'stage side' minmax(0, 1fr) / minmax(0, 1fr) 360px; }
-#hud { grid-area: hud; display: flex; align-items: center; gap: 12px; padding: 7px max(10px, env(safe-area-inset-right)) 7px max(10px, env(safe-area-inset-left)); background: var(--slate); border-bottom: 3px solid #0b1019; min-width: 0; }
+/* The workshop is the whole screen: the canvas covers the window, and the top bar and
+   side column float over it. #stage-wrap marks the part they leave free. */
+#hud { grid-area: hud; position: relative; z-index: 2; display: flex; align-items: center; gap: 8px; padding: max(8px, env(safe-area-inset-top)) calc(env(safe-area-inset-right, 0px) + 56px) 4px max(8px, env(safe-area-inset-left)); min-width: 0; pointer-events: none; }
+#hud > * { pointer-events: auto; }
+#hud .brand, #hud .stats, #nav { background: #111a28d9; border-radius: 8px; padding: 2px 10px; min-height: 36px; }
+#hud .brand { display: flex; align-items: center; }
+#hub-fullscreen-btn { top: max(8px, env(safe-area-inset-top)) !important; left: auto !important; right: max(8px, env(safe-area-inset-right)) !important; }
+/* It would sit on the close button of a window or the PC's screen. */
+body:has(#window:not([hidden])) #hub-fullscreen-btn, body:has(#monitor:not([hidden])) #hub-fullscreen-btn { display: none !important; }
 #stage-wrap { grid-area: stage; position: relative; min-width: 0; min-height: 0; }
-#view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
-#side { grid-area: side; overflow-y: auto; overscroll-behavior: contain; background: var(--slate); border-left: 3px solid #0b1019; padding: 10px max(10px, env(safe-area-inset-right)) 24px 10px; display: flex; flex-direction: column; gap: 10px; }
+#view { position: fixed; inset: 0; z-index: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+#side { grid-area: side; position: relative; z-index: 2; align-self: start; max-height: calc(100% - 8px); overflow-y: auto; overscroll-behavior: contain; margin: 0 max(8px, env(safe-area-inset-right)) 8px 0; background: #1a2433e6; border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 10px; }
 #side > * { flex: none; }
 
 /* ── top bar ── */
@@ -54,14 +62,14 @@ h1, h2, h3, h4 { font-family: var(--display); font-weight: 700; line-height: 1.1
 #gear { font-size: 20px; padding: 4px 10px; }
 
 /* ── over the bench ── */
-#views { position: absolute; top: 8px; left: max(8px, env(safe-area-inset-left)); display: flex; gap: 4px; flex-wrap: wrap; max-width: calc(100% - 16px); }
+#views { position: absolute; z-index: 1; top: 4px; left: max(8px, env(safe-area-inset-left)); display: flex; gap: 4px; flex-wrap: wrap; max-width: calc(100% - 16px); }
 #views button, #tools button { background: #111a28d9; }
 #views button { font-size: 15px; min-height: 32px; padding: 3px 10px; }
-#tools { position: absolute; left: 0; right: 0; bottom: max(8px, env(safe-area-inset-bottom)); display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; padding: 0 8px; pointer-events: none; }
+#tools { position: absolute; z-index: 1; left: 0; right: 0; bottom: max(8px, env(safe-area-inset-bottom)); display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; padding: 0 8px; pointer-events: none; }
 #tools button { pointer-events: auto; font-size: 18px; }
 #tools button.on { background: var(--slate-2); border-color: var(--warn); color: var(--warn); }
 #tools button.power.on { border-color: var(--go); color: var(--go); }
-#hint { position: absolute; left: 50%; bottom: 62px; transform: translateX(-50%); max-width: min(92%, 460px); width: max-content; text-align: center; background: var(--paper); color: var(--paper-ink); padding: 6px 14px; border-radius: 6px; font-weight: 700; pointer-events: none; }
+#hint { position: absolute; z-index: 1; left: 50%; bottom: 62px; transform: translateX(-50%); max-width: min(92%, 460px); width: max-content; text-align: center; background: var(--paper); color: var(--paper-ink); padding: 6px 14px; border-radius: 6px; font-weight: 700; pointer-events: none; }
 
 /* ── side column ── */
 .card { background: var(--slate-2); border-radius: 10px; padding: 12px; }
@@ -233,7 +241,7 @@ th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line
 
 /* ── title ── */
 #title { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; padding: 16px clamp(16px, 7vw, 110px); background: linear-gradient(90deg, #0b111bf2 0, #0b111bcc 34%, #0b111b00 62%); overflow-y: auto; }
-#title .back-link { position: absolute; top: max(14px, env(safe-area-inset-top)); left: 18px; }
+#title .back-link { position: absolute; top: max(8px, env(safe-area-inset-top)); left: max(8px, env(safe-area-inset-left)); display: grid; place-items: center; width: 40px; height: 40px; background: #111a28d9; border: 1px solid #47607f; border-radius: 10px; font-size: 22px; text-decoration: none; color: var(--text); }
 .title-card { max-width: 420px; margin: auto 0; padding-top: 30px; }
 .title-card h1 { font-size: clamp(58px, 11vw, 120px); line-height: .84; color: var(--paper); text-shadow: 4px 4px 0 #b35a18; }
 .title-card p { margin: 16px 0; max-width: 34ch; font-size: 17px; }
@@ -259,46 +267,21 @@ body.night { --slate: #131b28; --slate-2: #1d2839; --paper: #e3cfa0; }
   #end-day { margin-left: auto; }
 }
 @media (max-width: 1000px) { #app { grid-template-columns: minmax(0, 1fr) 320px; } }
-/* phones and small tablets held upright: bench on top, details below */
-@media (max-width: 760px) and (orientation: portrait) {
-  #app { grid-template: 'hud' auto 'stage' 52% 'side' minmax(0, 1fr) / minmax(0, 1fr); }
-  #side { border-left: 0; border-top: 3px solid #0b1019; padding-left: max(10px, env(safe-area-inset-left)); }
-  .brand { display: none; }
-  .stats { gap: 10px; font-size: 18px; }
-  .level i { width: 36px; }
-  #end-day { font-size: 15px; padding: 4px 9px; }
-  #nav { justify-content: space-between; gap: 0; }
-  #nav button { font-size: 15px; padding: 3px 5px; min-height: 32px; }
-  .badge { min-width: 17px; padding: 0 3px; font-size: 13px; }
-  #toasts { top: 100px; }
-  #tools button { font-size: 16px; padding: 5px 10px; }
-  #hint { bottom: auto; top: 46px; font-size: 14px; }
-  #views button[data-view='top'], #views button[data-view='front'] { display: none; }
-  #title { align-items: flex-end; background: linear-gradient(0deg, #0b111bf7 0, #0b111bd9 46%, #0b111b00 72%); }
-  .title-card { margin: auto auto 0; text-align: center; }
-  .title-card p { margin-inline: auto; }
-  .title-actions { margin: 0 auto; }
-  .title-links { justify-content: center; }
-  .split { display: block; }
-  .split.reading .mails { display: none; }
-  .back-mail { display: inline-block; }
-  .shop { display: flex; flex-direction: column; }
-  .shop .goods { grid-template-columns: 1fr; }
-  .basket { order: 3; position: sticky; bottom: -14px; top: auto; border: 1px solid #47607f; }
-  .basket ul { max-height: 16vh; }
-}
 /* phones held sideways */
 @media (max-height: 520px) and (orientation: landscape) {
   #app { grid-template-columns: minmax(0, 1fr) min(42vw, 340px); }
-  #hud { flex-wrap: nowrap; gap: 8px; padding-block: 3px; }
-  #nav { order: 0; width: auto; margin-left: auto; }
-  #nav button { font-size: 15px; padding: 2px 7px; min-height: 30px; }
-  #end-day { margin: 0; font-size: 15px; min-height: 30px; padding: 2px 9px; }
-  #gear { min-height: 30px; font-size: 17px; }
+  #hud { flex-wrap: nowrap; gap: 4px; padding-block: max(4px, env(safe-area-inset-top)) 2px; padding-right: calc(env(safe-area-inset-right, 0px) + 46px); }
+  #hud .brand, #hud .stats, #nav { padding: 1px 5px; min-height: 32px; }
+  #hub-fullscreen-btn { top: max(4px, env(safe-area-inset-top)) !important; width: 34px !important; height: 34px !important; }
+  #nav { order: 0; width: auto; margin-left: auto; gap: 1px; }
+  #nav button { font-size: 14px; padding: 2px 4px; min-height: 30px; }
+  #end-day { margin: 0; font-size: 14px; min-height: 30px; padding: 2px 6px; }
+  #gear { min-height: 30px; font-size: 17px; padding: 2px 7px; }
   .brand { font-size: 15px; }
-  .stats { font-size: 16px; gap: 8px; }
+  .stats { font-size: 15px; gap: 6px; }
   .level i { display: none; }
-  #views { flex-direction: column; top: 4px; }
+  #side { margin-top: 4px; max-height: calc(100% - 12px); }
+  #views { flex-direction: column; top: 2px; }
   #views button { min-height: 28px; font-size: 13px; padding: 1px 8px; }
   #tools { bottom: 4px; padding-left: 62px; gap: 4px; }
   #tools button { font-size: 15px; min-height: 32px; padding: 3px 9px; }

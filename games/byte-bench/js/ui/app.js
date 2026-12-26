@@ -649,6 +649,7 @@ export function createApp() {
   });
   const resize = () => stage.resize();
   new ResizeObserver(resize).observe($('#stage-wrap'));
+  window.addEventListener('resize', resize);
   window.addEventListener('pointerdown', unlock, { once: true });
   document.addEventListener('visibilitychange', () => { if (document.hidden) fans(false); else if (app.powered) showBench(); });
 

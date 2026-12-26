@@ -51,7 +51,10 @@ export function createStage(canvas, opts = {}) {
   /* camera: orbit around a target with easing */
   const view = { az: VIEWS.side[0], el: VIEWS.side[1], dist: 10, target: new Vector3(0, 2.4, 0) };
   const goal = { az: view.az, el: view.el, dist: 10, target: view.target.clone() };
+  // The canvas covers the window; `free` is the part not under the top bar or the side
+  // column, and the bench is framed in the middle of that.
   let size = { w: 1, h: 1 };
+  let free = { w: 1, h: 1 };
   let rig = null;
   let lastPc = null;
   let caseKey = '';
@@ -62,7 +65,7 @@ export function createStage(canvas, opts = {}) {
   function fitDistance() {
     const c = lastPc ? part(lastPc.caseId) : { w: 4.7, h: 4.9, d: 2.2 };
     const t = Math.tan(MathUtils.degToRad(camera.fov / 2));
-    return Math.max((c.h * 1.1) / (2 * t), (c.w * 1.16) / (2 * t * camera.aspect)) + c.d / 2;
+    return Math.max((c.h * 1.1 * size.h) / (2 * t * free.h), (c.w * 1.16 * size.h) / (2 * t * free.w)) + c.d / 2;
   }
   function home() {
     const c = lastPc ? part(lastPc.caseId) : { h: 4.9, d: 2.2 };
@@ -76,16 +79,21 @@ export function createStage(canvas, opts = {}) {
   }
   function focus(point, dist) {
     goal.target.copy(point);
-    goal.dist = dist;
+    goal.dist = dist * (size.h / free.h);
   }
 
   function resize() {
-    const r = canvas.parentElement.getBoundingClientRect();
-    if (!r.width || !r.height) return;
+    const r = canvas.getBoundingClientRect();
+    const open = canvas.parentElement.getBoundingClientRect();
+    if (!r.width || !r.height || !open.width || !open.height) return;
     size = { w: r.width, h: r.height };
+    free = { w: open.width, h: open.height };
     renderer.setSize(r.width, r.height, false);
-    camera.aspect = r.width / r.height;
-    camera.updateProjectionMatrix();
+    // Shift the picture so the camera's centre lands in the middle of the free part.
+    camera.setViewOffset(r.width, r.height,
+      r.width / 2 - (open.left - r.left + open.width / 2),
+      r.height / 2 - (open.top - r.top + open.height / 2),
+      r.width, r.height);
     home();
     dirty = true;
   }

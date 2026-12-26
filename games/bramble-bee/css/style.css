@@ -421,7 +421,7 @@ body.fit {
     --fit-ar: 1.35;
 }
 
-@media (min-width: 1000px) and (min-height: 560px) and (min-aspect-ratio: 5/4) and (hover: hover) and (pointer: fine) {
+@media (min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 5/4) {
     .canvas-wrapper.fit-board {
         height: auto;
         aspect-ratio: var(--fit-ar);

@@ -1265,9 +1265,27 @@ body.fit {
     --fit-ar: 1.5;
 }
 
-@media (min-width: 1000px) and (min-height: 560px) and (min-aspect-ratio: 5/4) and (hover: hover) and (pointer: fine) {
+@media (min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 5/4) {
     .td-dock {
         width: 100%;
         margin-bottom: 14px;
+    }
+}
+
+/* Tablet held upright: size the tall board so the controls stay on the first screen. */
+@media (orientation: portrait) and (min-width: 600px) and (min-height: 900px) {
+    body.fit .fit-board.fit-board {
+        max-width: calc((100dvh - 420px) * var(--fit-ar));
+        margin-left: auto;
+        margin-right: auto;
+    }
+}
+
+/* Narrow upright phones: Back, full screen and Settings fill the top row, and the start
+   card already names the game, so the heading keeps its space without the words. */
+@media (orientation: portrait) and (max-width: 440px) {
+    .pest-game .title {
+        color: transparent;
+        text-shadow: none;
     }
 }

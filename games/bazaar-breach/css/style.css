@@ -382,3 +382,6 @@ body.touch #buy-hint, body.touch .item kbd { visibility: hidden; }
     #banner { transition: none; }
     #clock.bomb { animation: none; }
 }
+
+/* The hub's full screen button stays off the HUD and touch controls during a match. */
+body:has(#hud:not([hidden])):has(#pause[hidden]) #hub-fullscreen-btn { display: none !important; }

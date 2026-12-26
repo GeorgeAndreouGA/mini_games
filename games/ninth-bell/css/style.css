@@ -141,3 +141,6 @@ html, body {
 }
 @keyframes turn { 0%, 20% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
 @media (prefers-reduced-motion: reduce) { .rotate-phone { animation: none; transform: rotate(-90deg); } }
+
+/* The hub's full screen button stays off the health bars during a fight. */
+body.in-fight #hub-fullscreen-btn { display: none !important; }

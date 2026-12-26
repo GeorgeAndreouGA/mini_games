@@ -705,8 +705,10 @@ body.force-reduced-motion #snake-star-layer {
 /* ===== Phone landscape (and any short, wide window) =====
    Landscape recipe from the bug-fix plan (piloted on Breakout). Two columns:
    the board on the left, sized by the screen height, and the header, combo
-   bar and D-pad stacked on the right. Hints and How to Play are hidden. */
-@media (orientation: landscape) and (max-height: 500px) {
+   bar and D-pad stacked on the right. Hints and How to Play are hidden.
+   Tablets held sideways use it too, so the D-pad stays on screen. */
+@media (orientation: landscape) and (max-height: 500px),
+    (min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 5/4) and (pointer: coarse) {
   body {
     --side-w: clamp(220px, 30vw, 300px);
     --board-w: min(calc((100dvh - 28px) * var(--grid-aspect, 1.7)), calc(100vw - var(--side-w) - 38px));
@@ -844,6 +846,13 @@ body.force-reduced-motion #snake-star-layer {
   }
 }
 
+/* A tablet has room for a narrower side column, which leaves the board more width. */
+@media (min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 5/4) and (pointer: coarse) {
+  body {
+    --side-w: 244px;
+  }
+}
+
 
 /* ── Locker buttons and mission lists on the overlays ─────── */
 .overlay-content .lk-open {
@@ -888,7 +897,7 @@ body.force-reduced-motion #snake-star-layer {
 
 /* ===== Desktop: the board takes all the height under the header =====
    The hint and How to Play scroll below it. */
-@media (min-width: 1000px) and (min-height: 560px) and (min-aspect-ratio: 5/4) and (hover: hover) and (pointer: fine) {
+@media (min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 5/4) and (pointer: fine) {
     body {
         padding: 10px 14px;
     }

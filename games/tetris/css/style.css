@@ -784,7 +784,7 @@ body.fit {
     --fit-ar: 0.5;
 }
 
-@media (min-width: 1000px) and (min-height: 560px) and (min-aspect-ratio: 5/4) and (hover: hover) and (pointer: fine) {
+@media (min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 5/4) {
     .game-area .game-stage {
         width: 100%;
         max-width: none;
@@ -807,17 +807,39 @@ body.fit {
         width: 100%;
         max-width: none;
     }
+
+    /* Tablets show the touch buttons; fit them to the side column. */
+    .touch-controls,
+    body.has-touch .touch-controls {
+        width: 100%;
+        max-width: none;
+        padding: 0 0 8px;
+        margin-top: 4px;
+    }
+
+    .touch-row {
+        width: 100%;
+        gap: 6px;
+    }
+
+    .touch-btn,
+    .touch-btn.wide {
+        flex: 1 1 0;
+        width: auto;
+        min-width: 0;
+    }
 }
 
 /* The stage keeps a 1:2 box including its frame, so the column is half the board height. */
-@media (min-width: 1000px) and (min-height: 560px) and (min-aspect-ratio: 5/4) and (hover: hover) and (pointer: fine) {
+@media (min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 5/4) {
     body.fit.fit.tetris-game {
         --fit-board-w: calc(var(--fit-board-h) / 2);
     }
 }
 
 /* Laptop-height windows: Hold and Next sit side by side so the panel stays on screen. */
-@media (min-width: 1000px) and (min-height: 560px) and (max-height: 760px) and (min-aspect-ratio: 5/4) and (hover: hover) and (pointer: fine) {
+@media (min-width: 900px) and (min-height: 560px) and (max-height: 760px) and (min-aspect-ratio: 5/4),
+    (min-width: 900px) and (min-height: 560px) and (max-height: 900px) and (min-aspect-ratio: 5/4) and (pointer: coarse) {
     .info-panel {
         gap: 8px;
     }

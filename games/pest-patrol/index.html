@@ -9,48 +9,50 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=3">
-    <link rel="stylesheet" href="../../css/desktop-fit.css?v=2">
+    <link rel="stylesheet" href="css/style.css?v=4">
+    <link rel="stylesheet" href="../../css/stage.css?v=1">
 </head>
-<body class="comic-game pest-game fit">
-    <div role="main" class="container fit-root">
+<body class="comic-game pest-game stage">
+    <div role="main" class="container stage-root">
         <a href="../../" class="back-link">&larr; Back to Hub</a>
         <h1 class="title">Pest Patrol</h1>
 
-        <div class="hud">
-            <div class="hud-item hud-lives">
-                <span class="hud-label">Lives</span>
-                <span id="lives" class="hud-value hearts">20</span>
-            </div>
-            <div class="hud-item hud-coins">
-                <span class="hud-label">Coins</span>
-                <span id="coins" class="hud-value coins">0</span>
-            </div>
-            <div class="hud-item hud-wave">
-                <span class="hud-label">Wave</span>
-                <span id="wave" class="hud-value">0 / 20</span>
-            </div>
-            <div class="hud-item hud-score">
-                <span class="hud-label">Score</span>
-                <span id="score" class="hud-value">0</span>
-            </div>
-            <div class="hud-item hud-best">
-                <span class="hud-label">Best</span>
-                <span id="best" class="hud-value">0</span>
+        <div class="canvas-wrapper fit-board stage-canvas" id="board">
+            <div id="game-stage" class="game-stage" role="group" aria-label="Pest Patrol garden"></div>
+            <div id="toast" class="toast" role="status" aria-live="polite"></div>
+            <div id="overlay" class="overlay">
+                <div class="overlay-content">
+                    <p id="overlayMessage" class="overlay-message">Pest Patrol</p>
+                    <p id="overlaySubtext" class="overlay-subtext"></p>
+                    <div id="mapPicker" class="map-picker" hidden></div>
+                    <div id="overlayActions" class="overlay-actions"></div>
+                </div>
             </div>
         </div>
+        <!-- Where the 12 x 8 field goes: the window minus the side rail. -->
+        <div class="td-field" id="field" aria-hidden="true"></div>
 
-        <div class="td-main fit-flat">
-            <div class="canvas-wrapper fit-board" id="board" data-orient="landscape">
-                <div id="game-stage" class="game-stage" role="group" aria-label="Pest Patrol garden"></div>
-                <div id="toast" class="toast" role="status" aria-live="polite"></div>
-                <div id="overlay" class="overlay">
-                    <div class="overlay-content">
-                        <p id="overlayMessage" class="overlay-message">Pest Patrol</p>
-                        <p id="overlaySubtext" class="overlay-subtext"></p>
-                        <div id="mapPicker" class="map-picker" hidden></div>
-                        <div id="overlayActions" class="overlay-actions"></div>
-                    </div>
+        <div class="td-rail">
+            <div class="hud">
+                <div class="hud-item hud-lives">
+                    <span class="hud-label">Lives</span>
+                    <span id="lives" class="hud-value hearts">20</span>
+                </div>
+                <div class="hud-item hud-coins">
+                    <span class="hud-label">Coins</span>
+                    <span id="coins" class="hud-value coins">0</span>
+                </div>
+                <div class="hud-item hud-wave">
+                    <span class="hud-label">Wave</span>
+                    <span id="wave" class="hud-value">0 / 20</span>
+                </div>
+                <div class="hud-item hud-score">
+                    <span class="hud-label">Score</span>
+                    <span id="score" class="hud-value">0</span>
+                </div>
+                <div class="hud-item hud-best">
+                    <span class="hud-label">Best</span>
+                    <span id="best" class="hud-value">0</span>
                 </div>
             </div>
 
@@ -89,11 +91,12 @@
         </details>
     </div>
     <script src="../../js/fullscreen.js?v=1"></script>
+    <script src="../../js/stage.js?v=1" data-orient="landscape"></script>
     <script src="../../js/hub-scores.js?v=2"></script>
     <script src="js/pest-cursor.js?v=1"></script>
     <script src="js/pest-ambient.js?v=1"></script>
     <script src="js/pest-sound.js?v=1"></script>
-    <script src="js/game.js?v=3"></script>
+    <script src="js/game.js?v=4"></script>
     <script src="js/pest-settings.js?v=1"></script>
 </body>
 </html>

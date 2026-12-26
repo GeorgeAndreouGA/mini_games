@@ -44,34 +44,7 @@ body::before {
         radial-gradient(circle at 18% 82%, rgba(120, 214, 75, 0.24), transparent 52%);
 }
 
-/* ===== Layout: board + dock ===== */
-body {
-    --dock-w: 0px;
-    --board-w: min(calc(100vw - 24px), calc((100dvh - 262px) * 0.6667), 560px);
-    --content-w: var(--board-w);
-}
-
-.container {
-    margin: 0 auto;
-    padding: 10px 12px 24px;
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    grid-template-areas:
-        "back title ."
-        "hud hud hud"
-        "main main main"
-        "hint hint hint"
-        "how how how";
-    justify-items: center;
-    align-items: center;
-    row-gap: 10px;
-    position: relative;
-    z-index: 1;
-}
-
 .back-link {
-    grid-area: back;
-    justify-self: start;
     color: var(--ink);
     text-decoration: none;
     font-family: 'Bangers', 'Inter', cursive;
@@ -96,25 +69,6 @@ body {
 .back-link:active {
     transform: translate(2px, 2px);
     box-shadow: 2px 2px 0 var(--ink);
-}
-
-.title {
-    grid-area: title;
-    font-family: 'Bangers', 'Inter', cursive;
-    font-size: 2.5rem;
-    font-weight: 400;
-    letter-spacing: 0.08em;
-    color: var(--ink);
-    text-shadow: 3px 4px 0 rgba(0, 0, 0, 0.18);
-    white-space: nowrap;
-}
-
-.hud {
-    grid-area: hud;
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 10px;
-    width: var(--content-w);
 }
 
 .hud-item {
@@ -165,43 +119,15 @@ body {
     60% { transform: scale(1.1) rotate(3deg); }
 }
 
-.td-main {
-    grid-area: main;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 10px;
-    width: var(--content-w);
-}
-
 .canvas-wrapper {
     position: relative;
-    width: var(--board-w);
-    border: var(--panel-border);
-    box-shadow: var(--panel-shadow);
-    border-radius: var(--card-radius);
     overflow: hidden;
     background: #82d457;
-    touch-action: none;
-    flex: none;
 }
 
 .game-stage {
     display: block;
-    width: 100%;
-    aspect-ratio: 3 / 2;
     background: #82d457;
-    touch-action: none;
-}
-
-.canvas-wrapper[data-orient="portrait"] .game-stage {
-    aspect-ratio: 2 / 3;
-}
-
-.game-stage canvas {
-    display: block;
-    width: 100% !important;
-    height: auto !important;
     touch-action: none;
 }
 
@@ -393,7 +319,6 @@ body {
 
 /* ===== Dock: towers, inspector, controls ===== */
 .td-dock {
-    width: var(--board-w);
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -729,7 +654,6 @@ body.has-touch .shop-key {
 
 /* ===== Hint + help ===== */
 .controls-hint {
-    grid-area: hint;
     font-size: 0.85rem;
     font-weight: 700;
     text-align: center;
@@ -738,7 +662,6 @@ body.has-touch .shop-key {
     box-shadow: var(--panel-shadow);
     border-radius: 999px;
     padding: 0.35rem 1.1rem;
-    max-width: var(--content-w);
 }
 
 .controls-hint span {
@@ -758,9 +681,6 @@ body.has-touch .mobile-hint { display: inline; }
 }
 
 .how-to-play {
-    grid-area: how;
-    margin-top: 6px;
-    width: var(--content-w);
     background: #ffffff;
     border: var(--panel-border);
     box-shadow: var(--panel-shadow);
@@ -827,429 +747,6 @@ body.has-touch .mobile-hint { display: inline; }
 body.force-reduced-motion .shop-btn.shake,
 body.force-reduced-motion .hud-value.flash { animation: none !important; }
 
-/* ===== Phones in portrait (and any narrow window) ===== */
-@media (max-width: 600px) {
-    .container {
-        padding: 8px 10px 20px;
-        row-gap: 8px;
-        grid-template-rows: 46px auto auto auto auto;
-        grid-template-columns: auto 1fr 56px;
-        grid-template-areas:
-            "back title ."
-            "hud hud hud"
-            "main main main"
-            "hint hint hint"
-            "how how how";
-    }
-
-    body {
-        --board-w: min(calc(100vw - 20px), calc((100dvh - 262px) * 0.6667));
-    }
-
-    .title {
-        font-size: 1.7rem;
-        justify-self: center;
-    }
-
-    .back-link {
-        font-size: 0.95rem;
-        padding: 0.2rem 0.6rem;
-        border-width: 3px;
-        box-shadow: 3px 3px 0 var(--ink);
-    }
-
-    .hud {
-        gap: 6px;
-    }
-
-    .hud-item {
-        min-height: 0;
-        padding: 0.25rem 0.1rem;
-        border-width: 3px;
-        box-shadow: 3px 3px 0 var(--ink);
-    }
-
-    .hud-label {
-        font-size: 0.68rem;
-    }
-
-    .hud-value {
-        font-size: 1rem;
-    }
-
-    .canvas-wrapper {
-        border-width: 3px;
-        box-shadow: 4px 4px 0 var(--ink);
-        min-width: min(300px, calc(100vw - 20px));
-    }
-
-    .td-dock {
-        min-width: min(300px, calc(100vw - 20px));
-    }
-
-    .td-panel,
-    .shop-btn,
-    .td-inspect {
-        min-height: 78px;
-    }
-
-    .shop-icon {
-        width: 34px;
-        height: 34px;
-    }
-
-    .shop-name {
-        font-size: 0.9rem;
-    }
-
-    .cost {
-        font-size: 0.78rem;
-    }
-
-    .td-btn {
-        min-height: 44px;
-    }
-
-    .controls-hint {
-        font-size: 0.78rem;
-        padding: 0.3rem 0.8rem;
-        border-radius: 14px;
-    }
-
-    .overlay-content {
-        padding: 0.8rem 0.8rem;
-    }
-
-    .overlay-message {
-        font-size: 1.6rem;
-    }
-
-    .overlay-subtext {
-        font-size: 0.85rem;
-    }
-
-    .map-picker {
-        grid-template-columns: 1fr;
-        gap: 6px;
-        margin-bottom: 10px;
-    }
-
-    .map-btn {
-        flex-direction: row;
-        flex-wrap: wrap;
-        justify-content: space-between;
-        text-align: left;
-        padding: 6px 10px;
-        gap: 0 8px;
-    }
-
-    .map-btn .map-blurb {
-        order: 3;
-        width: 100%;
-    }
-}
-
-/* ===== Landscape windows: board on the left, dock on the right ===== */
-@media (orientation: landscape) {
-    body {
-        --dock-w: 270px;
-        --board-w: min(calc(100vw - var(--dock-w) - 56px), calc((100dvh - 190px) * 1.5), 1000px);
-        --content-w: calc(var(--board-w) + var(--dock-w) + 16px);
-    }
-
-    .td-main {
-        flex-direction: row;
-        align-items: flex-start;
-        justify-content: center;
-        gap: 16px;
-    }
-
-    .td-dock {
-        width: var(--dock-w);
-        height: auto;
-    }
-
-    .td-shop {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .shop-btn {
-        min-height: 84px;
-    }
-
-    .td-panel {
-        min-height: 0;
-    }
-
-    .td-controls {
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    }
-
-    .td-btn-wave {
-        grid-column: 1 / -1;
-        min-height: 56px;
-    }
-
-    .controls-hint {
-        max-width: var(--content-w);
-    }
-}
-
-/* ===== Phone landscape (and any short, wide window) =====
-   Board sized by height on the left; header, HUD and dock stacked on the right.
-   Must stay last. */
-@media (orientation: landscape) and (max-height: 500px) {
-    body {
-        --dock-w: clamp(210px, 33vw, 320px);
-        --board-w: min(calc((100dvh - 16px) * 1.5), calc(100vw - var(--dock-w) - 30px));
-        --content-w: auto;
-        min-height: 100dvh;
-    }
-
-    .container {
-        grid-template-columns: var(--board-w) minmax(0, 1fr);
-        grid-template-rows: 44px auto 1fr;
-        grid-template-areas:
-            "main back"
-            "main hud"
-            "main dock";
-        column-gap: 12px;
-        row-gap: 6px;
-        align-items: start;
-        justify-items: stretch;
-        padding: 8px 10px;
-        min-height: 100dvh;
-    }
-
-    .td-main {
-        display: contents;
-    }
-
-    .canvas-wrapper {
-        grid-area: main;
-        align-self: center;
-        width: var(--board-w);
-        min-width: 0;
-        border-width: 3px;
-        box-shadow: 4px 4px 0 var(--ink);
-    }
-
-    .back-link {
-        grid-area: back;
-        justify-self: start;
-        margin-right: 52px;
-        font-size: 0.85rem;
-        padding: 0.15rem 0.55rem;
-        border-width: 3px;
-        box-shadow: 3px 3px 0 var(--ink);
-    }
-
-    .title,
-    .controls-hint,
-    .how-to-play,
-    .hud-score,
-    .hud-best {
-        display: none;
-    }
-
-    .hud {
-        grid-area: hud;
-        width: auto;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 5px;
-    }
-
-    .hud-item {
-        min-height: 0;
-        gap: 0;
-        padding: 0.15rem 0.1rem;
-        border-width: 3px;
-        box-shadow: 2px 2px 0 var(--ink);
-    }
-
-    .hud-label {
-        font-size: 0.62rem;
-    }
-
-    .hud-value {
-        font-size: 0.95rem;
-    }
-
-    .td-dock {
-        grid-area: dock;
-        width: auto;
-        min-width: 0;
-        gap: 6px;
-        align-self: start;
-    }
-
-    .td-panel {
-        min-height: 0;
-    }
-
-    .td-shop {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 4px;
-    }
-
-    .shop-btn {
-        min-height: 54px;
-        padding: 3px 0 3px;
-        border-width: 2.5px;
-        box-shadow: 2px 2px 0 var(--ink);
-        border-radius: 8px;
-    }
-
-    .shop-icon {
-        width: 28px;
-        height: 28px;
-    }
-
-    .shop-name,
-    .shop-key {
-        display: none;
-    }
-
-    .cost {
-        font-size: 0.7rem;
-        gap: 2px;
-    }
-
-    .coin-dot {
-        width: 9px;
-        height: 9px;
-        border-width: 1.5px;
-    }
-
-    .td-inspect {
-        min-height: 0;
-        padding: 4px 5px 5px;
-        gap: 4px;
-        border-width: 2.5px;
-        border-radius: 8px;
-    }
-
-    .insp-icon {
-        width: 28px;
-        height: 28px;
-    }
-
-    .insp-title strong {
-        font-size: 0.95rem;
-    }
-
-    .insp-stats {
-        font-size: 0.64rem;
-    }
-
-    .insp-close {
-        width: 22px;
-        height: 22px;
-        font-size: 0.65rem;
-    }
-
-    .insp-actions {
-        gap: 4px;
-    }
-
-    .insp-btn {
-        min-height: 36px;
-        border-width: 2.5px;
-        padding: 2px 2px;
-    }
-
-    .insp-btn-main {
-        font-size: 0.85rem;
-    }
-
-    .insp-btn-sub {
-        font-size: 0.64rem;
-    }
-
-    .td-controls {
-        grid-template-columns: minmax(0, 1fr) 40px 40px;
-        gap: 5px;
-    }
-
-    .td-btn {
-        min-height: 40px;
-        border-width: 2.5px;
-        box-shadow: 2px 2px 0 var(--ink);
-        border-radius: 8px;
-    }
-
-    .td-btn-wave {
-        grid-column: auto;
-        min-height: 40px;
-        padding: 1px 4px;
-    }
-
-    .wave-main {
-        font-size: 1rem;
-    }
-
-    .wave-sub {
-        font-size: 0.58rem;
-    }
-
-    .td-btn-small {
-        font-size: 0.9rem;
-    }
-
-    .toast {
-        font-size: 0.75rem;
-        padding: 0.15rem 0.7rem;
-        top: 5px;
-        border-width: 2.5px;
-    }
-
-    .overlay-content {
-        padding: 0.5rem 0.8rem;
-        border-width: 3px;
-        box-shadow: 4px 4px 0 var(--ink);
-    }
-
-    .overlay-message {
-        font-size: 1.35rem;
-        margin-bottom: 0;
-    }
-
-    .overlay-subtext {
-        font-size: 0.72rem;
-        margin-bottom: 5px;
-        line-height: 1.25;
-    }
-
-    .map-picker {
-        gap: 5px;
-        margin-bottom: 6px;
-    }
-
-    .map-btn {
-        padding: 4px 3px;
-        border-width: 2.5px;
-        gap: 1px;
-    }
-
-    .map-btn strong {
-        font-size: 0.85rem;
-    }
-
-    .map-btn .map-blurb {
-        display: none;
-    }
-
-    .map-btn em {
-        font-size: 0.62rem;
-    }
-
-    .overlay-btn {
-        padding: 5px 14px;
-        font-size: 0.9rem;
-        border-width: 2.5px;
-    }
-}
-
 /* Text that sits directly on the animated sky. The sky cycles through night (and can
    be locked to Night in Settings), so fixed dark ink became unreadable. Pick dark or
    light ink from the current sky colour (browsers without relative colours keep the
@@ -1260,32 +757,159 @@ body.force-reduced-motion .hud-value.flash { animation: none !important; }
 }
 .title { color: var(--sky-ink); }
 
-/* ===== Desktop: board fills the window (css/desktop-fit.css in the hub) ===== */
-body.fit {
-    --fit-ar: 1.5;
+/* ===== Full window (hub css/stage.css) =====
+   The garden covers the screen. Scores, towers and buttons float in a rail down the
+   right side; the field takes everything left of it (.td-field). */
+body.pest-game.stage {
+    --rail: clamp(196px, 26vw, 300px);
+    --rail-gap: 8px;
 }
 
-@media (min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 5/4) {
-    .td-dock {
-        width: 100%;
-        margin-bottom: 14px;
-    }
+.td-field {
+    position: fixed;
+    top: env(safe-area-inset-top, 0px);
+    bottom: env(safe-area-inset-bottom, 0px);
+    left: env(safe-area-inset-left, 0px);
+    right: calc(var(--rail) + var(--stage-right) + var(--rail-gap));
+    visibility: hidden;
+    pointer-events: none;
 }
 
-/* Tablet held upright: size the tall board so the controls stay on the first screen. */
-@media (orientation: portrait) and (min-width: 600px) and (min-height: 900px) {
-    body.fit .fit-board.fit-board {
-        max-width: calc((100dvh - 420px) * var(--fit-ar));
-        margin-left: auto;
-        margin-right: auto;
-    }
+.td-rail {
+    position: fixed;
+    top: calc(var(--stage-top) + 48px);
+    right: var(--stage-right);
+    bottom: var(--stage-bottom);
+    z-index: 20;
+    width: var(--rail);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 2px 5px 5px 2px;
+    pointer-events: none;
 }
 
-/* Narrow upright phones: Back, full screen and Settings fill the top row, and the start
-   card already names the game, so the heading keeps its space without the words. */
-@media (orientation: portrait) and (max-width: 440px) {
-    .pest-game .title {
-        color: transparent;
-        text-shadow: none;
-    }
+.td-rail > * {
+    flex: none;
+}
+
+.td-rail .hud-item,
+.td-rail button,
+.td-rail .td-inspect {
+    pointer-events: auto;
+}
+
+/* The Back arrow joins the other corner buttons, clear of the field. */
+body.comic-game.pest-game.stage .back-link {
+    left: auto;
+    right: calc(var(--stage-right) + 144px);
+}
+
+.hud {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+}
+
+body.pest-game.stage .hud-item {
+    min-height: 0;
+    gap: 0;
+    padding: 2px 2px 3px;
+    border-width: 3px;
+    box-shadow: 3px 3px 0 var(--ink);
+}
+
+body.pest-game.stage .hud-label {
+    font-size: 0.68rem;
+}
+
+body.pest-game.stage .hud-value {
+    font-size: 1.05rem;
+}
+
+.td-panel {
+    min-height: 0;
+}
+
+.td-shop {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.shop-btn {
+    min-height: 84px;
+}
+
+.td-controls {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.td-btn-wave {
+    grid-column: 1 / -1;
+    min-height: 56px;
+}
+
+/* The rail floats on the garden, so switched-off buttons stay solid. */
+.td-rail .td-btn:disabled {
+    opacity: 1;
+    background: #e3ded0;
+    color: #6b665c;
+}
+
+/* Messages and the menu cards sit over the field, not under the rail. */
+.toast {
+    left: calc((100% - var(--rail)) / 2);
+    top: var(--stage-top);
+    max-width: calc(100% - var(--rail) - 120px);
+}
+
+body.pest-game.stage .stage-canvas .overlay {
+    background: rgba(240, 250, 225, 0.6);
+    padding: var(--stage-top) calc(var(--rail) + var(--stage-right) + var(--rail-gap)) var(--stage-bottom) var(--stage-left);
+}
+
+/* Short screens (phones on their side): four towers in a row, smaller everything. */
+@media (max-height: 560px) {
+    .td-rail { gap: 6px; }
+    .hud-score,
+    .hud-best { display: none !important; }
+    .hud { gap: 4px; }
+    body.pest-game.stage .hud-item { padding: 1px; box-shadow: 2px 2px 0 var(--ink); }
+    body.pest-game.stage .hud-label { font-size: 0.6rem; }
+    body.pest-game.stage .hud-value { font-size: 0.92rem; }
+    .td-dock { gap: 6px; }
+    .td-shop { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+    .shop-btn { min-height: 54px; padding: 3px 0; border-width: 2.5px; box-shadow: 2px 2px 0 var(--ink); border-radius: 8px; }
+    .shop-icon { width: 28px; height: 28px; }
+    .shop-name,
+    .shop-key { display: none; }
+    .cost { font-size: 0.7rem; gap: 2px; }
+    .coin-dot { width: 9px; height: 9px; border-width: 1.5px; }
+    .td-inspect { min-height: 0; padding: 4px 5px 5px; gap: 4px; border-width: 2.5px; border-radius: 8px; }
+    .insp-head { gap: 5px; }
+    .insp-icon { width: 28px; height: 28px; }
+    .insp-title strong { font-size: 0.95rem; }
+    .insp-stats { font-size: 0.64rem; }
+    .insp-close { width: 22px; height: 22px; font-size: 0.65rem; }
+    .insp-actions { gap: 4px; }
+    .insp-btn { min-height: 36px; border-width: 2.5px; padding: 2px; }
+    .insp-btn-main { font-size: 0.85rem; }
+    .insp-btn-sub { font-size: 0.64rem; }
+    .td-controls { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 5px; }
+    .td-btn { min-height: 38px; border-width: 2.5px; box-shadow: 2px 2px 0 var(--ink); border-radius: 8px; }
+    .td-btn-wave { min-height: 42px; padding: 1px 4px; }
+    .wave-main { font-size: 1.05rem; }
+    .wave-sub { font-size: 0.6rem; }
+    .td-btn-small { font-size: 0.9rem; }
+    .toast { font-size: 0.75rem; padding: 0.15rem 0.7rem; border-width: 2.5px; }
+    .overlay-content { padding: 0.5rem 0.8rem; border-width: 3px; box-shadow: 4px 4px 0 var(--ink); }
+    .overlay-message { font-size: 1.35rem; margin-bottom: 0; }
+    .overlay-subtext { font-size: 0.75rem; margin-bottom: 5px; line-height: 1.25; }
+    .map-picker { gap: 5px; margin-bottom: 6px; }
+    .map-btn { padding: 4px 3px; border-width: 2.5px; gap: 1px; }
+    .map-btn strong { font-size: 0.85rem; }
+    .map-btn .map-blurb { display: none; }
+    .map-btn em { font-size: 0.62rem; }
+    .overlay-btn { padding: 5px 14px; font-size: 0.9rem; border-width: 2.5px; }
 }

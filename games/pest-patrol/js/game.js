@@ -35,7 +35,6 @@ import { Stunts } from './pest-anim.js';
 
     const TOUCH_DEVICE = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
     const OS_REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const portraitMQ = window.matchMedia('(orientation: portrait)');
 
     const KEY_BEST = 'pest:best:';
     const KEY_MAP = 'pest:map';
@@ -47,7 +46,22 @@ import { Stunts } from './pest-anim.js';
     const ROTATING = { sling: true, pepper: true, hawk: true, honey: false };
     const LEVEL_RING = [0, 0xd5dbe3, 0xffd23f];
 
-    let portrait = portraitMQ.matches;
+    // The canvas covers the window. The 960 x 640 field sits in the space left of the
+    // side rail; the garden carries on around it (worldW x worldH, field at offX, offY).
+    const view = { worldW: WIDTH, worldH: HEIGHT, offX: 0, offY: 0 };
+    const fieldEl = $('field');
+
+    function measureView() {
+        const vw = Math.max(1, document.documentElement.clientWidth);
+        const vh = Math.max(1, window.innerHeight);
+        const r = fieldEl.getBoundingClientRect();
+        const free = r.width && r.height ? r : { left: 0, top: 0, width: vw, height: vh };
+        const scale = Math.min(free.width / WIDTH, free.height / HEIGHT);
+        view.worldW = Math.round(vw / scale);
+        view.worldH = Math.round(vh / scale);
+        view.offX = Math.round((free.left + (free.width - WIDTH * scale) / 2) / scale);
+        view.offY = Math.round((free.top + (free.height - HEIGHT * scale) / 2) / scale);
+    }
     let scene = null;
     let game = null;
     let renderK = 1; // backing pixels per game pixel on big desktop boards (crisp.js)
@@ -81,12 +95,6 @@ import { Stunts } from './pest-anim.js';
     function fmt(n) { return Math.round(n).toLocaleString('en-US'); }
     function setText(el, v) { if (el.textContent !== v) el.textContent = v; }
     function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
-    function frameW() { return portrait ? HEIGHT : WIDTH; }
-    function frameH() { return portrait ? WIDTH : HEIGHT; }
-    // Map-space (landscape frame) point to screen (canvas) point.
-    function PX(x, y) { return portrait ? y : x; }
-    function PY(x, y) { return portrait ? x : y; }
-    function screenAngle(a) { return portrait ? Math.PI / 2 - a : a; }
     function lerpAngle(a, b, t) {
         let d = (b - a) % (Math.PI * 2);
         if (d > Math.PI) d -= Math.PI * 2;
@@ -152,33 +160,37 @@ import { Stunts } from './pest-anim.js';
                 this.texts.push({ obj: t, t: 0, dur: 1, vy: 0, active: false });
             }
 
-            this.applyOrientation();
+            this.uiCtx = makeCtx(this.uiGfx);
+            this.fxCtx = makeCtx(this.fxGfx);
+            measureView();
+            this.cameras.main.setScroll(-view.offX, -view.offY);
             buildShop();
             setSim(new Sim(state.mapIndex));
             showMenu();
             refreshAll(true);
         }
 
-        applyOrientation() {
-            boardEl.dataset.orient = portrait ? 'portrait' : 'landscape';
-            const w = frameW();
-            const h = frameH();
-            if (this.scale.width !== w * renderK || this.scale.height !== h * renderK) this.scale.resize(w * renderK, h * renderK);
-            this.uiCtx = makeCtx(this.uiGfx, portrait);
-            this.fxCtx = makeCtx(this.fxGfx, portrait);
-            this.particles.length = 0;
-            this.effects.length = 0;
-            this.stunts.clear();
+        // Fit the canvas and camera to the window. The game itself keeps field coordinates.
+        applyView() {
+            measureView();
+            const w = view.worldW * renderK;
+            const h = view.worldH * renderK;
+            const size = this.scale.gameSize;
+            if (size.width !== w || size.height !== h) this.scale.resize(w, h);
+            this.scale.refresh();
+            this.cameras.main.setScroll(-view.offX, -view.offY);
             this.redrawGarden();
-            // sprites are re-aimed next frame
-            for (const s of this.towerSprites.values()) s.rot = null;
-            for (const s of this.bugSprites.values()) s.rot = null;
         }
 
         redrawGarden() {
             const sim = state.sim;
             if (!sim) return;
-            drawGarden(this.mapGfx, sim, portrait, state.mapIndex + 1);
+            drawGarden(this.mapGfx, sim, state.mapIndex + 1, {
+                left: view.offX,
+                top: view.offY,
+                right: view.worldW - view.offX - WIDTH,
+                bottom: view.worldH - view.offY - HEIGHT
+            });
             for (const s of this.pumpkins) s.destroy();
             for (const s of this.burrows) s.destroy();
             this.pumpkins = [];
@@ -190,14 +202,14 @@ import { Stunts } from './pest-anim.js';
                     seen.add(gc + ',' + gr);
                     const x = (gc + 0.5) * TILE;
                     const y = (gr + 0.5) * TILE;
-                    const p = this.add.image(PX(x, y), PY(x, y) - 4, 'pumpkin0').setDepth(8).setScale(0.78);
+                    const p = this.add.image(x, y - 4, 'pumpkin0').setDepth(8).setScale(0.78);
                     Object.assign(p, { baseScale: 0.78, homeX: p.x, homeY: p.y, squash: 0, squashV: 0, hurt: 0, happy: 0 });
                     this.pumpkins.push(p);
                 }
                 const [sc, sr] = wps[0];
                 const bx = (sc + 0.5) * TILE + 20;
                 const by = (sr + 0.5) * TILE;
-                this.burrows.push(this.add.image(PX(bx, by), PY(bx, by), 'burrow').setDepth(2));
+                this.burrows.push(this.add.image(bx, by, 'burrow').setDepth(2));
             }
             this.setPumpkinMood(0, true);
         }
@@ -218,7 +230,7 @@ import { Stunts } from './pest-anim.js';
                 if (p.happy > 0) p.happy -= dt;
                 let near = false;
                 for (const e of sim.enemies) {
-                    if (Math.hypot(PX(e.x, e.y) - p.homeX, PY(e.x, e.y) - p.homeY) < 165) { near = true; break; }
+                    if (Math.hypot(e.x - p.homeX, e.y - p.homeY) < 165) { near = true; break; }
                 }
                 let key = 'pumpkin' + this.mood;
                 if (p.hurt > 0) key = 'pumpkin_ouch';
@@ -283,8 +295,8 @@ import { Stunts } from './pest-anim.js';
                 switch (ev.t) {
                     case 'place': {
                         const t = ev.tower;
-                        const x = PX(t.x, t.y);
-                        const y = PY(t.x, t.y);
+                        const x = t.x;
+                        const y = t.y;
                         this.burst(x, y + 10, 0xe6bb80, 9, 90, 0.5, 4);
                         this.ring(x, y, 10, 44, 0.3, 0xffffff, 3);
                         playSound('place');
@@ -292,8 +304,8 @@ import { Stunts } from './pest-anim.js';
                     }
                     case 'upgrade': {
                         const t = ev.tower;
-                        const x = PX(t.x, t.y);
-                        const y = PY(t.x, t.y);
+                        const x = t.x;
+                        const y = t.y;
                         this.burst(x, y, 0xffe14d, 12, 130, 0.6, 3.5);
                         this.ring(x, y, 12, 52, 0.4, 0xffe14d, 4);
                         const ts = this.towerSprites.get(t.id);
@@ -303,8 +315,8 @@ import { Stunts } from './pest-anim.js';
                     }
                     case 'sell': {
                         const t = ev.tower;
-                        const x = PX(t.x, t.y);
-                        const y = PY(t.x, t.y);
+                        const x = t.x;
+                        const y = t.y;
                         this.burst(x, y, 0xe6bb80, 10, 100, 0.5, 4);
                         this.pop(x, y - 10, '+' + ev.value, '#ffe14d');
                         playSound('sell');
@@ -314,21 +326,21 @@ import { Stunts } from './pest-anim.js';
                         const t = ev.tower;
                         this.recoil.set(t.id, 1);
                         if (ev.kind === 'hawk') {
-                            const x2 = PX(ev.x, ev.y);
-                            const y2 = PY(ev.x, ev.y);
+                            const x2 = ev.x;
+                            const y2 = ev.y;
                             const ts = this.towerSprites.get(t.id);
                             if (noMotion() || !ts || ts.away) {
                                 this.effects.push({ kind: 'claw', x: x2, y: y2, t: 0, dur: 0.22 });
                             } else {
                                 ts.away = true;
-                                this.stunts.swoop(PX(t.x, t.y), PY(t.x, t.y), x2, y2, 0.75 + 0.06 * t.level,
+                                this.stunts.swoop(t.x, t.y, x2, y2, 0.75 + 0.06 * t.level,
                                     () => this.effects.push({ kind: 'claw', x: x2, y: y2, t: 0, dur: 0.24 }),
                                     () => { ts.away = false; });
                             }
                         } else if (ev.kind === 'pepper') {
-                            const ang = screenAngle(t.aim);
-                            const x = PX(t.x, t.y) + Math.cos(ang) * 30;
-                            const y = PY(t.x, t.y) + Math.sin(ang) * 30;
+                            const ang = t.aim;
+                            const x = t.x + Math.cos(ang) * 30;
+                            const y = t.y + Math.sin(ang) * 30;
                             this.burst(x, y, 0xffb347, 5, 110, 0.3, 3.5);
                             if (!noMotion()) {
                                 for (let i = 0; i < 4; i++) {
@@ -345,8 +357,8 @@ import { Stunts } from './pest-anim.js';
                     }
                     case 'pulse': {
                         const t = ev.tower;
-                        const x = PX(t.x, t.y);
-                        const y = PY(t.x, t.y);
+                        const x = t.x;
+                        const y = t.y;
                         this.ring(x, y, 14, t.stats.rangePx, 0.55, 0xffc933, 5, 0.1);
                         const ts = this.towerSprites.get(t.id);
                         if (ts) ts.jiggle = 1;
@@ -354,8 +366,8 @@ import { Stunts } from './pest-anim.js';
                         break;
                     }
                     case 'splash': {
-                        const x = PX(ev.x, ev.y);
-                        const y = PY(ev.x, ev.y);
+                        const x = ev.x;
+                        const y = ev.y;
                         this.ring(x, y, 6, ev.r, 0.32, 0xff8a1f, 6, 0.35);
                         this.burst(x, y, 0xffb347, 12, 170, 0.45, 4.5);
                         this.burst(x, y, 0x6b3d1d, 6, 100, 0.5, 4);
@@ -363,16 +375,16 @@ import { Stunts } from './pest-anim.js';
                         break;
                     }
                     case 'hit': {
-                        const x = PX(ev.x, ev.y);
-                        const y = PY(ev.x, ev.y);
+                        const x = ev.x;
+                        const y = ev.y;
                         this.burst(x, y, ev.big ? 0xffffff : 0xffe9a8, ev.big ? 8 : 3, ev.big ? 140 : 80, 0.25, ev.big ? 3.4 : 2.4);
                         playSound('hit');
                         break;
                     }
                     case 'kill': {
                         const e = ev.enemy;
-                        const x = PX(ev.x, ev.y);
-                        const y = PY(ev.x, ev.y);
+                        const x = ev.x;
+                        const y = ev.y;
                         this.burst(x, y, BUG_COLOR[e.type], e.boss ? 40 : 8, e.boss ? 260 : 130, e.boss ? 0.9 : 0.5, e.boss ? 6 : 3.5);
                         const img = noMotion() ? null : this.takeBug(e);
                         if (img) this.stunts.corpse(img, e.type, BUG_SCALE[e.type], e.boss);
@@ -383,8 +395,8 @@ import { Stunts } from './pest-anim.js';
                         break;
                     }
                     case 'leak': {
-                        const x = PX(ev.x, ev.y);
-                        const y = PY(ev.x, ev.y);
+                        const x = ev.x;
+                        const y = ev.y;
                         this.burst(x, y, 0xff5a4d, 10, 150, 0.5, 4);
                         // the pumpkin this bug was heading for takes the bite
                         const p = this.pumpkins.slice().sort((a, b) =>
@@ -474,8 +486,8 @@ import { Stunts } from './pest-anim.js';
                     if (tw.type === 'honey') s.bee = this.add.image(0, 0, 'bee0').setDepth(14);
                     this.towerSprites.set(tw.id, s);
                 }
-                const x = PX(tw.x, tw.y);
-                const y = PY(tw.x, tw.y);
+                const x = tw.x;
+                const y = tw.y;
                 const age = clamp((t - s.born) / 0.28, 0, 1);
                 const pop = age < 1 ? 1 + Math.sin(age * Math.PI) * 0.18 - (1 - age) * 0.5 : 1;
                 if (s.pulse > 0) s.pulse -= dt;
@@ -485,7 +497,7 @@ import { Stunts } from './pest-anim.js';
                 let rec = this.recoil.get(tw.id) || 0;
                 if (rec > 0) { rec = Math.max(0, rec - dt * 7); this.recoil.set(tw.id, rec); }
                 if (ROTATING[tw.type]) {
-                    const target = screenAngle(tw.aim);
+                    const target = tw.aim;
                     s.rot = s.rot === null ? target : lerpAngle(s.rot, target, clamp(dt * 14, 0, 1));
                     s.head.setRotation(s.rot);
                     s.head.setPosition(x - Math.cos(s.rot) * rec * 5, y - Math.sin(s.rot) * rec * 5);
@@ -549,15 +561,15 @@ import { Stunts } from './pest-anim.js';
                         rot: null, tex: 0, born: this.anim, flash: 0, squash: 0
                     };
                     this.bugSprites.set(e.id, s);
-                    if (e.d < 20 && !noMotion()) this.emerge(PX(e.x, e.y), PY(e.x, e.y));
+                    if (e.d < 20 && !noMotion()) this.emerge(e.x, e.y);
                 }
-                const x = PX(e.x, e.y);
-                const y = PY(e.x, e.y);
+                const x = e.x;
+                const y = e.y;
                 // legs follow the distance walked, so slowed bugs really do trudge
                 const turn = e.type === 'wasp' ? this.anim * 3.2 + e.id * 0.37 : (e.d + e.id * 7) / STRIDE[e.type];
                 const frame = noMotion() ? 0 : Math.floor((turn % 1) * FRAMES);
                 if (frame !== s.tex) { s.tex = frame; s.img.setTexture('bug_' + e.type + frame); }
-                const target = screenAngle(e.ang);
+                const target = e.ang;
                 s.rot = s.rot === null ? target : lerpAngle(s.rot, target, clamp(dt * 12, 0, 1));
                 const still = noMotion();
                 const wob = still || e.type === 'snail' ? 0 : Math.sin(turn * Math.PI * 2) * 0.07;
@@ -609,17 +621,17 @@ import { Stunts } from './pest-anim.js';
             for (const tw of sim.towers) {
                 if (tw.level < 2) continue;
                 ui.lineStyle(5, INK, 1);
-                ui.strokeCircle(PX(tw.x, tw.y), PY(tw.x, tw.y), 33);
+                ui.strokeCircle(tw.x, tw.y, 33);
                 ui.lineStyle(3, LEVEL_RING[tw.level - 1], 1);
-                ui.strokeCircle(PX(tw.x, tw.y), PY(tw.x, tw.y), 33);
+                ui.strokeCircle(tw.x, tw.y, 33);
             }
             if (!ghostOn) this.ghostBase.setVisible(false), this.ghostHead.setVisible(false);
 
             // level pips on top
             const hp = this.hpGfx;
             for (const tw of sim.towers) {
-                const x = PX(tw.x, tw.y);
-                const y = PY(tw.x, tw.y) + 31;
+                const x = tw.x;
+                const y = tw.y + 31;
                 for (let i = 0; i < tw.level; i++) {
                     const px = x + (i - (tw.level - 1) / 2) * 11;
                     hp.fillStyle(INK, 1);
@@ -632,8 +644,8 @@ import { Stunts } from './pest-anim.js';
             // projectiles
             for (const p of sim.projectiles) {
                 if (p.kind === 'pebble') {
-                    const x = PX(p.x, p.y);
-                    const y = PY(p.x, p.y);
+                    const x = p.x;
+                    const y = p.y;
                     fx.fillStyle(INK, 1);
                     fx.fillCircle(x, y, 5.6);
                     fx.fillStyle(0xc2c9d1, 1);
@@ -641,8 +653,8 @@ import { Stunts } from './pest-anim.js';
                 } else {
                     const u = Math.min(1, p.u);
                     const arc = Math.sin(u * Math.PI) * 52;
-                    const x = PX(p.x, p.y);
-                    const y = PY(p.x, p.y);
+                    const x = p.x;
+                    const y = p.y;
                     fx.fillStyle(0x000000, 0.25);
                     fx.fillEllipse(x, y + 4, 12, 7);
                     fx.fillStyle(INK, 1);
@@ -713,8 +725,8 @@ import { Stunts } from './pest-anim.js';
                 for (let r = 0; r < ROWS; r++) {
                     for (let c = 0; c < COLS; c++) {
                         if (!sim.tileFree(c, r)) continue;
-                        const x = PX(c * TILE, r * TILE);
-                        const y = PY(c * TILE, r * TILE);
+                        const x = c * TILE;
+                        const y = r * TILE;
                         const w = TILE - 12;
                         ui.fillRoundedRect(x + 6, y + 6, w, w, 12);
                     }
@@ -726,8 +738,8 @@ import { Stunts } from './pest-anim.js';
                 const free = sim.tileFree(hv.c, hv.r);
                 const cx = (hv.c + 0.5) * TILE;
                 const cy = (hv.r + 0.5) * TILE;
-                const x = PX(cx, cy);
-                const y = PY(cx, cy);
+                const x = cx;
+                const y = cy;
                 if (free) {
                     const st = towerStats(state.selType, 1);
                     const afford = sim.coins >= TOWERS[state.selType].cost;
@@ -737,21 +749,21 @@ import { Stunts } from './pest-anim.js';
                     ui.strokeCircle(x, y, st.rangePx);
                     this.ghostBase.setTexture('tb_' + state.selType).setPosition(x, y).setVisible(true);
                     this.ghostHead.setTexture('th_' + state.selType).setPosition(x, y).setVisible(true);
-                    this.ghostHead.setRotation(ROTATING[state.selType] ? screenAngle(-Math.PI / 4) : 0);
+                    this.ghostHead.setRotation(ROTATING[state.selType] ? -Math.PI / 4 : 0);
                     if (afford) { this.ghostBase.clearTint(); this.ghostHead.clearTint(); }
                     else { this.ghostBase.setTint(0xff8f85); this.ghostHead.setTint(0xff8f85); }
                     ghost = true;
                 } else {
                     ui.lineStyle(4, 0xff4d3d, 0.9);
                     const w = TILE - 20;
-                    ui.strokeRoundedRect(PX(hv.c * TILE, hv.r * TILE) + 10, PY(hv.c * TILE, hv.r * TILE) + 10, w, w, 10);
+                    ui.strokeRoundedRect(hv.c * TILE + 10, hv.r * TILE + 10, w, w, 10);
                 }
             }
 
             if (state.selTile && sim.tileFree(state.selTile.c, state.selTile.r)) {
                 const { c, r } = state.selTile;
-                const x = PX(c * TILE, r * TILE);
-                const y = PY(c * TILE, r * TILE);
+                const x = c * TILE;
+                const y = r * TILE;
                 const pulse = noMotion() ? 0 : Math.sin(this.clock * 6) * 2;
                 ui.fillStyle(0xffffff, 0.3);
                 ui.fillRoundedRect(x + 4, y + 4, TILE - 8, TILE - 8, 12);
@@ -763,8 +775,8 @@ import { Stunts } from './pest-anim.js';
 
             const tw = state.selTower;
             if (tw && sim.towers.includes(tw)) {
-                const x = PX(tw.x, tw.y);
-                const y = PY(tw.x, tw.y);
+                const x = tw.x;
+                const y = tw.y;
                 ui.fillStyle(0xffffff, 0.16);
                 ui.fillCircle(x, y, tw.stats.rangePx);
                 ui.lineStyle(4, INK, 0.9);
@@ -778,8 +790,8 @@ import { Stunts } from './pest-anim.js';
             } else if (!tw && !placing && state.hover && state.phase === 'playing') {
                 const ht = sim.towerOn(state.hover.c, state.hover.r);
                 if (ht) {
-                    const x = PX(ht.x, ht.y);
-                    const y = PY(ht.x, ht.y);
+                    const x = ht.x;
+                    const y = ht.y;
                     ui.lineStyle(2.5, 0xffffff, 0.8);
                     ui.strokeCircle(x, y, ht.stats.rangePx);
                 }
@@ -1280,10 +1292,8 @@ import { Stunts } from './pest-anim.js';
         if (!canvas) return null;
         const rect = canvas.getBoundingClientRect();
         if (!rect.width) return null;
-        const sx = ((e.clientX - rect.left) / rect.width) * frameW();
-        const sy = ((e.clientY - rect.top) / rect.height) * frameH();
-        const lx = portrait ? sy : sx;
-        const ly = portrait ? sx : sy;
+        const lx = ((e.clientX - rect.left) / rect.width) * view.worldW - view.offX;
+        const ly = ((e.clientY - rect.top) / rect.height) * view.worldH - view.offY;
         return { c: Math.floor(lx / TILE), r: Math.floor(ly / TILE) };
     }
 
@@ -1292,7 +1302,12 @@ import { Stunts } from './pest-anim.js';
         const sim = state.sim;
         if (state.phase !== 'playing' || !sim) return;
         const p = tileFromEvent(e);
-        if (!p || p.c < 0 || p.c >= COLS || p.r < 0 || p.r >= ROWS) return;
+        if (!p) return;
+        if (p.c < 0 || p.c >= COLS || p.r < 0 || p.r >= ROWS) {
+            // the garden around the field
+            if (state.selTile || state.selTower) { clearSelection(); refreshAll(true); }
+            return;
+        }
         e.preventDefault();
         state.hover = e.pointerType === 'mouse' ? p : null;
         const tower = sim.towerOn(p.c, p.r);
@@ -1375,23 +1390,14 @@ import { Stunts } from './pest-anim.js';
         if (document.hidden && state.phase === 'playing') togglePause();
     });
 
-    // ── Orientation ──
-    function onOrientation() {
-        const next = portraitMQ.matches;
-        if (next === portrait) return;
-        portrait = next;
-        if (scene) scene.applyOrientation();
-    }
-    if (portraitMQ.addEventListener) portraitMQ.addEventListener('change', onOrientation);
-    else if (portraitMQ.addListener) portraitMQ.addListener(onOrientation);
-
     if (TOUCH_DEVICE) document.body.classList.add('has-touch');
 
+    measureView();
     const sharp = crisp(Phaser, {
         type: Phaser.AUTO,
         parent: stageEl,
-        width: frameW(),
-        height: frameH(),
+        width: view.worldW,
+        height: view.worldH,
         backgroundColor: '#82d457',
         render: { powerPreference: 'high-performance' },
         audio: { noAudio: true },
@@ -1400,11 +1406,13 @@ import { Stunts } from './pest-anim.js';
     });
     renderK = sharp.k;
     game = new Phaser.Game(sharp.config);
+    if (window.hubStage) window.hubStage.onResize(() => { if (scene) scene.applyView(); });
 
     // Small hook for automated checks and debugging.
     window.__pestPhaserGame = game;
     window.__pest = {
         state,
+        view,
         get scene() { return scene; },
         startRun,
         sendWave,

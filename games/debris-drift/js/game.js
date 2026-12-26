@@ -18,8 +18,22 @@ import { crisp } from './crisp.js';
     const overlayBtn = document.getElementById('overlayBtn');
     const pauseBtn = document.getElementById('pauseBtn');
 
-    const W = TOUCH_DEVICE ? 780 : 900;
-    const H = TOUCH_DEVICE ? 520 : 600;
+    // The design size. The arena (W x H) is the whole window at the same scale, so it
+    // changes with the window's shape.
+    const DESIGN_W = TOUCH_DEVICE ? 780 : 900;
+    const DESIGN_H = TOUCH_DEVICE ? 520 : 600;
+    let W = DESIGN_W;
+    let H = DESIGN_H;
+
+    function measure() {
+        if (!window.hubStage) return;
+        const vw = Math.max(1, document.documentElement.clientWidth);
+        const vh = Math.max(1, window.innerHeight);
+        const scale = Math.min(vw / DESIGN_W, vh / DESIGN_H);
+        W = Math.round(vw / scale);
+        H = Math.round(vh / scale);
+    }
+
     const TAU = Math.PI * 2;
 
     const BEST_KEY = 'debris:best';
@@ -125,6 +139,8 @@ import { crisp } from './crisp.js';
 
         create() {
             activeScene = this;
+            measure();
+            this.applyField();
             this.createBackground();
             this.graphics = this.add.graphics();
             this.graphics.setDepth(1);
@@ -137,7 +153,7 @@ import { crisp } from './crisp.js';
                 strokeThickness: 8
             }).setOrigin(0.5).setDepth(5).setAlpha(0);
 
-            this.powerText = this.add.text(16, H - 30, '', {
+            this.powerText = this.add.text(16, H - 34, '', {
                 fontFamily: 'Bangers, Inter, sans-serif',
                 fontSize: '18px',
                 color: '#ffffff'
@@ -149,8 +165,45 @@ import { crisp } from './crisp.js';
             this.draw(0);
         }
 
+        // Fit the canvas to the measured arena.
+        applyField() {
+            const k = this.renderK || 1;
+            const size = this.scale.gameSize;
+            if (size.width !== W * k || size.height !== H * k) this.scale.resize(W * k, H * k);
+            this.scale.refresh();
+        }
+
+        // The window changed shape: move everything to the same place in the new arena.
+        relayout() {
+            const oldW = W;
+            const oldH = H;
+            measure();
+            this.applyField();
+            if (W === oldW && H === oldH) return;
+
+            const sx = W / oldW;
+            const sy = H / oldH;
+            const move = (o) => {
+                if (!o) return;
+                o.x *= sx;
+                o.y *= sy;
+                if (o.baseY !== undefined) o.baseY *= sy;
+            };
+            [this.junk, this.bullets, this.enemyBullets, this.particles, this.powerups].forEach((list) => list.forEach(move));
+            [this.ship, this.satellite, this.drone].forEach(move);
+            touchState.stickId = null;
+            touchState.stickOrigin = null;
+            touchState.stickPos = null;
+            touchState.fireIds.clear();
+            this.banner.setPosition(W / 2, H / 2 - 40);
+            this.powerText.y = H - 34;
+            this.createBackground();
+            this.draw(this.time.now);
+        }
+
         createBackground() {
             const key = 'debris-bg';
+            if (this.bgImage) this.bgImage.destroy();
             if (this.textures.exists(key)) this.textures.remove(key);
             const tex = this.textures.createCanvas(key, W, H);
             const c = tex.context;
@@ -173,7 +226,8 @@ import { crisp } from './crisp.js';
             c.fillStyle = neb2;
             c.fillRect(0, 0, W, H);
 
-            for (let i = 0; i < 160; i++) {
+            const stars = Math.round(160 * (W * H) / (DESIGN_W * DESIGN_H));
+            for (let i = 0; i < stars; i++) {
                 const r = Math.random() < 0.1 ? 1.6 : 0.9;
                 c.fillStyle = 'rgba(255,255,255,' + rand(0.25, 0.9).toFixed(2) + ')';
                 c.beginPath();
@@ -181,7 +235,7 @@ import { crisp } from './crisp.js';
                 c.fill();
             }
             tex.refresh();
-            this.add.image(0, 0, key).setOrigin(0, 0).setDepth(0);
+            this.bgImage = this.add.image(0, 0, key).setOrigin(0, 0).setDepth(0);
         }
 
         resetGame() {
@@ -944,7 +998,9 @@ import { crisp } from './crisp.js';
 
             // Active power-up timers
             const active = Object.keys(this.power).filter((k) => this.power[k] > 0);
-            let x = 16;
+            // Bottom centre, between the corner buttons.
+            let x = Math.round(W / 2 - (active.length * 92 - 12) / 2);
+            this.powerText.x = x;
             for (const k of active) {
                 const frac = this.power[k] / POWER_TIME;
                 g.fillStyle(0x000000, 0.4);
@@ -977,7 +1033,10 @@ import { crisp } from './crisp.js';
         pauseBtn.setAttribute('aria-label', st === 'paused' ? 'Resume' : 'Pause');
     }
 
-    const game = new Phaser.Game(crisp(Phaser, {
+    if (TOUCH_DEVICE) document.body.classList.add('has-touch');
+    measure();
+
+    const sharp = crisp(Phaser, {
         type: Phaser.AUTO,
         parent: stageEl,
         width: W,
@@ -986,13 +1045,14 @@ import { crisp } from './crisp.js';
         antialias: true,
         render: { powerPreference: 'high-performance' },
         scene: [DebrisScene]
-    }).config);
+    });
+    DebrisScene.prototype.renderK = sharp.k;
+    const game = new Phaser.Game(sharp.config);
+    if (window.hubStage) window.hubStage.onResize(() => withScene((s) => s.relayout()));
 
     function withScene(fn) {
         if (activeScene) fn(activeScene);
     }
-
-    if (TOUCH_DEVICE) document.body.classList.add('has-touch');
 
     function isInteractiveTarget(target) {
         if (!target || !(target instanceof Element)) return false;

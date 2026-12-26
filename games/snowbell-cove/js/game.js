@@ -485,6 +485,7 @@ app.startMini = (id, seed, challenge = null) => {
   $('hud').hidden = true;
   $('miniBar').hidden = false;
   stage.classList.add('in-mini');
+  stage.dataset.mini = app.mini.id;
   $('miniTitle').textContent = game.title;
   resize();
   app.toast(game.help);
@@ -1317,7 +1318,8 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   if (app.playing) {
-    update(dt);
+    // A mini-game waits while the page is covered (turn your device, How to Play).
+    if (!(app.mini && document.hidden)) update(dt);
     draw(now / 1000, dt);
   }
   requestAnimationFrame(frame);

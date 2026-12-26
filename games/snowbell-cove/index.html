@@ -9,15 +9,15 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=2">
-    <link rel="stylesheet" href="../../css/desktop-fit.css?v=2">
+    <link rel="stylesheet" href="css/style.css?v=3">
+    <link rel="stylesheet" href="../../css/stage.css?v=1">
 </head>
-<body class="comic-game cove-game fit">
-    <div role="main" class="container fit-root">
+<body class="comic-game cove-game stage">
+    <div role="main" class="container stage-root">
         <a href="../../" class="back-link">&larr; Back to Hub</a>
         <h1 class="title">Snowbell Cove</h1>
 
-        <div class="stage fit-board" id="stage">
+        <div class="cove-stage" id="stage">
             <canvas id="view" tabindex="0" role="application" aria-label="The village. Press Q or E to step through people and things, then Enter."></canvas>
 
             <div class="hud" id="hud" hidden>
@@ -112,12 +112,13 @@
         </details>
     </div>
     <script src="../../js/fullscreen.js?v=1"></script>
+    <script src="../../js/stage.js?v=1" data-orient="landscape"></script>
     <script src="../../js/hub-scores.js?v=2"></script>
     <script src="../../js/hub-net.js?v=1"></script>
     <script src="js/cove-cursor.js?v=1"></script>
     <script src="js/cove-ambient.js?v=1"></script>
     <script src="js/cove-sound.js?v=1"></script>
-    <script src="js/game.js?v=1"></script>
+    <script src="js/game.js?v=2"></script>
     <script src="js/cove-settings.js?v=1"></script>
 </body>
 </html>

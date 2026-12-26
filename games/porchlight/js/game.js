@@ -93,7 +93,9 @@ function updateCamera(dt) {
     if (p) { tx = p[0]; ty = p[1]; }
   }
   tx = vw >= b.w ? (b.x0 + b.x1) / 2 : Math.max(b.x0 + vw / 2, Math.min(b.x1 - vw / 2, tx));
-  ty = vh >= b.h ? (b.y0 + b.y1) / 2 : Math.max(b.y0 + vh / 2, Math.min(b.y1 - vh / 2, ty));
+  // The clock bar and the need bars float over the town, so it can scroll a bit further.
+  const above = 48 / view.zoom, below = 56 / view.zoom;
+  ty = vh >= b.h ? (b.y0 + b.y1) / 2 : Math.max(b.y0 - above + vh / 2, Math.min(b.y1 + below - vh / 2, ty));
   if (view.pan) {
     if (!view.pan.active && anim > view.panUntil && !placing) view.pan = null;
     else { tx = view.pan.x; ty = view.pan.y; }
@@ -818,7 +820,8 @@ function placeMenu(el, target, at) {
   const w = el.offsetWidth, h = el.offsetHeight;
   const p = at || toScreen(...targetPoint(target));
   el.style.left = Math.max(6, Math.min(view.w - w - 6, p[0] - w / 2)) + 'px';
-  el.style.top = Math.max(6, Math.min(view.h - h - 6, p[1] + 10)) + 'px';
+  // Clear of the corner buttons.
+  el.style.top = Math.max(58, Math.min(view.h - h - 6, p[1] + 10)) + 'px';
   const first = el.querySelector('button:not([disabled])');
   if (first && !at) first.focus();
   sound('open');

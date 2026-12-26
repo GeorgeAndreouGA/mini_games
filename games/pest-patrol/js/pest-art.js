@@ -17,25 +17,22 @@ export const COLORS = {
 };
 
 // ── Orientation-aware drawing ─────────────────────────────────────────────
-// All map-space drawing is written for the landscape frame. In portrait the
-// board is transposed (x and y swap), which this wrapper does for us.
-export function makeCtx(g, portrait) {
-    const X = (x, y) => (portrait ? y : x);
-    const Y = (x, y) => (portrait ? x : y);
+// Shorthand for the shapes the garden and the towers are drawn with.
+export function makeCtx(g) {
     return {
-        g, portrait,
-        pt: (x, y) => ({ x: X(x, y), y: Y(x, y) }),
-        fillRect: (x, y, w, h) => (portrait ? g.fillRect(y, x, h, w) : g.fillRect(x, y, w, h)),
-        strokeRect: (x, y, w, h) => (portrait ? g.strokeRect(y, x, h, w) : g.strokeRect(x, y, w, h)),
-        fillRounded: (x, y, w, h, r) => (portrait ? g.fillRoundedRect(y, x, h, w, r) : g.fillRoundedRect(x, y, w, h, r)),
-        strokeRounded: (x, y, w, h, r) => (portrait ? g.strokeRoundedRect(y, x, h, w, r) : g.strokeRoundedRect(x, y, w, h, r)),
-        fillCircle: (x, y, r) => g.fillCircle(X(x, y), Y(x, y), r),
-        strokeCircle: (x, y, r) => g.strokeCircle(X(x, y), Y(x, y), r),
-        fillEllipse: (x, y, w, h) => (portrait ? g.fillEllipse(y, x, h, w) : g.fillEllipse(x, y, w, h)),
-        strokeEllipse: (x, y, w, h) => (portrait ? g.strokeEllipse(y, x, h, w) : g.strokeEllipse(x, y, w, h)),
-        line: (x1, y1, x2, y2) => g.lineBetween(X(x1, y1), Y(x1, y1), X(x2, y2), Y(x2, y2)),
-        fillPoly: (pts) => g.fillPoints(pts.map(([x, y]) => ({ x: X(x, y), y: Y(x, y) })), true),
-        strokePoly: (pts) => g.strokePoints(pts.map(([x, y]) => ({ x: X(x, y), y: Y(x, y) })), true)
+        g,
+        pt: (x, y) => ({ x, y }),
+        fillRect: (x, y, w, h) => g.fillRect(x, y, w, h),
+        strokeRect: (x, y, w, h) => g.strokeRect(x, y, w, h),
+        fillRounded: (x, y, w, h, r) => g.fillRoundedRect(x, y, w, h, r),
+        strokeRounded: (x, y, w, h, r) => g.strokeRoundedRect(x, y, w, h, r),
+        fillCircle: (x, y, r) => g.fillCircle(x, y, r),
+        strokeCircle: (x, y, r) => g.strokeCircle(x, y, r),
+        fillEllipse: (x, y, w, h) => g.fillEllipse(x, y, w, h),
+        strokeEllipse: (x, y, w, h) => g.strokeEllipse(x, y, w, h),
+        line: (x1, y1, x2, y2) => g.lineBetween(x1, y1, x2, y2),
+        fillPoly: (pts) => g.fillPoints(pts.map(([x, y]) => ({ x, y })), true),
+        strokePoly: (pts) => g.strokePoints(pts.map(([x, y]) => ({ x, y })), true)
     };
 }
 
@@ -691,17 +688,55 @@ function drawBush(cx, ctx) {
     for (const [dx, dy] of [[-10, 6], [8, 2], [16, 10], [-1, 12], [4, -8]]) ctx.fillCircle(cx.x + dx, cx.y + dy, 3.2);
 }
 
-export function drawGarden(g, sim, portrait, mapSeed) {
+// The garden beyond the field: the same lawn, with the odd tree and bush and no
+// build slots. It has its own random numbers, so the field looks the same whatever
+// the window's shape.
+function drawSurrounds(g, ctx, sim, mapSeed, pad) {
+    const burrows = sim.map.paths.map((wps) => wps[0]);
+    const c0 = -Math.ceil(pad.left / TILE);
+    const c1 = COLS + Math.ceil(pad.right / TILE);
+    const r0 = -Math.ceil(pad.top / TILE);
+    const r1 = ROWS + Math.ceil(pad.bottom / TILE);
+    for (let r = r0; r < r1; r++) {
+        for (let c = c0; c < c1; c++) {
+            if (c >= 0 && c < COLS && r >= 0 && r < ROWS) continue;
+            const rnd = mulberry32(mapSeed * 7919 + (c + 64) * 131 + (r + 64));
+            const x = c * TILE;
+            const y = r * TILE;
+            if ((c + r) % 2 === 0) {
+                g.fillStyle(COLORS.grassDark, 0.16);
+                ctx.fillRect(x, y, TILE, TILE);
+            }
+            g.lineStyle(2.4, COLORS.grassDark, 0.9);
+            for (let i = 0; i < 2; i++) {
+                const tx = x + 10 + rnd() * (TILE - 20);
+                const ty = y + 14 + rnd() * (TILE - 24);
+                ctx.line(tx, ty, tx - 3, ty - 7);
+                ctx.line(tx, ty, tx + 3, ty - 8);
+            }
+            // nothing tall where a burrow or its path is
+            if (burrows.some(([bc, br]) => Math.abs(br - r) <= 1 && c >= bc - 1 && c <= 0)) continue;
+            if (c >= COLS) continue; // the side rail floats over this part
+            const roll = rnd();
+            const at = { x: x + TILE / 2, y: y + TILE / 2 };
+            if (roll < 0.14) drawTree(at, ctx, rnd);
+            else if (roll < 0.24) drawBush(at, ctx);
+        }
+    }
+}
+
+export function drawGarden(g, sim, mapSeed, pad) {
     g.clear();
-    const ctx = makeCtx(g, portrait);
+    const ctx = makeCtx(g);
     const rnd = mulberry32(mapSeed * 977 + 31);
     const path = pathSet(sim);
     const W = COLS * TILE;
     const H = ROWS * TILE;
 
-    // grass
+    // grass, over the field and all around it
     g.fillStyle(COLORS.grass, 1);
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillRect(-pad.left, -pad.top, pad.left + W + pad.right, pad.top + H + pad.bottom);
+    drawSurrounds(g, ctx, sim, mapSeed, pad);
     for (let r = 0; r < ROWS; r++) {
         for (let c = 0; c < COLS; c++) {
             const x = c * TILE;
@@ -785,6 +820,24 @@ export function drawGarden(g, sim, portrait, mapSeed) {
             g.lineStyle(3.5, INK, 1);
             ctx.line(ex, ey, ex + ew, ey + eh);
         }
+    }
+
+    // the path runs on from each burrow, outside the field
+    for (const wps of sim.map.paths) {
+        const [sc, sr] = wps[0];
+        if (sc >= 0) continue;
+        const x = sc * TILE;
+        const y = sr * TILE;
+        g.fillStyle(COLORS.dirt, 1);
+        ctx.fillRect(x, y, -x, TILE);
+        g.lineStyle(10, COLORS.dirtEdge, 1);
+        ctx.line(x, y, 0, y);
+        ctx.line(x, y + TILE, 0, y + TILE);
+        ctx.line(x, y, x, y + TILE);
+        g.lineStyle(3.5, INK, 1);
+        ctx.line(x, y, 0, y);
+        ctx.line(x, y + TILE, 0, y + TILE);
+        ctx.line(x, y, x, y + TILE);
     }
 
     // build slots

@@ -1,8 +1,7 @@
 // Pest Patrol: pure game rules. No Phaser, no DOM, so the same code runs in the
 // browser scene and in the balance simulator (scripts/simulate.mjs).
 //
-// Everything is measured in the "landscape frame": a 12 x 8 grid of 80px tiles
-// (960 x 640). The scene draws that frame transposed when the screen is portrait.
+// Everything is measured on a 12 x 8 grid of 80px tiles (960 x 640).
 
 export const TILE = 80;
 export const COLS = 12;

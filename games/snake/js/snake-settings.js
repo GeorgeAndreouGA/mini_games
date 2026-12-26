@@ -1,9 +1,8 @@
 /* snake-settings.js — Phase 9 settings panel
-   Gear button (bottom-left) opens a 280px panel with 4 toggles:
+   Gear button (bottom-left) opens a 280px panel with 3 toggles:
      Sound   → dispatches click on #btn-mute (game.js handles state)
      Motion  → body.force-reduced-motion + window.snakeAmbient.setMotion()
      Cursor  → window.cursorSystem.enable() / .disable()
-     Theme   → window.snakeAmbient.setTheme()
    State persisted via localStorage. Self-contained (injects own CSS). */
 
 (function () {
@@ -14,7 +13,6 @@
     MUTED:  'snake:muted',       /* shared with game.js */
     MOTION: 'snake-no-motion',
     CURSOR: 'snake-cursor',
-    THEME:  'snake-theme',
   };
 
   function lsGet(key, def) {
@@ -36,7 +34,6 @@
           : storedMotion === '0' ? true               /* explicit ON      */
           : !osReduced,                               /* default from OS  */
     cursor: lsGet(LS.CURSOR, 'cartoon') !== 'native',/* true = cartoon   */
-    theme:  lsGet(LS.THEME,  'auto'),                /* 'auto'|'day'|'night' */
   };
 
   /* ── Appliers ────────────────────────────────────────────────────────── */
@@ -58,22 +55,9 @@
     cartoon ? window.cursorSystem.enable() : window.cursorSystem.disable();
   }
 
-  function applyTheme(theme) {
-    var lock = theme === 'auto' ? null : theme;
-    var fallbackTheme = lock || 'day';
-    document.documentElement.style.setProperty('--sky-now', fallbackTheme === 'night' ? '#0d1b3e' : '#d4eaf7');
-    window._snakeThemeLock = lock;
-    var starLayer = document.getElementById('snake-star-layer');
-    if (starLayer) starLayer.style.opacity = fallbackTheme === 'night' ? '1' : '0';
-    if (window.snakeAmbient && window.snakeAmbient.setTheme) {
-      window.snakeAmbient.setTheme(lock);
-    }
-  }
-
   /* Apply persisted state on load */
   applyMotion(state.motion);
   applyCursor(state.cursor);
-  applyTheme(state.theme);
   /* Sound already applied by game.js reading snake:muted on init */
 
   /* ── Inject CSS ──────────────────────────────────────────────────────── */
@@ -117,21 +101,6 @@
     '#snake-settings-btn[aria-expanded="true"] svg path,',
     '#snake-settings-btn[aria-expanded="true"] svg circle {',
     '  stroke: #ffe600;',
-    '}',
-
-    '#snake-settings-btn.ss-inline {',
-    '  position: static;',
-    '  top: auto;',
-    '  right: auto;',
-    '  bottom: auto;',
-    '  left: auto;',
-    '  width: 40px;',
-    '  height: 40px;',
-    '  box-shadow: 2px 2px 0 #111;',
-    '  flex: 0 0 auto;',
-    '}',
-    '#snake-settings-btn.ss-inline:hover {',
-    '  transform: rotate(25deg) scale(1.06);',
     '}',
 
     /* ── Panel ── */
@@ -226,7 +195,6 @@
     '@media (max-width: 560px) {',
     '  #snake-settings-panel { width: min(320px, calc(100vw - 1rem)); right: 0.5rem; }',
     '  #snake-settings-btn   { width: 44px; height: 44px; top: 0.5rem; right: 0.5rem; }',
-    '  #snake-settings-btn.ss-inline { width: 36px; height: 36px; }',
     '  #snake-settings-btn svg { width: 20px; height: 20px; }',
     '}',
 
@@ -252,13 +220,7 @@
     '       M20.07 17.07l-1.42-1.42M6.49 6.49 5.07 5.07"/>',
     '</svg>',
   ].join('');
-  var scoreArea = document.querySelector('.score-area');
-  if (scoreArea) {
-    btn.classList.add('ss-inline');
-    scoreArea.appendChild(btn);
-  } else {
-    document.body.appendChild(btn);
-  }
+  document.body.appendChild(btn);
 
   var panel = document.createElement('div');
   panel.id = 'snake-settings-panel';
@@ -344,21 +306,6 @@
       state.cursor = val === 'cartoon';
       lsSet(LS.CURSOR, val);
       applyCursor(state.cursor);
-    }
-  );
-
-  /* ── Theme ── */
-  makeRow('\uD83C\uDF19', 'Theme',
-    [
-      { label: 'AUTO',     val: 'auto'  },
-      { label: '\u2600 DAY',   val: 'day'   },
-      { label: '\u263D NIGHT', val: 'night' },
-    ],
-    state.theme,
-    function (val) {
-      state.theme = val;
-      lsSet(LS.THEME, val);
-      applyTheme(val);
     }
   );
 

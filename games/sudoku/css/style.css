@@ -24,13 +24,7 @@ body {
     background-size: 14px 14px;
     color: var(--ink);
     font-family: 'Inter', system-ui, sans-serif;
-    min-height: 100vh;
-    display: flex;
-    justify-content: center;
-    align-items: flex-start;
-    padding: 20px;
     user-select: none;
-    position: relative;
 }
 
 body::before {
@@ -45,32 +39,13 @@ body::before {
         radial-gradient(circle at 20% 82%, rgba(232, 16, 58, 0.12), transparent 55%);
 }
 
-.container {
-    width: 100%;
-    max-width: 900px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    position: relative;
-    z-index: 1;
-}
-
 .back-link {
-    position: absolute;
-    top: 0;
-    left: 0;
     color: var(--ink);
     text-decoration: none;
     font-family: 'Bangers', 'Inter', cursive;
-    font-size: 1.05rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    padding: 0.3rem 0.8rem;
-    border-radius: var(--card-radius);
     background: var(--canary);
     border: var(--panel-border);
     box-shadow: var(--panel-shadow);
-    display: inline-block;
     transition: transform 0.12s cubic-bezier(.5, 1.8, .5, 1), box-shadow 0.12s ease;
 }
 
@@ -82,44 +57,6 @@ body::before {
 .back-link:active {
     transform: translate(2px, 2px);
     box-shadow: 2px 2px 0 var(--ink);
-}
-
-.title {
-    font-family: 'Bangers', 'Inter', cursive;
-    font-size: 2.4rem;
-    font-weight: 400;
-    margin: 0 0 20px 0;
-    color: var(--ink);
-    letter-spacing: 0.08em;
-    text-align: center;
-    text-shadow: 3px 4px 0 rgba(0, 0, 0, 0.18);
-}
-
-.status-bar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    width: 100%;
-    max-width: 760px;
-    margin-bottom: 14px;
-    padding: 10px 18px;
-    gap: 12px;
-    background: #ffffff;
-    border: var(--panel-border);
-    box-shadow: var(--panel-shadow);
-    border-radius: var(--card-radius);
-    font-size: 1.2rem;
-    font-weight: 800;
-    font-variant-numeric: tabular-nums;
-}
-
-.mobile-hint {
-    display: none;
-    margin-top: 12px;
-    color: #333333;
-    font-size: 0.9rem;
-    text-align: center;
-    font-weight: 700;
 }
 
 .how-to-play {
@@ -252,34 +189,6 @@ body::before {
 }
 
 @media (max-width: 600px) {
-    body {
-        padding: 8px;
-    }
-
-    .back-link {
-        position: static;
-        align-self: flex-start;
-        margin: 0 0 8px 2px;
-        font-size: 0.88rem;
-        padding: 0.22rem 0.62rem;
-        box-shadow: 3px 3px 0 var(--ink);
-    }
-
-    .title {
-        font-size: 1.7rem;
-        margin: 0 0 12px;
-    }
-
-    .status-bar {
-        font-size: 1.05rem;
-        padding: 10px 16px;
-        max-width: 100%;
-    }
-
-    .mobile-hint {
-        display: block;
-    }
-
     .overlay-content {
         padding: 30px 28px;
         margin: 0 16px;
@@ -288,17 +197,9 @@ body::before {
     .overlay-message {
         font-size: 1.5rem;
     }
-
-    .how-to-play {
-        max-width: 100%;
-    }
 }
 
 @media (hover: none) and (pointer: coarse) {
-    .mobile-hint {
-        display: block;
-    }
-
     .back-link,
     .play-again-btn {
         animation: sudoku-touch-bob 2.4s ease-in-out infinite, sudoku-touch-glow 3s ease-in-out infinite;
@@ -322,9 +223,23 @@ body::before {
     }
 }
 
-/* ===== Sudoku layout ===== */
-.status-item {
+/* ===== Sudoku layout: score row, grid, controls (css/stage.css) ===== */
+.hud-item {
+    display: flex;
+    align-items: center;
+    justify-content: center;
     white-space: nowrap;
+    background: #ffffff;
+    border: 3px solid var(--ink);
+    border-radius: 0.6rem;
+    font-size: 1rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+body.sudoku-game.stage.stage .stage-hud > .hud-item {
+    min-width: 0;
+    padding: 4px 10px;
 }
 
 #difficulty-label {
@@ -332,10 +247,7 @@ body::before {
     font-weight: 400;
     letter-spacing: 0.08em;
     background: var(--accent);
-    border: 2.5px solid var(--ink);
-    border-radius: 2rem;
-    padding: 0.05rem 0.8rem;
-    font-size: 1.05rem;
+    font-size: 1.1rem;
 }
 
 .timer {
@@ -368,26 +280,17 @@ body::before {
     box-shadow: none;
 }
 
-.play-area {
-    display: flex;
-    gap: 20px;
-    align-items: flex-start;
-    justify-content: center;
-    width: 100%;
-}
-
 .board-wrapper {
     position: relative;
-    border: var(--panel-border);
-    box-shadow: var(--panel-shadow);
-    border-radius: var(--card-radius);
-    background: #ffffff;
-    overflow: hidden;
     touch-action: manipulation;
-    flex-shrink: 0;
 }
 
 .game-stage {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     line-height: 0;
 }
 
@@ -397,20 +300,21 @@ body::before {
 
 .board-wrapper .overlay {
     background: rgba(255, 255, 255, 0.97);
-    border-radius: 0;
 }
 
-.side-panel {
+body.stage.stage .stage-controls {
     display: flex;
     flex-direction: column;
-    gap: 14px;
-    width: 250px;
+    align-items: center;
+    gap: 8px;
 }
 
 .tools {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 6px;
+    width: 100%;
+    max-width: 520px;
 }
 
 .tool-btn {
@@ -418,13 +322,13 @@ body::before {
     flex-direction: column;
     align-items: center;
     gap: 2px;
-    padding: 8px 4px;
+    padding: 5px 2px;
     background: #ffffff;
     border: 3px solid var(--ink);
     border-radius: var(--card-radius);
-    box-shadow: 3px 3px 0 var(--ink);
+    box-shadow: 2px 2px 0 var(--ink);
     font-family: 'Inter', sans-serif;
-    font-size: 0.78rem;
+    font-size: 0.66rem;
     font-weight: 700;
     color: var(--ink);
     cursor: pointer;
@@ -459,7 +363,7 @@ body::before {
 }
 
 .tool-icon {
-    font-size: 1.25rem;
+    font-size: 1.1rem;
     line-height: 1.2;
 }
 
@@ -469,19 +373,21 @@ body::before {
 
 .numpad {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
+    grid-template-columns: repeat(9, 1fr);
+    gap: 5px;
+    width: 100%;
+    max-width: 520px;
 }
 
 .num-btn {
     position: relative;
-    aspect-ratio: 1 / 1;
+    height: 52px;
     background: #ffffff;
     border: 3px solid var(--ink);
     border-radius: var(--card-radius);
-    box-shadow: 3px 3px 0 var(--ink);
+    box-shadow: 2px 2px 0 var(--ink);
     font-family: 'Bangers', 'Inter', cursive;
-    font-size: 2rem;
+    font-size: 1.6rem;
     color: var(--ink);
     cursor: pointer;
     transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.15s;
@@ -489,10 +395,10 @@ body::before {
 
 .num-btn small {
     position: absolute;
-    right: 6px;
-    bottom: 3px;
+    right: 3px;
+    bottom: 1px;
     font-family: 'Inter', sans-serif;
-    font-size: 0.65rem;
+    font-size: 0.55rem;
     font-weight: 700;
     color: #666666;
 }
@@ -519,20 +425,15 @@ body::before {
     font-size: 1.5rem;
 }
 
-.desktop-hint {
-    font-size: 0.78rem;
-    color: #333333;
-    font-weight: 600;
-    line-height: 1.5;
-    background: rgba(255, 255, 255, 0.8);
-    border: 2px solid var(--ink);
-    border-radius: var(--card-radius);
-    padding: 6px 10px;
-}
-
 .overlay-fixed {
     position: fixed;
     background: rgba(255, 255, 255, 0.88);
+}
+
+.overlay-fixed .overlay-content {
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
 }
 
 .overlay-sub {
@@ -583,201 +484,48 @@ body::before {
     display: none !important;
 }
 
-@media (max-width: 760px) {
-    .play-area {
-        flex-direction: column;
-        align-items: center;
-        gap: 12px;
-    }
-
-    .side-panel {
-        width: 100%;
-        max-width: 520px;
-        gap: 10px;
+/* Wide screens: tools and numbers side by side, leaving the height to the grid. */
+@media (min-width: 1000px) {
+    body.stage.stage .stage-controls {
+        flex-direction: row;
+        justify-content: center;
+        align-items: stretch;
+        gap: 20px;
     }
 
     .tools {
-        grid-template-columns: repeat(6, 1fr);
-        gap: 6px;
-    }
-
-    .tool-btn {
-        padding: 6px 2px;
-        font-size: 0.66rem;
-        box-shadow: 2px 2px 0 var(--ink);
-    }
-
-    .tool-icon {
-        font-size: 1.1rem;
+        width: 400px;
     }
 
     .numpad {
-        grid-template-columns: repeat(9, 1fr);
-        gap: 5px;
-    }
-
-    .num-btn {
-        aspect-ratio: auto;
-        height: 52px;
-        font-size: 1.6rem;
-        box-shadow: 2px 2px 0 var(--ink);
-    }
-
-    .num-btn small {
-        right: 3px;
-        bottom: 1px;
-        font-size: 0.55rem;
-    }
-
-    .desktop-hint {
-        display: none;
+        width: 500px;
     }
 }
 
-@media (max-width: 600px) {
-    .status-bar {
-        padding: 8px 10px;
-        font-size: 0.95rem;
+/* Small phones: keep the score row on one line so the grid stays big. */
+@media (max-width: 360px) {
+    body.stage.stage .stage-hud {
+        gap: 6px;
+    }
+
+    body.sudoku-game.stage.stage .stage-hud > .hud-item {
+        padding: 3px 7px;
+        font-size: 0.85rem;
     }
 
     #difficulty-label {
         font-size: 0.95rem;
-        padding: 0 0.6rem;
     }
 
     .status-btn {
         width: 34px;
         height: 34px;
     }
+}
 
+@media (max-width: 600px) {
     .difficulty-buttons {
         flex-direction: column;
-    }
-}
-
-@media (hover: none) and (pointer: coarse) {
-    .desktop-hint {
-        display: none;
-    }
-}
-
-/* ===== Phone landscape: board left (sized by height), controls right ===== */
-@media (orientation: landscape) and (max-height: 500px) {
-    body {
-        padding: 8px 10px;
-        min-height: 100dvh;
-    }
-
-    .container {
-        max-width: none;
-        display: grid;
-        grid-template-columns: auto minmax(0, 460px);
-        grid-template-rows: auto auto 1fr;
-        grid-template-areas:
-            "board back"
-            "board status"
-            "board side";
-        column-gap: 12px;
-        row-gap: 8px;
-        align-items: start;
-        justify-content: center;
-    }
-
-    .title,
-    .mobile-hint,
-    .desktop-hint,
-    .how-to-play {
-        display: none;
-    }
-
-    .back-link {
-        grid-area: back;
-        justify-self: start;
-        position: static;
-        margin: 0;
-        font-size: 0.85rem;
-        padding: 0.3rem 0.6rem;
-        box-shadow: 3px 3px 0 var(--ink);
-        white-space: nowrap;
-    }
-
-    .status-bar {
-        grid-area: status;
-        margin: 0;
-        padding: 4px 10px;
-        gap: 8px;
-        font-size: 0.9rem;
-        max-width: none;
-        min-width: 0;
-        box-shadow: 3px 3px 0 var(--ink);
-    }
-
-    #difficulty-label {
-        font-size: 0.85rem;
-        padding: 0 0.5rem;
-    }
-
-    .status-btn {
-        width: 32px;
-        height: 32px;
-        font-size: 1rem;
-    }
-
-    .play-area {
-        display: contents;
-    }
-
-    .board-wrapper {
-        grid-area: board;
-        align-self: center;
-    }
-
-    .side-panel {
-        grid-area: side;
-        width: 100%;
-        max-width: 460px;
-        gap: 8px;
-    }
-
-    .tools {
-        grid-template-columns: repeat(6, 1fr);
-        gap: 6px;
-    }
-
-    .tool-btn {
-        padding: 4px 2px;
-        font-size: 0.62rem;
-        box-shadow: 2px 2px 0 var(--ink);
-    }
-
-    .tool-icon {
-        font-size: 1rem;
-    }
-
-    .numpad {
-        grid-template-columns: repeat(5, 1fr);
-        gap: 6px;
-    }
-
-    .num-btn {
-        aspect-ratio: auto;
-        height: 48px;
-        font-size: 1.5rem;
-        box-shadow: 2px 2px 0 var(--ink);
-    }
-
-    .num-btn small {
-        right: 3px;
-        bottom: 1px;
-        font-size: 0.55rem;
-    }
-
-    .difficulty-buttons {
-        flex-direction: row;
-    }
-
-    .overlay-content {
-        padding: 18px 24px;
     }
 }
 
@@ -788,25 +536,4 @@ body::before {
 :root { --sky-ink: var(--ink, #111111); }
 @supports (color: oklch(from red l c h)) {
   :root { --sky-ink: oklch(from var(--sky-now, #d4eaf7) clamp(0.18, calc((0.62 - l) * 1000), 0.97) 0 0); }
-}
-.title { color: var(--sky-ink); }
-
-/* ===== Desktop: board fills the window (css/desktop-fit.css in the hub) ===== */
-body.fit {
-    --fit-ar: 1;
-}
-
-@media (min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 5/4) {
-    .status-bar {
-        flex-wrap: wrap;
-        justify-content: center;
-        width: 100%;
-        max-width: none;
-    }
-
-    .side-panel {
-        width: 100%;
-        max-width: 260px;
-        justify-self: center;
-    }
 }

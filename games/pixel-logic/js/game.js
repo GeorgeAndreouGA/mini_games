@@ -11,7 +11,6 @@ import { gridClues, lineClue, sameClue, generatePuzzle } from './pixel-solver.mj
 
     const LONG_PRESS_MS = 380;
     const SLOT_K = 0.68; // clue slot size, in cells
-    const LANDSCAPE_MQ = window.matchMedia('(orientation: landscape) and (max-height: 500px)');
 
     const COLORS = {
         bg: 0xffffff,
@@ -37,6 +36,7 @@ import { gridClues, lineClue, sameClue, generatePuzzle } from './pixel-solver.mj
 
     // ── DOM ──
     const stageEl = document.getElementById('game-stage');
+    const playEl = document.querySelector('.stage-play');
     const puzzleNameEl = document.getElementById('puzzle-name');
     const timerEl = document.getElementById('timer');
     const mistakesEl = document.getElementById('mistakes');
@@ -185,18 +185,6 @@ import { gridClues, lineClue, sameClue, generatePuzzle } from './pixel-solver.mj
 
     let activeScene = null;
 
-    // Desktop layout (css/desktop-fit.css in the hub): the space kept for the board, or
-    // null on phones and tablets, where the board is sized as before.
-    const FIT_QUERY = '(min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 5/4)';
-    function fitBoardArea() {
-        if (!window.matchMedia(FIT_QUERY).matches) return null;
-        const style = getComputedStyle(document.querySelector('.fit-root'));
-        const column = parseFloat(String(style.gridTemplateColumns).split(' ')[1]);
-        if (!column) return null;
-        // Less the padding above and below, the drop shadow and the 4px frame.
-        return { w: column - 8, h: window.innerHeight - 2 * parseFloat(style.paddingTop) - 14 };
-    }
-
     class PixelLogicScene extends Phaser.Scene {
         constructor() {
             super('PixelLogicScene');
@@ -229,7 +217,6 @@ import { gridClues, lineClue, sameClue, generatePuzzle } from './pixel-solver.mj
 
         create() {
             activeScene = this;
-            this.cameras.main.setBackgroundColor('#ffffff');
             if (this.input.mouse) this.input.mouse.disableContextMenu();
 
             this.gfx = this.add.graphics();
@@ -404,36 +391,15 @@ import { gridClues, lineClue, sameClue, generatePuzzle } from './pixel-solver.mj
             const n = this.puzzle.size;
             const rowSlots = Math.max(1, ...this.puzzle.rowClues.map((c) => c.length));
             const colSlots = Math.max(1, ...this.puzzle.colClues.map((c) => c.length));
-            const vw = window.innerWidth;
-            const vh = window.innerHeight;
-            // Short landscape screens (phones on their side): the board sits
-            // on the left and is sized by height; see the last CSS block.
-            const landscape = LANDSCAPE_MQ.matches;
-            const mobile = vw <= 600 || landscape;
-            const fit = fitBoardArea();
-            let availW;
-            let availH;
-            if (landscape) {
-                // Right column: at least 280px or 40% of the width.
-                const side = Math.max(280, Math.round(vw * 0.4));
-                availW = Math.max(160, vw - side - 24 - 14 - 8);
-                availH = Math.max(160, vh - 16 - 8);
-            } else if (vw <= 600) {
-                // Phones: body side padding (2 x 4px) + board border (2 x 4px) + 2px slack.
-                availW = Math.max(260, vw - 18);
-                availH = Infinity;
-            } else if (fit) {
-                availW = fit.w;
-                availH = fit.h;
-            } else {
-                availW = Math.min(860, vw - 64);
-                availH = Math.max(300, vh - 400);
-            }
+            // The whole space between the score row and the tools.
+            const style = getComputedStyle(playEl);
+            const availW = playEl.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - 4;
+            const availH = playEl.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom) - 4;
+            const mobile = window.innerWidth <= 600;
             const unitsW = n + rowSlots * SLOT_K + 0.5;
             const unitsH = n + colSlots * SLOT_K + 0.5;
-            let maxCell = n <= 5 ? 64 : n <= 10 ? 48 : 40;
-            if (fit && !mobile) maxCell = n <= 5 ? 130 : n <= 10 ? 86 : 60;
-            const cell = Phaser.Math.Clamp(Math.floor(Math.min(availW / unitsW, availH / unitsH)), landscape ? 12 : 16, maxCell);
+            const maxCell = n <= 5 ? 160 : n <= 10 ? 100 : 72;
+            const cell = Phaser.Math.Clamp(Math.floor(Math.min(availW / unitsW, availH / unitsH)), 12, maxCell);
             const slot = cell * SLOT_K;
             const gridX = Math.round(rowSlots * slot + cell * 0.4);
             const gridY = Math.round(colSlots * slot + cell * 0.4);
@@ -496,6 +462,12 @@ import { gridClues, lineClue, sameClue, generatePuzzle } from './pixel-solver.mj
 
         relayout() {
             if (!this.puzzle) return;
+            const next = this.computeLayout();
+            const now = this.layoutInfo;
+            if (now && next.width === now.width && next.height === now.height) {
+                this.scale.updateBounds(); // same size, but it may have moved
+                return;
+            }
             this.layout();
         }
 
@@ -523,9 +495,11 @@ import { gridClues, lineClue, sameClue, generatePuzzle } from './pixel-solver.mj
             const gridW = n * cell;
             const showHover = !this.solved && this.hoverR >= 0 && this.hoverC >= 0;
 
+            // Only the squares and the clue bands are painted; the rest of
+            // the canvas is see-through so the page shows around the puzzle.
             g.clear();
             g.fillStyle(COLORS.bg, 1);
-            g.fillRect(0, 0, L.width, L.height);
+            g.fillRect(gridX, gridY, gridW, gridW);
 
             // Clue panels, shaded in bands of five
             for (let i = 0; i < n; i++) {
@@ -1190,7 +1164,7 @@ import { gridClues, lineClue, sameClue, generatePuzzle } from './pixel-solver.mj
         parent: stageEl,
         width: 320,
         height: 320,
-        backgroundColor: '#ffffff',
+        transparent: true,
         antialias: true,
         input: {
             mouse: { capture: true },
@@ -1199,12 +1173,18 @@ import { gridClues, lineClue, sameClue, generatePuzzle } from './pixel-solver.mj
         scene: [PixelLogicScene]
     });
 
-    let resizeTimer = null;
-    window.addEventListener('resize', () => {
-        clearTimeout(resizeTimer);
-        resizeTimer = setTimeout(() => {
-            if (activeScene) activeScene.relayout();
-        }, 120);
+    // The space changes with the window, full screen and the rows around it.
+    new ResizeObserver(() => {
+        if (activeScene) activeScene.relayout();
+    }).observe(playEl);
+    // The board can move without changing size; measure it again before a press.
+    ['mousedown', 'touchstart'].forEach((type) => {
+        stageEl.addEventListener(type, () => game.scale.updateBounds(), { capture: true, passive: true });
+    });
+
+    // A press anywhere else closes the puzzle list.
+    document.addEventListener('click', (e) => {
+        if (pickerEl.classList.contains('open') && !pickerEl.contains(e.target)) setPickerOpen(false);
     });
 
     window.__pixelPhaserGame = game;

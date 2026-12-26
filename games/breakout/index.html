@@ -10,15 +10,15 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/locker.css?v=1">
-    <link rel="stylesheet" href="css/style.css?v=9">
-    <link rel="stylesheet" href="../../css/desktop-fit.css?v=2">
+    <link rel="stylesheet" href="css/style.css?v=10">
+    <link rel="stylesheet" href="../../css/stage.css?v=1">
 </head>
-<body class="comic-game breakout-game fit">
-    <div role="main" class="container fit-root">
+<body class="comic-game breakout-game stage">
+    <div role="main" class="container stage-root">
         <a href="../../" class="back-link">&larr; Back to Hub</a>
         <h1 class="title">Breakout</h1>
 
-        <div class="hud">
+        <div class="hud stage-hud">
             <div class="hud-item">
                 <span class="hud-label">Score</span>
                 <span id="score" class="hud-value">0</span>
@@ -32,7 +32,7 @@
                 <span id="lives" class="hud-value hearts">&hearts;&hearts;&hearts;</span>
             </div>
         </div>
-        <div class="canvas-wrapper fit-board">
+        <div class="canvas-wrapper fit-board stage-canvas">
             <div id="game-stage" class="game-stage" role="group" aria-label="Breakout board"></div>
             <div id="overlay" class="overlay">
                 <div class="overlay-content">
@@ -50,7 +50,7 @@
             <span class="mobile-hint">Drag or use buttons &middot; Tap ● to launch</span>
         </p>
 
-        <div class="touch-controls" id="touch-controls">
+        <div class="touch-controls stage-controls" id="touch-controls">
             <div class="touch-row">
                 <button class="touch-btn" id="btn-left" aria-label="Left">&#9664;</button>
                 <button class="touch-btn touch-btn-launch" id="btn-launch" aria-label="Launch">&#9679;</button>
@@ -73,11 +73,12 @@
         </details>
     </div>
     <script src="../../js/fullscreen.js?v=1"></script>
+    <script src="../../js/stage.js?v=1" data-orient="landscape"></script>
     <script src="../../js/hub-scores.js?v=2"></script>
     <script src="js/breakout-cursor.js?v=1"></script>
     <script src="js/breakout-ambient.js?v=1"></script>
     <script src="js/breakout-sound.js?v=2"></script>
-    <script src="js/game.js?v=14"></script>
+    <script src="js/game.js?v=15"></script>
     <script src="js/breakout-settings.js?v=3"></script>
 </body>
 </html>

@@ -10,7 +10,10 @@
 
 const FIT_QUERY = '(min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 5/4)';
 
-function renderScale(board, width) {
+function renderScale(board, width, height) {
+    // Frameless games (css/stage.css) fill the window on every device.
+    const stage = window.hubStage;
+    if (stage && document.body.classList.contains('stage')) return stage.renderScale(width, height);
     if (!board || !window.matchMedia(FIT_QUERY).matches) return 1;
     const needed = (board.clientWidth * (window.devicePixelRatio || 1)) / width;
     // Whole halves, rounding up once the board is more than a tenth over a step.
@@ -19,7 +22,7 @@ function renderScale(board, width) {
 
 /** Returns { k, config }: the scale in use and the Phaser config to start the game with. */
 export function crisp(Phaser, config) {
-    const k = renderScale(document.querySelector('.fit-board'), config.width);
+    const k = renderScale(document.querySelector('.fit-board'), config.width, config.height);
     if (k === 1) return { k, config };
 
     // Text is drawn to its own texture, so it needs the extra resolution as well.

@@ -20,15 +20,34 @@ import { meta, hooks, BALLS, PADDLES } from './breakout-meta.js';
     const overlayBtn = document.getElementById('overlayBtn');
     const overlayReward = document.getElementById('overlayReward');
 
-    const W = TOUCH_DEVICE ? 780 : 900;
-    const H = TOUCH_DEVICE ? 520 : 600;
+    // The design size. The field itself (W x H) is the whole window under the score
+    // row, at the same scale, so it changes with the window's shape.
+    const DESIGN_W = TOUCH_DEVICE ? 780 : 900;
+    const DESIGN_H = TOUCH_DEVICE ? 520 : 600;
+    let W = DESIGN_W;
+    let H = DESIGN_H;
+    let TOP = 0;          // canvas above the field, behind the score row
+    let PADDLE_Y = H - 36;
+
+    function measure() {
+        const stage = window.hubStage;
+        if (!stage) return;
+        const insets = stage.insets();
+        const vw = Math.max(1, document.documentElement.clientWidth);
+        const vh = Math.max(1, window.innerHeight);
+        const scale = Math.min(vw / DESIGN_W, (vh - insets.top) / DESIGN_H);
+        W = Math.round(vw / scale);
+        TOP = Math.round(insets.top / scale);
+        H = Math.round(vh / scale) - TOP;
+        // Keep the paddle above the touch buttons.
+        PADDLE_Y = H - Math.max(36, insets.bottom / scale + 22);
+    }
 
     const MAX_LIVES = 5;
     const LIVES_CAP = 7;
 
     const BASE_PADDLE_W = 100;
     const PADDLE_H = 14;
-    const PADDLE_Y = H - 36;
     const PADDLE_SPEED = 14;
     const BALL_R = 7;
     // Speeds are in board units per 60 Hz frame. They no longer depend on how big
@@ -224,6 +243,8 @@ import { meta, hooks, BALLS, PADDLES } from './breakout-meta.js';
 
         create() {
             activeScene = this;
+            measure();
+            this.applyField();
             this.createBackgroundLayer();
             this.graphics = this.add.graphics().setDepth(5);
             this.cameras.main.setBackgroundColor('#fff7e6');
@@ -233,20 +254,61 @@ import { meta, hooks, BALLS, PADDLES } from './breakout-meta.js';
             this.draw();
         }
 
+        // Fit the canvas and camera to the measured field.
+        applyField() {
+            const k = this.renderK || 1;
+            const size = this.scale.gameSize;
+            if (size.width !== W * k || size.height !== (H + TOP) * k) this.scale.resize(W * k, (H + TOP) * k);
+            this.scale.refresh();
+            this.cameras.main.setScroll(0, -TOP);
+        }
+
+        // The window changed shape: move everything to the same place in the new field.
+        relayout() {
+            const oldW = W;
+            const oldH = H;
+            const oldTop = TOP;
+            const oldPaddleY = PADDLE_Y;
+            measure();
+            this.applyField();
+            if (W === oldW && H === oldH && TOP === oldTop && PADDLE_Y === oldPaddleY) return;
+
+            const sx = W / oldW;
+            const sy = H / oldH;
+            const move = (o) => { o.x *= sx; o.y *= sy; };
+            this.balls.forEach((b) => { move(b); b.trail = []; });
+            this.caps.forEach((cap) => { move(cap); if (cap.txt) cap.txt.setPosition(cap.x, cap.y); });
+            [this.bolts, this.blasts, this.particles].forEach((list) => list.forEach(move));
+            this.popups.forEach((p) => { p.txt.x *= sx; p.txt.y *= sy; });
+            const bw = this.brickW();
+            this.bricks.forEach((br) => { br.x = BRICK_SIDE_PAD + br.col * (bw + BRICK_PAD); br.w = bw; });
+            const p = this.paddle;
+            p.x = clamp((p.x + p.w / 2) * sx - p.w / 2, 0, W - p.w);
+            p.y = PADDLE_Y;
+            if (!this.launched && this.balls[0]) {
+                this.balls[0].x = p.x + p.w / 2;
+                this.balls[0].y = p.y - BALL_R;
+            }
+            this.backgroundImage.destroy();
+            this.createBackgroundLayer();
+            this.draw();
+        }
+
         createBackgroundLayer() {
             if (this.textures.exists(BACKGROUND_TEXTURE_KEY)) {
                 this.textures.remove(BACKGROUND_TEXTURE_KEY);
             }
 
-            const tex = this.textures.createCanvas(BACKGROUND_TEXTURE_KEY, W, H);
+            const full = H + TOP;
+            const tex = this.textures.createCanvas(BACKGROUND_TEXTURE_KEY, W, full);
             const c = tex.context;
 
             c.fillStyle = '#fff7e6';
-            c.fillRect(0, 0, W, H);
+            c.fillRect(0, 0, W, full);
 
             c.fillStyle = 'rgba(17,17,17,0.12)';
             for (let x = 4; x < W; x += 16) {
-                for (let y = 4; y < H; y += 16) {
+                for (let y = 4; y < full; y += 16) {
                     c.beginPath();
                     c.arc(x, y, 2, 0, Math.PI * 2);
                     c.fill();
@@ -261,13 +323,9 @@ import { meta, hooks, BALLS, PADDLES } from './breakout-meta.js';
             c.arc(W * 0.22, H * 0.18, 180, 0, Math.PI * 2);
             c.fill();
 
-            c.strokeStyle = 'rgba(17,17,17,0.25)';
-            c.lineWidth = 6;
-            c.strokeRect(6, 6, W - 12, H - 12);
-
             tex.refresh();
 
-            this.backgroundImage = this.add.image(0, 0, BACKGROUND_TEXTURE_KEY).setOrigin(0, 0);
+            this.backgroundImage = this.add.image(0, -TOP, BACKGROUND_TEXTURE_KEY).setOrigin(0, 0);
             this.backgroundImage.setDepth(0);
         }
 
@@ -329,6 +387,7 @@ import { meta, hooks, BALLS, PADDLES } from './breakout-meta.js';
 
                     const ci = Math.min(r, ALL_ROW_COLORS.length - 1);
                     this.bricks.push({
+                        col: c,
                         x: BRICK_SIDE_PAD + c * (bw + BRICK_PAD),
                         y: BRICK_TOP + r * (BRICK_H + BRICK_PAD),
                         w: bw,
@@ -1385,11 +1444,14 @@ import { meta, hooks, BALLS, PADDLES } from './breakout-meta.js';
     };
     meta.init();
 
-    const game = new Phaser.Game(crisp(Phaser, {
+    if (TOUCH_DEVICE) document.body.classList.add('has-touch');
+    measure();
+
+    const sharp = crisp(Phaser, {
         type: Phaser.AUTO,
         parent: stageEl,
         width: W,
-        height: H,
+        height: H + TOP,
         backgroundColor: '#fff7e6',
         antialias: false,
         render: {
@@ -1397,7 +1459,10 @@ import { meta, hooks, BALLS, PADDLES } from './breakout-meta.js';
             roundPixels: true
         },
         scene: [BreakoutScene]
-    }).config);
+    });
+    BreakoutScene.prototype.renderK = sharp.k;
+    const game = new Phaser.Game(sharp.config);
+    if (window.hubStage) window.hubStage.onResize(() => withScene((s) => s.relayout()));
 
     function clearKeys() {
         for (const k of Object.keys(keys)) keys[k] = false;
@@ -1407,14 +1472,6 @@ import { meta, hooks, BALLS, PADDLES } from './breakout-meta.js';
     function withScene(fn) {
         if (!activeScene) return;
         fn(activeScene);
-    }
-
-    function isTouchDevice() {
-        return ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
-    }
-
-    if (isTouchDevice()) {
-        document.body.classList.add('has-touch');
     }
 
     function isInteractiveTarget(target) {

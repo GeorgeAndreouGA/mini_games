@@ -85,8 +85,6 @@ import Phaser from 'phaser';
 
     create() {
       activeScene = this;
-      this.cameras.main.setBackgroundColor('#fffaf0');
-
       this.bgGraphics = this.add.graphics();
       this.tileLayer = this.add.container(0, 0);
 
@@ -101,7 +99,7 @@ import Phaser from 'phaser';
     }
 
     computeMetrics() {
-      const boardSize = Math.floor(Math.max(300, Math.min(stageEl.clientWidth || 540, 1200)));
+      const boardSize = Math.floor(Math.max(200, Math.min(stageEl.clientWidth || 540, 1600)));
       const gap = Math.max(8, Math.floor(boardSize * 0.028));
       const cell = (boardSize - gap * (this.size + 1)) / this.size;
       return { boardSize, gap, cell };
@@ -132,8 +130,6 @@ import Phaser from 'phaser';
       this.scale.resize(this.metrics.boardSize, this.metrics.boardSize);
 
       this.bgGraphics.clear();
-      this.bgGraphics.fillStyle(0xfffaf0, 1);
-      this.bgGraphics.fillRect(0, 0, this.metrics.boardSize, this.metrics.boardSize);
 
       for (let r = 0; r < this.size; r++) {
         for (let c = 0; c < this.size; c++) {
@@ -541,7 +537,7 @@ import Phaser from 'phaser';
     parent: stageEl,
     width: 540,
     height: 540,
-    backgroundColor: '#fffaf0',
+    transparent: true,
     antialias: true,
     scene: [Game2048Scene]
   });
@@ -608,11 +604,12 @@ import Phaser from 'phaser';
     return !!(el && el.closest('button, a, details, summary, .how-to-play, .diff-btn, .overlay-btn, .new-game-btn'));
   }
 
+  // Swipes count anywhere on the screen, apart from the buttons and panels.
   function isGameSurface(el) {
-    return !!(el && el.closest('#game-container'));
+    return !!(el && !el.closest('#g2048-settings-panel, [id^="hub-"]'));
   }
 
-  gameContainerEl.addEventListener('touchstart', (e) => {
+  document.addEventListener('touchstart', (e) => {
     if (isInteractive(e.target) || !isGameSurface(e.target)) return;
     if (swipeTracking) return;
 
@@ -625,7 +622,7 @@ import Phaser from 'phaser';
     e.preventDefault();
   }, { passive: false });
 
-  gameContainerEl.addEventListener('touchmove', (e) => {
+  document.addEventListener('touchmove', (e) => {
     if (!swipeTracking || activeTouchId === null || isInteractive(e.target)) return;
 
     const touch = findTouchById(e.touches, activeTouchId);
@@ -685,12 +682,15 @@ import Phaser from 'phaser';
   }, { passive: true });
 
   let resizeTimer;
-  window.addEventListener('resize', () => {
+  function queueRelayout() {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
       withScene((scene) => scene.relayout());
     }, 120);
-  });
+  }
+  window.addEventListener('resize', queueRelayout);
+  // The board also changes size when the score row above it does.
+  if (window.ResizeObserver) new ResizeObserver(queueRelayout).observe(stageEl);
 
   setHint();
   setActiveDifficulty(4);

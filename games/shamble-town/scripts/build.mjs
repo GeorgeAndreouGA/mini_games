@@ -11,7 +11,6 @@ mkdirSync(dist, { recursive: true });
 const staticFiles = [
   'index.html',
   'css/style.css',
-  'js/landscape-guard.js',
   'js/shamble-ambient.js',
   'js/shamble-cursor.js',
   'js/shamble-settings.js',

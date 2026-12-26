@@ -77,6 +77,7 @@ function setScreen(next) {
   ui.reset();
   input.menu.length = 0;
   app.touch.show(false);
+  document.body.classList.toggle('in-fight', Boolean(next.fight));
   if (next.enter) next.enter();
 }
 

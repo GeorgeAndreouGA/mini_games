@@ -855,7 +855,7 @@ body.fit {
     --fit-ar: 1;
 }
 
-@media (min-width: 1000px) and (min-height: 560px) and (min-aspect-ratio: 5/4) and (hover: hover) and (pointer: fine) {
+@media (min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 5/4) {
     .grid-wrapper {
         max-height: none;
     }
@@ -872,5 +872,14 @@ body.fit {
         flex-wrap: wrap;
         width: 100%;
         max-width: none;
+    }
+
+    .status-bar {
+        padding: 6px 8px;
+        row-gap: 4px;
+    }
+
+    .status-item {
+        flex: 1 1 45%;
     }
 }

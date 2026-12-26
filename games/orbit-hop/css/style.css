@@ -505,3 +505,12 @@ body.has-touch .touch-btn.pressed {
 body.fit {
     --fit-ar: 0.6667;
 }
+
+/* Tablet held upright: size the tall board so the controls stay on the first screen. */
+@media (orientation: portrait) and (min-width: 600px) and (min-height: 900px) {
+    body.fit .fit-board.fit-board {
+        max-width: calc((100dvh - 400px) * var(--fit-ar));
+        margin-left: auto;
+        margin-right: auto;
+    }
+}

@@ -40,8 +40,11 @@ import { DuelScene, MINIS, loadSeries, saveSeries } from './scene.js';
     if (PHONE) {
         // Make the board the same shape as the screen (minus the margin and frame that
         // css/style.css leaves) so it fills the whole phone with no bars.
-        const long = Math.max(window.innerWidth, window.innerHeight);
-        const short = Math.min(window.innerWidth, window.innerHeight);
+        // The first tap goes full screen, so take the whole screen's shape where it can.
+        const full = window.hubFullscreen && window.hubFullscreen.expected();
+        const size = full ? window.screen : { width: window.innerWidth, height: window.innerHeight };
+        const long = Math.max(size.width, size.height);
+        const short = Math.min(size.width, size.height);
         const ar = (long - 18) / Math.max(1, short - 18);
         W = clamp(Math.round((H * ar) / 4) * 4, 960, 1300);
     }
@@ -49,7 +52,7 @@ import { DuelScene, MINIS, loadSeries, saveSeries } from './scene.js';
     const baseRES = RES;
     // The desktop layout (css/desktop-fit.css in the hub) shows the board much bigger
     // than its own size, so render more pixels there.
-    if (window.matchMedia('(min-width: 1000px) and (min-height: 560px) and (min-aspect-ratio: 5/4) and (hover: hover) and (pointer: fine)').matches) {
+    if (window.matchMedia('(min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 5/4)').matches) {
         const needed = (document.getElementById('board').clientWidth * (window.devicePixelRatio || 1)) / W;
         RES = clamp(Math.ceil((needed - 0.1) * 2) / 2, RES, 2);
     }

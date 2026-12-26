@@ -111,7 +111,7 @@ import {
 
     // Desktop layout (css/desktop-fit.css in the hub): the space kept for the board, or
     // null on phones and tablets, where the board is sized as before.
-    const FIT_QUERY = '(min-width: 1000px) and (min-height: 560px) and (min-aspect-ratio: 5/4) and (hover: hover) and (pointer: fine)';
+    const FIT_QUERY = '(min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 5/4)';
     function fitBoardArea() {
         if (!window.matchMedia(FIT_QUERY).matches) return null;
         const style = getComputedStyle(document.querySelector('.fit-root'));

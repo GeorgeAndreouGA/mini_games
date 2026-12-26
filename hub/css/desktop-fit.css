@@ -1,9 +1,9 @@
 /*
- * Desktop layout shared by the games (loaded from each game as ../../css/desktop-fit.css).
+ * Wide-screen layout shared by the games (loaded from each game as ../../css/desktop-fit.css).
  *
- * On a PC the board fills the height of the window, and the title, score boxes, buttons
- * and hints move into a side column on its left. Phones, tablets and narrow or tall
- * windows do not match and keep each game's own layout.
+ * On a PC or a tablet held sideways the board fills the height of the screen, and the
+ * title, score boxes, buttons and hints move into a side column on its left. Phones and
+ * narrow or tall windows do not match and keep each game's own layout.
  *
  * A game opts in with:
  *   class="fit"        on <body>
@@ -17,7 +17,7 @@
  *
  * Games that size their board from JavaScript repeat this query as FIT_QUERY.
  */
-@media (min-width: 1000px) and (min-height: 560px) and (min-aspect-ratio: 5/4) and (hover: hover) and (pointer: fine) {
+@media (min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 5/4) {
     body.fit.fit {
         --fit-rail: clamp(230px, 17vw, 290px);
         --fit-gap: 24px;
@@ -80,10 +80,15 @@
 
     /* ── The side column ─────────────────────────────────────────── */
     :is(body.fit.fit-root, body.fit .fit-root, body.fit .fit-flat) > .back-link {
+        white-space: nowrap;
         position: static;
         justify-self: start;
         align-self: start;
         margin: 0;
+    }
+
+    body.fit .top-bar > .back-link {
+        white-space: nowrap;
     }
 
     :is(body.fit.fit-root, body.fit .fit-root, body.fit .fit-flat) > .title {
@@ -129,8 +134,9 @@
     }
 }
 
-/* Shorter desktop windows (laptops): tighten the side column so it stays on one screen. */
-@media (min-width: 1000px) and (min-height: 560px) and (max-height: 760px) and (min-aspect-ratio: 5/4) and (hover: hover) and (pointer: fine) {
+/* Shorter screens (laptops and tablets): tighten the side column so it stays on one screen. */
+@media (min-width: 900px) and (min-height: 560px) and (max-height: 760px) and (min-aspect-ratio: 5/4),
+    (min-width: 900px) and (min-height: 560px) and (max-height: 900px) and (min-aspect-ratio: 5/4) and (pointer: coarse) {
     body.fit.fit {
         --fit-pad: 10px;
     }

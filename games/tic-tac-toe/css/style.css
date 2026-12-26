@@ -935,7 +935,7 @@ body.fit {
     --fit-ar: 1;
 }
 
-@media (min-width: 1000px) and (min-height: 560px) and (min-aspect-ratio: 5/4) and (hover: hover) and (pointer: fine) {
+@media (min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 5/4) {
     .board-wrapper.fit-board .board {
         width: 100%;
     }
@@ -965,7 +965,7 @@ body.fit {
 }
 
 /* Laptop-height windows: smaller choice buttons keep New Game on screen. */
-@media (min-width: 1000px) and (min-height: 560px) and (max-height: 760px) and (min-aspect-ratio: 5/4) and (hover: hover) and (pointer: fine) {
+@media (min-width: 900px) and (min-height: 560px) and (max-height: 760px) and (min-aspect-ratio: 5/4) {
     .grid-btn,
     .mode-btn {
         min-height: 34px;

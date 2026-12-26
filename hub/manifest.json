@@ -1,0 +1,13 @@
+{
+  "name": "Mini Games Hub",
+  "short_name": "Mini Games",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#d4eaf7",
+  "theme_color": "#ffe600",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

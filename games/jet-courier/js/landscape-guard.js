@@ -50,7 +50,10 @@
         if (document.fullscreenElement || !canFullscreen) {
             go = lock();
         } else {
-            go = document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(lock);
+            var full = window.hubFullscreen
+                ? window.hubFullscreen.enter()
+                : document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+            go = full.then(lock);
         }
         return go.catch(function () { return false; });
     }
@@ -58,6 +61,8 @@
     // Any phone, either orientation, gets one try per tap (max 3) until the lock sticks.
     function onTap(e) {
         if (!canLock || locked || tries >= 3) return;
+        // The player left full screen: do not push them back in.
+        if (window.hubFullscreen && window.hubFullscreen.optedOut()) return;
         if (!window.matchMedia('(pointer: coarse)').matches) return;
         if (Math.min(window.innerWidth, window.innerHeight) > 500) return;
         if (e.target instanceof Element && e.target.closest('a[href]')) return;

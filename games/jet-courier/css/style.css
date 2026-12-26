@@ -793,7 +793,7 @@ body.fit {
     --fit-ar: 1.7778;
 }
 
-@media (min-width: 1000px) and (min-height: 560px) and (min-aspect-ratio: 5/4) and (hover: hover) and (pointer: fine) {
+@media (min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 5/4) {
     .container > .meta-panel {
         width: 100%;
         max-width: none;
@@ -826,7 +826,7 @@ body.fit {
 }
 
 /* The pixel font is wide, so the title is set smaller to fit the side column. */
-@media (min-width: 1000px) and (min-height: 560px) and (min-aspect-ratio: 5/4) and (hover: hover) and (pointer: fine) {
+@media (min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 5/4) {
     body.jet-game.fit .container > .title {
         font-size: clamp(1.4rem, 1.6vw, 1.9rem);
     }

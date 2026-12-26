@@ -8,7 +8,7 @@
 //
 // Several games carry a copy of this file; keep the copies identical.
 
-const FIT_QUERY = '(min-width: 1000px) and (min-height: 560px) and (min-aspect-ratio: 5/4) and (hover: hover) and (pointer: fine)';
+const FIT_QUERY = '(min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 5/4)';
 
 function renderScale(board, width) {
     if (!board || !window.matchMedia(FIT_QUERY).matches) return 1;

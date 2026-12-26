@@ -369,15 +369,6 @@ body.touch #buy-hint, body.touch .item kbd { visibility: hidden; }
     th, td { padding: 1px 6px; font-size: 12px; }
 }
 
-/* ---------- rotate prompt (upright phones) ---------- */
-.rotate-prompt { display: none; }
-@media (orientation: portrait) and (pointer: coarse) and (max-width: 500px) {
-    .rotate-prompt { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 24px; background: #14100b; text-align: center; }
-    .rotate-card { display: grid; gap: 12px; }
-    .rotate-card p:first-child { font: 700 24px var(--head); text-transform: uppercase; }
-    .rotate-card a { color: var(--amber); }
-}
-
 @media (prefers-reduced-motion: reduce) {
     #banner { transition: none; }
     #clock.bomb { animation: none; }

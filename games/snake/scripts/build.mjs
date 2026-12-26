@@ -12,7 +12,6 @@ const staticFiles = [
   'index.html',
   'css/style.css',
   'css/locker.css',
-  'js/snake-ambient.js',
   'js/snake-cursor.js',
   'js/snake-settings.js'
 ];

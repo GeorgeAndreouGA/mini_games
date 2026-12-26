@@ -31,7 +31,7 @@ Release notes: [GitHub Releases](https://github.com/GeorgeAndreouGA/mini_games/r
 
 ## Games
 
-All games work with mouse or keyboard and on touch screens, and all of them have a settings gear (sound, motion, cursor, day/night theme), except Bazaar Breach and Byte Bench, which have their own settings menus. The pictures are screenshots of the production build in play; click one to open that game's source folder.
+All games work with mouse or keyboard and on touch screens, and all of them have a settings gear (sound, motion, cursor and, where a sky shows behind the game, a day/night theme), except Bazaar Breach and Byte Bench, which have their own settings menus. The pictures are screenshots of the production build in play; click one to open that game's source folder.
 
 ### Arcade
 
@@ -254,10 +254,13 @@ Online games share one small server, [`realtime/`](realtime/). There are no acco
 
 ## Phones, Tablets and Accessibility
 
-- **Phone landscape layouts.** Every game has a layout for a phone held sideways, with a settings gear (a settings menu in Bazaar Breach and Ninth Bell) and on-screen controls that fit the screen, as well as layouts for portrait phones, tablets and desktop.
-- **Landscape-only games.** Shamble Town, Jet Courier, Duel Party, Bazaar Breach and Ninth Bell are made for a phone held sideways. In portrait a full-screen "turn your phone" card is shown (pure CSS, so it works before any script runs) and the game pauses. On Chrome for Android the first tap also goes fullscreen and locks the orientation to landscape; iOS cannot lock the screen, so there the card waits for the player to rotate. The logic lives in `js/landscape-guard.js` in each of those games.
+- **The game is the whole screen.** No game sits in a frame or card: the play area reaches every edge of the window, scores and buttons float on top of it, and How to Play is behind a **?** button (`hub/css/stage.css`, `hub/js/stage.js`).
+- **One way up per game.** On phones and tablets each game is played either upright or sideways, never both. Held the other way, a full-screen "turn your phone" card appears and the game pauses. Chrome on Android locks the screen once the game is full screen; iOS cannot lock it, so there the card waits for the player to turn. A PC is never blocked, and the game's scene fills the whole window.
+
+  | Upright (vertical) | Sideways (horizontal) |
+  |---|---|
+  | 2048, Tic-Tac-Toe, Sudoku, Daily Weave, Pixel Logic, Memory Cards, Dots & Boxes, Flow Works, Tidepool Tumble, Solitaire, Minesweeper, Tetris, Sky Stacker, Orbit Hop, Bramble Bee, Snake, Bright Sparks | Breakout, Debris Drift, Pest Patrol, Porchlight Stories, Snowbell Cove, Byte Bench, Jet Courier, Shamble Town, Duel Party, Bazaar Breach, Ninth Bell |
 - **Full screen.** The first tap or click in a game goes full screen, and a small button beside the settings gear leaves or returns (`hub/js/fullscreen.js`). Leaving, by the button, Esc or the back gesture, is remembered for the visit. iPhone Safari has no full screen for web pages, so there the button explains **Add to Home Screen**, which opens the hub without browser bars (`hub/manifest.json`); the same works on Android and desktop as an installed app.
-- **Big boards on PCs and tablets.** In a window at least 900×560 and wider than 5:4 (a desktop browser, or a tablet held sideways) the board fills the height of the screen, and the title, scores and buttons sit in a column beside it. Phones and narrow windows keep the stacked layouts, and tall boards shrink on an upright tablet so the controls stay on the first screen. The shared rules are in `hub/css/desktop-fit.css`; games with a fixed pixel size also render at a higher resolution there (`js/crisp.js`). Snake has its own rules, and Bazaar Breach, Ninth Bell and Byte Bench always fill the window.
 - **Reduced motion.** The hub and the games follow the OS "reduce motion" setting by default, and every settings panel has a Motion toggle.
 - **Keyboard and screen readers.** The hub's search box and score board are labelled and work from the keyboard. In every settings panel the toggles are labelled groups with pressed states, and a closed panel cannot be reached with Tab. Text that sits on the animated sky switches colour so it stays readable at night. A cross-game QA sweep (axe checks, real-pixel contrast, layouts at 12 screen sizes) fixed the problems it found; see the v1.0.0 release notes.
 
@@ -344,10 +347,12 @@ mini_games/
 │   ├── css/
 │   │   ├── style.css
 │   │   ├── library.css         # Search bar, favorites, quick-play chips, high-score board
-│   │   └── desktop-fit.css     # Big-board layout on PCs (loaded by the games)
+│   │   └── stage.css           # Frameless full-window layout (loaded by the games)
 │   └── js/
 │       ├── main.js             # Card interactions
 │       ├── hub-scores.js       # Shared data layer: scores, favorites, recent (also loaded by games)
+│       ├── fullscreen.js       # Full screen on the first tap, and the button (loaded by games)
+│       ├── stage.js            # One orientation per game, ? button, window sizing (loaded by games)
 │       ├── hub-net.js          # Multiplayer client for online games
 │       ├── library.js          # Search, favorites, recently played, high-score board UI
 │       ├── hub-audio.js        # UI sound effects
@@ -374,7 +379,6 @@ games/snake/
 ├── css/
 └── js/
     ├── game.js          # Phaser game entry point (bundled)
-    ├── snake-ambient.js # Day/night sky
     ├── snake-cursor.js  # Custom cursor
     ├── snake-settings.js
     ├── snake-meta.js    # Missions, perks, skins (built on arcade-meta.js)
@@ -386,17 +390,17 @@ Most games also have a `<game>-sound.js` (Web Audio sound effects). Where a game
 | Game | Notable files |
 |---|---|
 | Snake, Breakout, Tetris | `js/arcade-meta.js` + `css/locker.css` (shared Locker), `js/<game>-meta.js` (missions, perks, looks) |
-| Jet Courier | `js/jet-meta.js` (missions, Hangar, slot spin), `js/jet-scenery.js` (pixel-art scenery), `js/landscape-guard.js`, `css/landscape.css`, `assets/fonts/` (Press Start 2P) |
-| Shamble Town | `assets/models/*.webp` + `*.json` (baked sprite atlases), `js/landscape-guard.js` |
+| Jet Courier | `js/jet-meta.js` (missions, Hangar, slot spin), `js/jet-scenery.js` (pixel-art scenery), `assets/fonts/` (Press Start 2P) |
+| Shamble Town | `assets/models/*.webp` + `*.json` (baked sprite atlases) |
 | Sudoku | `js/sudoku-engine.js` (puzzle generator and solver) |
 | Pixel Logic | `js/pixel-puzzles.mjs`, `js/pixel-solver.mjs`; `scripts/check-puzzles.mjs` runs at build |
 | Dots & Boxes | `js/dots-logic.js` (rules and CPU AI) |
 | Daily Weave | `js/weave-engine.js` (date-seeded generator and solver); `scripts/check-puzzles.mjs` runs at build |
 | Tidepool Tumble | `js/engine.js` (match-3 rules), `js/levels.js`; `scripts/check-engine.mjs` runs at build, `scripts/bot.mjs` is a level-tuning bot |
 | Pest Patrol | `js/pest-logic.js` (waves, towers, bugs), `js/pest-art.js`; `scripts/simulate.mjs` is a balance bot |
-| Duel Party | `js/scene.js`, `js/stage.js`, `js/common.js`, one file per duel in `js/minis/`, `js/landscape-guard.js` |
+| Duel Party | `js/scene.js`, `js/stage.js`, `js/common.js`, one file per duel in `js/minis/` |
 | Bramble Bee | `js/bee-sim.js` (flight rules), `js/bee-art.js` (drawing); `scripts/check-flight.mjs` flies 60 courses at build |
-| Bazaar Breach | `js/sim/` (match rules, bots, navigation; no rendering), `js/map/` (one file per map in `maps/`), `js/engine/` (three.js rendering, weather and sound), `js/net/` (online play), `js/landscape-guard.js`, `assets/`; `npm test` plays whole bot matches and online games |
+| Bazaar Breach | `js/sim/` (match rules, bots, navigation; no rendering), `js/map/` (one file per map in `maps/`), `js/engine/` (three.js rendering, weather and sound), `js/net/` (online play), `assets/`; `npm test` plays whole bot matches and online games |
 | Snowbell Cove | `js/data.js` (places, neighbours, things to buy), `js/sim.js` (rules, walking), `js/art-*.js` (all drawing), `js/mini.js` (the three games), `js/panels.js`, `js/entry.js`; `scripts/check-cove.mjs` walks the village and plays each game at build. Its server settings are `realtime/games/snowbell-cove.js` |
 | Ninth Bell | `js/sim/` (fight rules, moves, computer player; whole numbers only, no DOM), `js/art/` (fighters, arenas and effects drawn in code), `js/screens/`, `js/story.js`, `js/net/` (rollback and lobby); `scripts/check-game.mjs` lands every move, plays 48 matches and checks rollback at build. Its server settings are `realtime/games/ninth-bell.js` |
 | Byte Bench | `js/sim/` (parts, building rules, jobs and money; no DOM), `js/view/` (three.js models and the workshop), `js/ui/` (windows, the side panel and the PC's own screen); `scripts/check-game.mjs` plays every mission at build, `npm test` tests the rules |
@@ -543,7 +547,7 @@ The build script (`scripts/build.mjs`) uses esbuild to:
 
 Nine games also check their content before bundling, so a rules bug fails the image build instead of shipping: Daily Weave and Pixel Logic (`npm run check` verifies every puzzle has exactly one answer reachable by logic), Tidepool Tumble (`npm run check` runs the match-3 rules checks), Porchlight Stories (a bot finishes all three stories and fills every party round) Bramble Bee (a bot flies every course to 200 flowers), Snowbell Cove (every place can be walked, every picture draws and each mini-game plays through) Ninth Bell (every move lands, computer matches finish and a rewound fight agrees with the original) Bright Sparks (every built-in question fits the screen, has distinct answers and appears once) and Byte Bench (a bot plays all 18 story missions and every kind of everyday job, and each one can be finished at a profit). Balance helpers that are not part of the build: `node scripts/simulate.mjs` in Pest Patrol (plays whole games with bots), `node scripts/bot.mjs` in Tidepool Tumble (plays Voyage levels) and `npm test` in Bazaar Breach (bot matches, rules and online play).
 
-The same build also runs for a game on its own, but the hub and the games are meant to be served from one origin. To try a game as it runs in production, build it, copy `dist/` to `<site>/games/<slug>/`, copy `hub/js/hub-scores.js` and `hub/js/fullscreen.js` to `<site>/js/` and `hub/css/desktop-fit.css` to `<site>/css/`, and serve `<site>` with any static file server. For games without a build step (Tic-Tac-Toe, hub), serve the directory directly:
+The same build also runs for a game on its own, but the hub and the games are meant to be served from one origin. To try a game as it runs in production, build it, copy `dist/` to `<site>/games/<slug>/`, copy `hub/js/hub-scores.js`, `hub/js/fullscreen.js` and `hub/js/stage.js` to `<site>/js/` and `hub/css/stage.css` to `<site>/css/`, and serve `<site>` with any static file server. For games without a build step (Tic-Tac-Toe, hub), serve the directory directly:
 
 ```bash
 npx serve games/tic-tac-toe
@@ -551,12 +555,12 @@ npx serve games/tic-tac-toe
 
 ### Adding a new game
 
-1. Create `games/<slug>/` by copying a similar game (Dockerfile, `package.json`, `scripts/build.mjs`, `index.html`, `css/`, `js/`). Copy the settings, cursor and ambient scripts too so the gear, theme and reduced-motion behaviour match the other games.
+1. Create `games/<slug>/` by copying a similar game (Dockerfile, `package.json`, `scripts/build.mjs`, `index.html`, `css/`, `js/`). Copy the settings and cursor scripts too so the gear and reduced-motion behaviour match the other games (add an ambient sky script only if the sky shows behind the game).
 2. Add a service to `docker-compose.yml` (copy an existing one: non-root user, `cap_drop: ALL`, read-only, tmpfs, resource limits) and list it under the `nginx` service's `depends_on`.
 3. In `nginx/default.conf.template` add an `upstream` and a `location ${BASE_PATH}/games/<slug>/` block, copying an existing pair.
 4. In `hub/index.html` add a card: `<a href="games/<slug>/" class="game-card" data-color="...">` with `.card-emoji`, `.card-title` and `.card-desc`. Optional `data-tags="puzzle logic ..."` adds search keywords. Each `data-color` has its own rules in `hub/css/style.css`, so add one there for a new colour. Search, favorites, recently played and the score board then pick the card up on their own.
 5. Load `../../js/hub-scores.js` in the game's `index.html` and call `HubScores.report(...)` when a run ends (see [Reporting a best score](#reporting-a-best-score-from-a-game)).
-6. Load `../../js/fullscreen.js` before the game's own scripts, for full screen. Then give the board the whole window on PCs and tablets: load `../../css/desktop-fit.css` after the game's own stylesheet, add `fit` to `<body>`, `fit-root` to the element holding the header and board and `fit-board` to the board, and set `body.fit { --fit-ar: <width / height> }`. The comment at the top of that file covers the other cases.
+6. Make the game the whole screen and pick its one orientation. Load `../../js/fullscreen.js` and then `<script src="../../js/stage.js?v=2" data-orient="portrait"></script>` (or `"landscape"`) before the game's own scripts, and `../../css/stage.css` after its stylesheet. Add `stage` to `<body>`, `stage-root` to the element holding the game, `stage-hud` to the score row and `stage-controls` to any touch buttons. A canvas game puts `stage-canvas` on the canvas wrapper, sizes its world with `hubStage.layout()` and follows `hubStage.onResize()`; a board game puts its board in `.stage-play > .stage-board`. No border, shadow or card around the play area. The comments at the top of `hub/js/stage.js` and `hub/css/stage.css` cover the rest.
 7. Add the game to the README: a row in its category table, and a picture in the gallery below it. Pictures are 960×780 JPEGs (quality 80) in `docs/screenshots/<slug>.jpg`, made from a 1280×1040 browser window with the game mid-play on the production build.
 
 Two things to remember when you test a new game:

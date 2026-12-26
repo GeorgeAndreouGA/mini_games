@@ -5,8 +5,7 @@
     MUTED: 'shamble:muted',
     MUSIC: 'shamble:music',
     MOTION: 'shamble-no-motion',
-    CURSOR: 'shamble-cursor',
-    THEME: 'shamble-theme'
+    CURSOR: 'shamble-cursor'
   };
 
   function lsGet(key, def) {
@@ -25,8 +24,7 @@
     sound: lsGet(LS.MUTED, '0') !== '1',
     music: lsGet(LS.MUSIC, '1') !== '0',
     motion: storedMotion === '1' ? false : storedMotion === '0' ? true : !osReduced,
-    cursor: lsGet(LS.CURSOR, 'cartoon') !== 'native',
-    theme: lsGet(LS.THEME, 'auto')
+    cursor: lsGet(LS.CURSOR, 'cartoon') !== 'native'
   };
 
   function applyMotion(on) {
@@ -47,21 +45,8 @@
     cartoon ? window.cursorSystem.enable() : window.cursorSystem.disable();
   }
 
-  function applyTheme(theme) {
-    var lock = theme === 'auto' ? null : theme;
-    var fallbackTheme = lock || 'day';
-    document.documentElement.style.setProperty('--sky-now', fallbackTheme === 'night' ? '#0d1b3e' : '#d4eaf7');
-    window._shambleThemeLock = lock;
-    var starLayer = document.getElementById('shamble-star-layer');
-    if (starLayer) starLayer.style.opacity = fallbackTheme === 'night' ? '1' : '0';
-    if (window.shambleAmbient && window.shambleAmbient.setTheme) {
-      window.shambleAmbient.setTheme(lock);
-    }
-  }
-
   applyMotion(state.motion);
   applyCursor(state.cursor);
-  applyTheme(state.theme);
 
   var styleEl = document.createElement('style');
   styleEl.textContent = [
@@ -230,16 +215,6 @@
       state.cursor = val === 'cartoon';
       lsSet(LS.CURSOR, val);
       applyCursor(state.cursor);
-    }
-  );
-
-  makeRow('THEME',
-    [{ label: 'AUTO', val: 'auto' }, { label: 'DAY', val: 'day' }, { label: 'NIGHT', val: 'night' }],
-    state.theme,
-    function (val) {
-      state.theme = val;
-      lsSet(LS.THEME, val);
-      applyTheme(state.theme);
     }
   );
 

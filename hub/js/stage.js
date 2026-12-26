@@ -215,15 +215,19 @@
         help.addEventListener('toggle', function () {
             if (!help.open && document.body.classList.contains('hub-help-open')) set(false);
         });
-        // A press outside closes the sheet without also playing a move.
-        ['pointerdown', 'click'].forEach(function (type) {
+        // A press outside closes the sheet without also playing a move. The game must not
+        // see any part of the press: one that cancels a touch also cancels its click.
+        ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'click'].forEach(function (type) {
             window.addEventListener(type, function (e) {
                 if (!document.body.classList.contains('hub-help-open')) return;
                 if (help.contains(e.target) || button.contains(e.target)) return;
                 e.stopPropagation();
-                e.preventDefault();
-                if (type === 'click') set(false);
-            }, true);
+                // A greyed-out button under the finger never gets a click.
+                var dead = type === 'pointerup' && e.target.closest && e.target.closest('button:disabled');
+                if (type === 'click') e.preventDefault();
+                else if (!dead) return;
+                set(false);
+            }, { capture: true, passive: type !== 'click' });
         });
         window.addEventListener('keydown', function (e) {
             if (!document.body.classList.contains('hub-help-open')) return;

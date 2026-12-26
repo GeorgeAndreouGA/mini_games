@@ -11,7 +11,6 @@ mkdirSync(dist, { recursive: true });
 const staticFiles = [
   'index.html',
   'css/style.css',
-  'js/porch-ambient.js',
   'js/porch-cursor.js',
   'js/porch-settings.js',
   'js/porch-sound.js'

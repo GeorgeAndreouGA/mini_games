@@ -11,7 +11,7 @@
  *
  * The hub page loads it with data-button="off": it only needs the Home Screen tags.
  *
- * window.hubFullscreen.enter()     ask for full screen (used by landscape-guard.js)
+ * window.hubFullscreen.enter()     ask for full screen (used by stage.js)
  * window.hubFullscreen.optedOut()  the player left full screen during this visit
  * window.hubFullscreen.expected()  the game is, or is about to be, full screen
  */

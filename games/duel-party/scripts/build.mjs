@@ -11,7 +11,6 @@ mkdirSync(dist, { recursive: true });
 const staticFiles = [
   'index.html',
   'css/style.css',
-  'js/duel-ambient.js',
   'js/duel-cursor.js',
   'js/duel-settings.js',
   'js/duel-sound.js'

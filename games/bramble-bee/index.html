@@ -9,15 +9,15 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=3">
-    <link rel="stylesheet" href="../../css/desktop-fit.css?v=2">
+    <link rel="stylesheet" href="css/style.css?v=4">
+    <link rel="stylesheet" href="../../css/stage.css?v=1">
 </head>
-<body class="comic-game bee-game fit">
-    <div role="main" class="container fit-root">
+<body class="comic-game bee-game stage">
+    <div role="main" class="container stage-root">
         <a href="../../" class="back-link">&larr; Back to Hub</a>
         <h1 class="title">Bramble Bee</h1>
 
-        <div class="hud">
+        <div class="hud stage-hud">
             <div class="hud-item">
                 <span class="hud-label">Flowers</span>
                 <span id="score" class="hud-value">0</span>
@@ -35,9 +35,8 @@
             </div>
         </div>
 
-        <div class="canvas-wrapper fit-board" id="board">
+        <div class="canvas-wrapper stage-canvas" id="board">
             <canvas id="view" tabindex="0" role="application" aria-label="Bramble Bee. Press Space to flap and fly between the flowers."></canvas>
-            <button type="button" id="pauseBtn" class="pause-btn" aria-label="Pause" hidden>&#10074;&#10074;</button>
             <div id="overlay" class="overlay">
                 <div class="overlay-content">
                     <p id="overlayMessage" class="overlay-message">Tap to fly</p>
@@ -48,6 +47,9 @@
             </div>
         </div>
         <p id="sr" class="sr-only" role="status" aria-live="polite"></p>
+        <div class="stage-controls bee-controls">
+            <button type="button" id="pauseBtn" class="pause-btn" aria-label="Pause" hidden>&#10074;&#10074;</button>
+        </div>
 
         <p class="controls-hint">
             <span class="desktop-hint">SPACE, &uarr;, W or click to flap &middot; P or ESC to pause</span>
@@ -68,11 +70,11 @@
         </details>
     </div>
     <script src="../../js/fullscreen.js?v=1"></script>
+    <script src="../../js/stage.js?v=1" data-orient="portrait"></script>
     <script src="../../js/hub-scores.js?v=2"></script>
     <script src="js/bee-cursor.js?v=1"></script>
-    <script src="js/bee-ambient.js?v=1"></script>
     <script src="js/bee-sound.js?v=1"></script>
-    <script src="js/game.js?v=1"></script>
-    <script src="js/bee-settings.js?v=1"></script>
+    <script src="js/game.js?v=2"></script>
+    <script src="js/bee-settings.js?v=2"></script>
 </body>
 </html>

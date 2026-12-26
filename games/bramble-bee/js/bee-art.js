@@ -4,6 +4,15 @@ import { H, GROUND, STEM_W, BLOOM_W, BLOOM_H, POLLEN_R } from './bee-sim.js';
 const INK = '#1d1a2f';
 const TAU = Math.PI * 2;
 
+// The top and bottom of the screen in world units: beyond 0 and H when the
+// window is taller than the meadow.
+let TOP = 0;
+let BOTTOM = H;
+export function setView(top, bottom) {
+    TOP = top;
+    BOTTOM = bottom;
+}
+
 /* ── Time of day ──────────────────────────────────────────────────────────
    The sky moves on every ten gates: morning, noon, sunset, night, repeat. */
 const PHASES = [
@@ -54,25 +63,25 @@ function ellipse(ctx, x, y, rx, ry, rot = 0) {
 
 /* ── Sky, hills, ground ──────────────────────────────────────────────── */
 export function drawSky(ctx, W, env, scroll, time, still) {
-    const sky = ctx.createLinearGradient(0, 0, 0, GROUND);
+    const sky = ctx.createLinearGradient(0, TOP, 0, GROUND);
     sky.addColorStop(0, env.top);
     sky.addColorStop(1, env.bottom);
     ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillRect(-20, TOP - 20, W + 40, BOTTOM - TOP + 40);
 
     if (env.stars > 0.02) {
         ctx.fillStyle = '#ffffff';
         for (const s of STARS) {
             const tw = still ? 0.8 : 0.55 + 0.45 * Math.sin(time * 2 + s.c * TAU);
             ctx.globalAlpha = env.stars * tw;
-            ellipse(ctx, wrap(s.a * 1400 - scroll * 0.02, W + 20) - 10, s.b * 360 + 8, 1 + s.c * 1.4, 1 + s.c * 1.4);
+            ellipse(ctx, wrap(s.a * 1400 - scroll * 0.02, W + 20) - 10, TOP + s.b * (360 - TOP) + 8, 1 + s.c * 1.4, 1 + s.c * 1.4);
             ctx.fill();
         }
         ctx.globalAlpha = 1;
     }
 
     // Sun by day, moon by night, riding the same corner of the sky.
-    const sx = W * 0.78, sy = 110;
+    const sx = W * 0.78, sy = 110 + TOP / 2;
     if (env.night < 0.99) {
         ctx.globalAlpha = 1 - env.night;
         ctx.fillStyle = 'rgba(255,238,150,0.35)';
@@ -99,7 +108,7 @@ export function drawSky(ctx, W, env, scroll, time, still) {
     for (const c of CLOUDS) {
         const span = W + 220;
         const x = wrap(c.a * 1500 - scroll * 0.12 - (still ? 0 : time * 6 * (0.5 + c.c)), span) - 110;
-        const y = 50 + c.b * 200;
+        const y = TOP + 50 + c.b * (200 - TOP);
         const s = 0.6 + c.c * 0.6;
         ctx.beginPath();
         ctx.ellipse(x, y, 46 * s, 17 * s, 0, 0, TAU);
@@ -143,7 +152,7 @@ export function drawHills(ctx, W, env, scroll, time, still) {
 
 export function drawGround(ctx, W, env, scroll) {
     ctx.fillStyle = env.soil;
-    ctx.fillRect(0, GROUND + 18, W, H - GROUND - 18);
+    ctx.fillRect(-20, GROUND + 18, W + 40, BOTTOM - GROUND + 2);
     // Grass lip with scalloped edge.
     ctx.fillStyle = env.grass;
     ctx.strokeStyle = INK;
@@ -172,8 +181,11 @@ export function drawGround(ctx, W, env, scroll) {
             ellipse(ctx, x, y, 2, 2); ctx.fill();
         } else {
             ctx.fillStyle = 'rgba(0,0,0,0.18)';
-            ellipse(ctx, x, GROUND + 34 + t.b * 28, 3 + t.c * 5, 2 + t.c * 3);
-            ctx.fill();
+            // more rows of pebbles when the soil runs deep
+            for (let y = GROUND + 34 + t.b * 28; y < Math.max(H, BOTTOM); y += 62) {
+                ellipse(ctx, x + (y - GROUND) % 37, y, 3 + t.c * 5, 2 + t.c * 3);
+                ctx.fill();
+            }
         }
     });
 }
@@ -305,7 +317,7 @@ function bloom(ctx, pal, env, sway) {
 export function drawGate(ctx, x, centre, gap, gate, env, breeze, nod) {
     const top = centre - gap / 2;
     const bottom = centre + gap / 2;
-    stem(ctx, x, -6, top - BLOOM_H + 4, gate.seed, env, breeze || 0);
+    stem(ctx, x, TOP - 6, top - BLOOM_H + 4, gate.seed, env, breeze || 0);
     stem(ctx, x, bottom + BLOOM_H - 4, GROUND + 6, gate.seed + 7, env, breeze || 0);
     const pal = PETALS[gate.petals];
     // A happy little bounce. The flower only ever shrinks away from the gap, so what

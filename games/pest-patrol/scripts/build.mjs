@@ -11,7 +11,6 @@ mkdirSync(dist, { recursive: true });
 const staticFiles = [
   'index.html',
   'css/style.css',
-  'js/pest-ambient.js',
   'js/pest-cursor.js',
   'js/pest-settings.js',
   'js/pest-sound.js'

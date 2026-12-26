@@ -177,8 +177,7 @@ body::before {
     display: flex;
 }
 
-/* While the list or How to Play is up, a press on the board only closes it. */
-body.hub-help-open .stage-play,
+/* While the puzzle list is up, a press on the board only closes it. */
 body:has(.picker.open) .stage-play {
     pointer-events: none;
 }

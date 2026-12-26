@@ -11,7 +11,6 @@ mkdirSync(dist, { recursive: true });
 const staticFiles = [
   'index.html',
   'css/style.css',
-  'js/debris-ambient.js',
   'js/debris-cursor.js',
   'js/debris-settings.js',
   'js/debris-sound.js'

@@ -102,11 +102,6 @@ body.mines-game.stage.stage .stage-hud > .hud-item {
     min-height: max-content;
 }
 
-/* While How to Play is up, a press on the board only closes it. */
-body.hub-help-open .stage-play {
-    pointer-events: none;
-}
-
 body.stage.stage .stage-controls {
     display: flex;
     justify-content: center;

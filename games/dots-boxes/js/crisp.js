@@ -1,28 +1,20 @@
-// Sharp rendering for the big desktop board (css/desktop-fit.css in the hub).
+// Sharp rendering for a game that fills the window.
 //
-// The game has a fixed pixel size, which looks soft once the board fills a PC screen.
-// This renders it at a higher resolution while the game code keeps using its original
-// coordinates: cameras zoom from the top-left corner (so scroll values mean the same)
-// and Phaser's own pointer positions are scaled back down. Phones and tablets are
-// left as they are.
+// A fixed pixel size looks soft once stretched over a large screen. This renders the game
+// at a higher resolution while its code keeps using the same coordinates: cameras zoom
+// from the top-left corner (so scroll values mean the same) and Phaser's own pointer
+// positions are scaled back down. The hub's js/stage.js picks the scale.
 //
 // Several games carry a copy of this file; keep the copies identical.
 
-const FIT_QUERY = '(min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 5/4)';
-
-function renderScale(board, width, height) {
-    // Frameless games (css/stage.css) fill the window on every device.
+function renderScale(width, height) {
     const stage = window.hubStage;
-    if (stage && document.body.classList.contains('stage')) return stage.renderScale(width, height);
-    if (!board || !window.matchMedia(FIT_QUERY).matches) return 1;
-    const needed = (board.clientWidth * (window.devicePixelRatio || 1)) / width;
-    // Whole halves, rounding up once the board is more than a tenth over a step.
-    return Math.min(2, Math.max(1, Math.ceil((needed - 0.1) * 2) / 2));
+    return stage ? stage.renderScale(width, height) : 1;
 }
 
 /** Returns { k, config }: the scale in use and the Phaser config to start the game with. */
 export function crisp(Phaser, config) {
-    const k = renderScale(document.querySelector('.fit-board'), config.width, config.height);
+    const k = renderScale(config.width, config.height);
     if (k === 1) return { k, config };
 
     // Text is drawn to its own texture, so it needs the extra resolution as well.
